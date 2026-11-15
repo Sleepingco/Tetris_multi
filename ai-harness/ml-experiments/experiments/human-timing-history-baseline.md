@@ -82,5 +82,5 @@ Full 반복 결정성은 이번 단일 report로 증명하지 않는다. 앞선 
 
 사용자 요청에 따른 계획 판단은 **B0~B3를 상태를 보지 않는 기준선으로 보존하고 상황 조건부 행동 모방으로 전환**하는 것이다.
 원본 report의 상태/bytes는 바꾸지 않는다. B3의 영구 채택·production 승격·새 Test 실행은 없으며
-다음은 [AI 계획의 관측 연결 확인](../../../docs/ai-ml/strategy/ai-plan.md#다음-한-작업-행동-직전-관측-연결-가능성-확인)이다.
+다음은 [AI 계획의 관측 연결 확인](../../../docs/archive/ai-ml/plans/human-ai-plan-before-hierarchical-20261115.md#다음-한-작업-행동-직전-관측-연결-가능성-확인)이다.
 사용자가 실행한 source Notebook과 기존 ML 전체 gate 보류도 그대로 보존한다.

@@ -1,6 +1,16 @@
 # ML 코드 안내
 
-현재는 사용자 모델 비교 Full 이후의 [human_placement_candidate_early_stopping.ipynb](notebooks/human_placement_candidate_early_stopping.ipynb)다. Train 내부119/30게임에서 종료 epoch를 선택하고 전체149게임에 실제 재학습해 외부31게임을 평가한다. 기존 실제30epoch report를 재사용하며 새 모델 비교가 미구현인 셀은 없다. **4절 `RUN_FULL=True`와 새 report 경로**를 설정하면 실행되며 기본은 False다. Node 호출·coverage/ID 모델 재실행·별도 Python 파일 실행은 필요 없다. 새 Full은 아직 실행하지 않았다. [조기 종료 명세](../../ai-harness/ml-experiments/experiments/human-placement-candidate-early-stopping.md)의 결과 해석 뒤에만 공유 scorer의 게임 수별 학습곡선을 준비한다.
+현재 단계·실행 권한은 [AI 계획](../../docs/ai-ml/strategy/ai-plan.md), 입력/실행 책임은 [정책 구조 계약](../../docs/ai-ml/contracts/human-imitation-policy-architecture.md)을 따른다. 공통 배치 사용자 Full 해석은 완료했고 다음 구현은 개발 artifact 보존이다. 결과만 읽을 때 해당 Notebook의6절 REPORT_TO_READ를 사용한다.
+
+## 과거 구현 당시 실행 안내
+
+아래 “현재/다음/새 Full 미실행”은 당시의 재현 안내이며 최신 상태나 새 실행 지시가 아니다. 실행 전에 AI 계획과 해당 명세의 완료/승인 범위를 확인한다.
+
+현재 실행 준비는 [공통 좌표 배치 학습 Notebook](notebooks/human_common_placement_transfer.ipynb)과 [명세](../../ai-harness/ml-experiments/experiments/human-common-placement-transfer.md)다.40행 Train92게임만 학습한 모델과20행246게임을 더한 모델을 같은40행 Validation23게임에서 비교한다. 기존 학습/평가/core 코드를 재사용하고 sparse813입력/4epoch 두 실제 학습 경로를 구현했다. **5절 RUN_FULL=True와 새 FULL_REPORT_PATH**에서만 실제 Full을 시작한다. 결과 재확인은6절 REPORT_TO_READ다. 아래 정제/학습곡선 안내는 해당 작업의 재현 이력이며 새 Full은 아직 실행하지 않았다.
+
+2026-11-13 [Human 공통 데이터 정제](notebooks/human_common_data_cleaning.ipynb)의 승인된 Full 생성/검증을 완료했다. [결과](../../ai-harness/runs/human-common-data-cleaning-run-full-2026-11-13.md)에 Human-only23,811구간·공통40행 좌표·버퍼/규칙 상태·기존split/Test 보호·신규미배정pool·Hold보류와 checksum을 정리했다. 실행본5절에서 pandas/Matplotlib 결과를 본다. Source5절 Full은 기본False이며 새 revision으로만 재현한다. 다음은 encoder/coverage/신규pool 용도 승인이고 학습을 자동 시작하지 않는다. 아래 학습곡선 안내는 이전 실험의 재현 경로다.
+
+현재는 [human_placement_candidate_learning_curve.ipynb](notebooks/human_placement_candidate_learning_curve.ipynb)다. 조기 종료 사용자 Full에서 고른149게임4epoch의4608업데이트를 고정해 같은 공유 scorer를38/75/112/149게임에서 실제 학습한다. 작은3조건은 Smoke가 아닌 정식 비교군이다.149게임 reference를 먼저 재현하며 전체4개 모델 코드가 구현돼 있다. **4절 RUN_FULL=True와 새 report 경로**를 지정해 실행한다. 기본 False이고 새 Full은 아직 실행하지 않았다. Node/coverage/ID 모델 재실행·별도 Python 실행은 필요 없다. 결과만 볼 때는5절 REPORT_TO_READ를 사용한다. 분모·부분 pass·예산과 해석 한계는 [현재 명세](../../ai-harness/ml-experiments/experiments/human-placement-candidate-learning-curve.md)를 따른다.
 
 실험과 검사를 같은 부모 폴더에서 역할별로 찾는다.
 

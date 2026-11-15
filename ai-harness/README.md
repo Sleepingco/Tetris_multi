@@ -41,20 +41,8 @@ bash scripts/verify.sh
 
 ## 반복 ML 실험 호출
 
-반복 실험은 실험 파일과 MODE만 전달한다. 현재는 B3 Full 해석까지 마쳤으며,
-[기존 로그 활용 조사](../docs/ai-ml/experiments/human-action-observation-link-audit.md#6-기존-로그만으로-완성할-경로-조사-2026-10-28)를 마쳤다. 신규 수집 계획/문서는 삭제했고 기존 pair의 다음 행동·간격 공동 예측, 기존 raw Hold 시도 확장, A/B 비교를 제안한다. Git 저장 source의 ML 검증은 통과했고 로컬 사용자 Notebook 실행 출력은 보존한다.
+[ML 안내](ml-experiments/README.md)에서 현재 MODE만 고른다. 목표·현재 단계·다음 작업은 [AI 계획](../docs/ai-ml/strategy/ai-plan.md), 모델/실행 책임은 [정책 구조 계약](../docs/ai-ml/contracts/human-imitation-policy-architecture.md)을 따른다.
 
-```text
-ai-harness/ml-experiments/experiments/human-action-timing-joint-baseline.md를 MODE=implement-smoke로 진행해.
-Notebook 하나와 내부 assert·가상 smoke만 구현하고 사용자 실행본·기존 dataset은 보존해.
-신규 수집·실제 Full·Hold raw 확장·신경망·runtime 통합·commit은 하지 마.
-```
+호출에는 실제 명세 경로와 MODE, 결과 해석이면 report 경로를 지정한다. 명세가 없으면 해당 단계 명세부터 작성하며 이것이 Full·runtime·Git mutation 승인은 아니다.
 
-세부 읽기 순서와 MODE 책임은 ML 안내를 따른다. 전체 실험 명세와 과거 실행 기록을 한꺼번에 읽지 않는다.
-
-위 호출은 공동 예측 최초 구현 당시의 재현 예시이며 현재 다음 작업 지시가 아니다. 후속 배치·조작 view, 신경망 비교와 진단까지 완료한 현재 상태는 [AI 계획](../docs/ai-ml/strategy/ai-plan.md)과 [ML 안내](ml-experiments/README.md)를 따른다. 후속 구조는 미채택 상태다.
-
-조작 데이터 적합성·timing baseline·고정 B2 Test·B3 Full 결과 검토를 완료했다.
-B0~B3는 상태를 보지 않는 비교 기준으로 남기며 현재 구조는 상황 조건부 Human 행동 모방을 목표로 한다.
-후속 실험 명세가 정해진 뒤에만 해당 MODE로 구현하며 새 후보를 기존 Test에서 자동 평가하지 않는다.
-완료 실험을 학습 순서대로 읽으려면 [AI/ML 역사 목차](../docs/archive/ai-ml/README.md)를 본다.
+이 안내에 특정 실험의 오래된 “다음 실행”을 복제하지 않는다. 완료/보류 이력은 [역사 목차](../docs/archive/ai-ml/README.md), 판단 근거는 [연구 재검토](../docs/ai-ml/experiments/ai-research-review-2026-11-15.md)에서 필요한 부분만 읽는다.

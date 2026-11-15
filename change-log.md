@@ -1,3 +1,18 @@
+## 2026-11-15 — Human 모방 구조·하네스 변경 이력 보완
+
+- [현재 AI 계획](docs/ai-ml/strategy/ai-plan.md)은 개발 배치 checkpoint → 조작/시간 학습 → 자체 core 실행 → opt-in 체험의4단계를 구분한다. [정책 구조 계약](docs/ai-ml/contracts/human-imitation-policy-architecture.md)에 P/A/T 입력·loss·artifact·예약/취소·실행 안전·평가 경계를 설계했다. 구현/Full/제품 승인을 뜻하지 않는다.
+- 하네스의 Notebook-only·pandas/Matplotlib·사용자 Full 승인·Human-only/game split·출력 보호는 유지했다. 의무 tiny Human Smoke·모든 Full의 자동2회 반복·중복된 오래된 다음 작업 안내는 줄이고, 변경 범위 검증·정보 시점·oracle/자체 실행 구분·안전한 오류 복구를 명시했다.
+- 이전 계획 전체는 [역사본](docs/archive/ai-ml/plans/human-ai-plan-before-hierarchical-20261115.md)에 보존했다. 일부 되돌림 뒤 빠진 이력/현재 안내/과거 anchor 참조를 보완하며, 기존 실험 기록을 삭제하거나 연구 결과를 재작성하지 않는다. 앱 Undo 실패 원인은 미확정이며 이 문서 보완으로 앱을 고쳤다고 주장하지 않는다.
+- Hold 공동 선택은 [미채택 제안](docs/ai-ml/strategy/ai-plan.md#hold-공동-선택-검토-제안-미채택)으로 기록했다. 확인 가능한 Hold 직전 상태와 Human 선택으로 학습할 후보이며, 현재 배치 점수의 단순 블록 간 비교를 검증된 전략으로 취급하지 않는다.
+- 검증: 문서10개 로컬 링크469개·fragment46개·fence와 git diff --check 통과, 관련 Notebook6개 작업 전후 SHA 동일. 독립 리뷰에서 발견한 Timing action 조건과 leakage 규칙 충돌,0ms 원인 확정 오해 문구2건을 수정하고 재검수에서 해소 확인을 받았다. 이번 문서를 직접 읽는 테스트 참조는 검색 범위에서 찾지 못했고 문서 전용이므로 전체 suite는 생략했다. 학습/제품 코드 변경·stage/commit은 하지 않았다. Rollback은 이번 문서 보완만 대상으로 하며 기존 사용자 변경·data·실행본은 보존한다.
+
+## 2026-11-15 — V4 이후 Human 모방 연구 재검토
+
+- [종합 보고서](docs/ai-ml/experiments/ai-research-review-2026-11-15.md)에 타이밍·조작·배치 실험 순서/결과, 필요했던 실험과 반복을 줄일 검증, 현재 데이터의 한계와 권장4단계를 정리했다. 이전 보고서는 이력으로 보존하고 최신 안내 링크만 갱신했다.
+- 사용자 공통 좌표 Full의 새40행 개발Validation은40행 단독/혼합 game-macro Top-1 43.40%/45.16%·MRR0.608430/0.626782다. 동일4epoch지만 약2.48배 update 차이가 있어 순수 전이 효과/독립 최종 일반화 증거로 확대하지 않았다. 최신 dataset6개 JSONL checksum·행 수,source/core fingerprint,split,per-game 집계를 읽기 전용으로 확인했다.
+- 권고는 최신 학습 배치 scorer와 목표 조건 조작·시간의 계층형 연결이며, 과거 V4 artifact나 heuristic 배치를 강제하지 않는다. 통합 신경망은 필요성이 확인될 때 비교한다. 구조 채택/후속 구현·Full 승인과는 구분하며 신규 수집을 선행 조건으로 추가하지 않았다.
+- 문서 전용 변경으로 링크·fence·공백을 검증한다. 이번에 학습/통계 검정·원본/Notebook/runtime 변경·제품/ML 전체 suite·stage/commit은 하지 않는다. Rollback은 이번 문서/안내만 되돌리며 기존 dirty 파일과 dataset/report는 보존한다.
+
 ## 2026-11-09 — 커밋용 소스 정리와 실행본 보존
 
 - 사용자 commit/push 요청에 따라 ML 실험·배포 진단·모바일 제품 변경을 분리했다. Git에 넣는 후보 Notebook3개는 출력/count 없음·Full 기본 False·출력 경로 환경변수만 유지한다. 사용자 작업 Notebook은 변경하지 않고 Git index에만 소스 기본값을 적용했다.
@@ -359,12 +374,12 @@
 
 ## 2026-10-26 — Human AI 전체 구조 두 버전 비교 예정
 
-- [AI 계획](docs/ai-ml/strategy/ai-plan.md#전체-ai-구조-비교-두-후보-검토)에 모듈 조합형 A와 통합 신경망형 B를 모두 실험 후보로 추가했다. 현재 timing baseline과 전체 구조 비교를 구분하고 공통 데이터·관측·실행 조건, Validation 선택·독립 Test·모방/안전성/체감 평가 순서를 명시했다.
+- [AI 계획](docs/archive/ai-ml/plans/human-ai-plan-before-hierarchical-20261115.md#전체-ai-구조-비교-두-후보-검토)에 모듈 조합형 A와 통합 신경망형 B를 모두 실험 후보로 추가했다. 현재 timing baseline과 전체 구조 비교를 구분하고 공통 데이터·관측·실행 조건, Validation 선택·독립 Test·모방/안전성/체감 평가 순서를 명시했다.
 - 상태/action/hold가 미검증인 timing-only 자료만으로 두 전체 AI를 학습할 수 있다고 주장하지 않는다. 최종 구조는 미채택이며 이번에는 문서만 변경했다. 구현·fit·평가·추가 수집·runtime·stage/commit은 하지 않았다.
 
 ## 2026-10-26 — 다음 timing baseline 실행 계획
 
-- [AI 계획](docs/ai-ml/strategy/ai-plan.md#다음-작업-실행-계획-timing-baseline)에 Notebook 읽기 순서·새 파일 두 개·기존 정제 JSONL/검사 방식 재사용·smoke와 검증·사용자 full 인계를 정리했다. 수치 계약은 기존 baseline 명세에 유지하고 새로운 계획 파일이나 중복 실험 구현은 만들지 않았다.
+- [AI 계획](docs/archive/ai-ml/plans/human-ai-plan-before-hierarchical-20261115.md#다음-작업-실행-계획-timing-baseline)에 Notebook 읽기 순서·새 파일 두 개·기존 정제 JSONL/검사 방식 재사용·smoke와 검증·사용자 full 인계를 정리했다. 수치 계약은 기존 baseline 명세에 유지하고 새로운 계획 파일이나 중복 실험 구현은 만들지 않았다.
 - 구현/smoke, 사용자 full Validation, 결과 해석/후보 고정, 별도 승인 Test 민감도 확인을 분리했다. 같은 모델의 포함/제외 비교이며 Test로 후보를 선택하지 않는다. 기존 사용자 output과 전체 ML source-format gate의 한계도 명시했다.
 - 이번에는 문서만 변경했다. 링크·fence·공백을 확인하며 구현·fit·평가·추가 수집·runtime·stage/commit은 시작하지 않는다.
 

@@ -40,11 +40,12 @@ Notebook·result JSON은 참조를 보존하기 위해 기존 경로에 둔다.
 
 - [기존 전체 roadmap 역사본](plans/placement-v4-roadmap.md): 완료 Phase와 당시
   미실행 Stage/개선 가설을 함께 보존했다. 모든 제안을 완료 실험으로 읽지 않는다.
+- [Human AI 재설계 직전 계획](plans/human-ai-plan-before-hierarchical-20261115.md): timing·조작·배치·공통 데이터의 당시 단계와 두 구조 비교안을 보존한다. 최신 근거는 [연구 재검토](../../ai-ml/experiments/ai-research-review-2026-11-15.md), 진행 단계는 현재 AI 계획을 따른다.
 - [신규 로그 정제·V4 재학습안](../../ai-ml/strategy/new-log-cleaning-training-plan.md):
   보류 제안이다. 정제·재학습 완료 이력이 아니다.
 - [이전 대화 요약](../../ai-ml/strategy/data-cleaning-training-conversation-summary.md):
   조사 배경 자료다. 이후 v3·조작 AI 결정은 현재 계획을 따른다.
-- 새 Human 조작 AI는 설계 단계이며 위 완료 실험의 metric을 새 모델 성능으로 사용하지 않는다.
+- 새 Human 모방 연구의 부분 모델 Full과 전체 자율 정책 설계를 구분한다. 위 V4 완료 실험의 metric을 새 모델 성능으로 사용하지 않는다.
 
 ## Plans
 

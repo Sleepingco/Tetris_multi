@@ -54,7 +54,7 @@ LLM 코칭 문구 작성이나 게임 규칙 구현을 대신하는 모드는 �
 - hold 직전/직후 상태와 사용 제한, 교체 후 재계획을 검증하는가
 - ruleset·좌표·관찰 단계·시간 출처·입력 누락·성공 여부가 설명되는가
 - `NaN`, `Infinity`, 누락값과 잘못된 board를 처리하는가
-- 새 모델이 heuristic baseline보다 어떤 지표에서 나은지 비교할 수 있는가
+- 모방 목표에 맞는 baseline과 지표가 있는가. Heuristic은 별도 gameplay/실행 비교 기준이며 모방 성공의 필수 승률 기준이나 Human 정답이 아니다.
 - model version, feature version, 실행 조건으로 결과를 다시 만들 수 있는가
 
 ## 현재 프로젝트 단계
@@ -68,6 +68,7 @@ LLM 코칭 문구 작성이나 게임 규칙 구현을 대신하는 모드는 �
   fallback은 실제 지원 ruleset을 확인한다. buffer20-v1의 기존 V4는 호환되지 않아
   명시적 heuristic fallback을 사용한다. 실험 결과만으로 기본 정책을 바꾸지 않는다.
 - Python AI 서버, 강화학습, LLM 코칭은 별도 승인이 없는 한 현재 작업에 섞지 않는다.
+- Human 모방의 현재 구조는 [설계 계약](../../docs/ai-ml/contracts/human-imitation-policy-architecture.md)을 따른다. 학습 배치와 목표 조건 조작·시간을 분리해 검증하되, 연결 평가에는 예측 목표·자체 이력을 사용한다. 과거 V4 artifact를 필수로 쓰지 않는다.
 
 ## 반복 ML 실험 라우팅
 
@@ -81,6 +82,6 @@ Placement dataset, Notebook, feature, pair weighting 또는 sklearn 평가를 �
 - 고정 board fixture에서 예상한 후보 수와 최종 placement가 나오는가
 - 같은 fixture를 여러 번 평가해도 같은 placement가 선택되는가
 - 여러 후보를 평가한 뒤에도 원본 board가 바뀌지 않는가
-- 안전한 board가 위험한 board보다 높은 점수를 받는가
+- 명시한 hard safety 제약이 지켜지는가. Human 모방 scorer에 heuristic의 안전 선호 순위를 정답처럼 강제하지 않는다.
 - AI 관련 변경 후에도 `bash scripts/verify.sh`가 통과하는가
 - ML Notebook·테스트 변경이면 targeted test와 `npm run verify:ml`도 통과하는가

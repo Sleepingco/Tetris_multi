@@ -2,85 +2,69 @@
 
 ## 공통 preflight
 
-- 현재 worktree, branch와 HEAD
-- 기존 dirty/untracked 파일
-- 허용 변경 파일
-- Source와 dataset 경로
-- 환경 버전
+- 현재 worktree·branch·HEAD·dirty 파일, 변경 allowlist, 승인된 MODE/실행 범위.
+- 해당 입력·schema·source/data/계산 fingerprint와 game split. 모든 과거 raw를 다시 파싱하지 않는다.
+- 현재 환경은 .nvmrc와 environment-ml.yml을 확인한다. 경로 문제와 코드 실패를 구분한다.
+- 기존 canonical 결과와 사용자 실행본을 보존한다. 과거 테스트 통과를 이번 검증 결과로 재사용하지 않는다.
 
-과제별 해당 검사를 적용한다. 데이터 적합성 감사는 모델 convergence 대신 입력
-계약·lineage·시간·hold 경계·집계 불변성을 검사하고 미검증 replay를 분리한다.
-행동 모델은 오프라인 예측과 자체 실행 결과를 함께 확인한다. 확률적 실행은 seed와
-허용 오차를 사전에 정하며 timing 측정값은 canonical report에서 분리한다.
+## 변경 범위별 검사
+
+| 변경 | 필요한 검사 | 불필요한 반복 |
+| --- | --- | --- |
+| 문서·하네스만 | 변경 링크/fragment·fence·공백·git diff --check, 문서를 직접 읽는 기존 테스트가 있으면 해당 검사 | 전체 학습·제품 suite |
+| 새/수정 Notebook | 내부 assert·기본 Full 차단·syntax/nbformat·새 source output/count·해당 회귀 | 같은 최종 상태의 개별 테스트와 suite 중복 |
+| ML 계산/테스트 | 위 검사 + npm run verify:ml + bash scripts/verify.sh | 관계없는 과거 Full 재실행 |
+| Runtime/빌드/제품 실행 | bash scripts/verify.sh + 관련 core/service/browser 검사 | ML 계산이 안 바뀌었는데 모든 모델 재학습 |
+| 저장 report 해석 | schema·입력 fingerprint·분할·집계·경고/예산·한계 | 모델 fit·raw 재정제 |
+
+Notebook 변경도 최종적으로 ML/제품 검증을 수행한다. 정확한 명령은 [ML 검증](../../scripts/verify-ml.sh), [기본 검증](../../scripts/verify.sh)을 따른다. Source 사용자 출력 때문에 실패하면 보존하고 환경/기존 파일/신규 실패를 구분한다. 격리된 검사 통과와 현재 tree 전체 통과를 혼동하지 않는다.
 
 ## `implement-smoke` gate
 
-Notebook 또는 테스트를 변경했다면 다음을 수행한다.
-
-1. 개발 중 변경에 맞는 targeted Python test로 확인한다.
-2. 최종 상태에서 `npm run verify:ml`과 `bash scripts/verify.sh`를 실행한다. 전자는 Node/Python parity, 후자는 type/build/artifact/compiled test를 검증한다.
-3. 위 suite에 포함된 targeted test와 `git diff --check`는 같은 최종 상태에서 별도로 중복 실행하지 않는다. 실패 분석이나 추가 변경이 있으면 관련 검증을 다시 실행한다.
-4. Source Notebook output과 execution count가 비어 있는지 확인한다.
-   새 Notebook은 smoke/full 섹션 분리·공유 계산 함수·서로 다른 출력 경로와 기본 full 비활성화를 검사한다. 모두 실행만으로 full이 시작되면 통과가 아니다.
-5. 기존 canonical result와 허용 밖 파일이 불변인지 확인한다.
-
-정확한 실행 명령은 [ML 스크립트](../../scripts/verify-ml.sh)와 [기본 스크립트](../../scripts/verify.sh)를 기준으로 한다. 필수 검증이 실패하거나 미실행이면 완료로 보고하지 않는다.
-
-Smoke 확인:
-
-- Error와 traceback 0
-- Leakage 0
-- Fit과 score가 finite
-- Expected count invariant 통과
-- `runMode: smoke`
-- `fullCohortCovered: false`
-- `policyDecisionEligible: false`
-- `canonicalResultEligible: false`
-- Source checksum 불변
-
-Full metric과 full 결정성은 `implement-smoke` 완료 조건이 아니다.
+- 실제 구현된 경로만 실행 가능. 미래 비교 placeholder 없음.
+- 내부 assert가 입력 경계·label 누수·shape/weight·출력 보호·모델 로드를 과제에 맞게 검사.
+- Full 기본 False, 결과 읽기는 fit하지 않음. 새 Notebook의 output/count는 비어 있음.
+- 가상/합성 Smoke는 성능 주장의 근거가 아님. Full-only이면 Smoke fit 0을 명시.
+- 필요한 회귀 통과. 미실행 필수 검증을 완료로 표시하지 않음.
 
 ## `run-full` gate
 
-- 명시적 Full-only 요청은 별도 Smoke 학습 대신 짧은 내부 logic/경계 assert를 먼저 확인한다. Full1회·기존 조건 재현 대조처럼 명세에 정한 실행은 반복 결정성/동결 감사와 구분하며 기존 필수 회귀 검사는 생략하지 않는다.
-- 구현 이후 Notebook·dataset checksum 불변
-- 명세의 전체 validation cohort 사용
-- `runMode: full`
-- `fullCohortCovered: true`
-- `policyDecisionEligible: true`
-- `canonicalResultEligible: false`
-- Leakage 0
-- Convergence 확인
-- Error와 traceback 0
-- Source checksum 불변
-- Report SHA-256 기록
+- 명세의 cohort/seed/예산과 source·dataset 불변, Train/Validation/Test gameId 교집합 0.
+- Scaler·어휘·time support·학습 weight·epoch 선택에 외부 Validation/Test를 사용하지 않음. Train 내부 game-grouped monitor는 별도 허용.
+- Finite model/score/loss, 명세에 따른 count invariant와 경고 검토.
+- 수렴 최적화: 실제 solver convergence 확인. 고정 epoch/조기 종료 신경망: budget·선택 epoch·Train/Val loss·경고를 확인하고 수렴했다고 부르지 않음. 비학습 감사: fit 0, 수렴 해당 없음.
+- `runMode/fullCohortCovered` 등 상태는 현재 schema/명세와 일치해야 함. Full이라는 이유만으로 policyDecisionEligible을 true로 바꾸지 않음.
+- Primary와 conditional loss의 분모, OOV/unsupported/singleton·Hold 제외 수 표시.
+- 저장 report/artifact SHA와 생성 파일 목록, 반복/동결 미검증 여부 기록.
 
-두 번 실행은 다음 경우에만 요구한다.
+### 반복 실행의 단일 기준
 
-- Pair, weight, scaler, estimator, sorting 또는 report 계산 코드 변경
-- Freeze 후보
-- 이전 실행과 비결정성 의심
-
-`canonicalResultEligible: true`는 freeze audit에서 요구한 반복 실행과 canonical 보존까지 통과한 경우에만 사용할 수 있다.
-
-데이터만 추가되고 검증된 계산 경로가 같으면 첫 평가는 한 번 실행한다.
+- 일반 개발 Full은 승인된 **1회**부터 시작한다.
+- 계산 변경에는 해당 회귀와 변경된 경로의 Full을 요구하되, 전체 학습 2회를 자동 요구하지 않는다. 작은 fixture/기존 reference로 증명할 수 있는 부분은 그것으로 검사한다.
+- 학습 artifact 동결 또는 비결정성 의심을 해결하려면 동일 조건 반복을 명세하고 승인받는다. bytes 동일 또는 사전 정의한 허용 오차를 검증한다.
+- 설명·표시만 바뀌고 계산/입력이 같으면 기존 결과를 읽어 확인한다.
+- 과거 명세의 완료 당시 run1/run2 계약·증거는 수정하지 않는다. 이미 승인된 현재 명세의 횟수를 조용히 줄이지도 않는다.
 
 ## `analyze-result` gate
 
-- Report의 input checksum이 실제 dataset과 일치
-- Train/validation gameId 교집합 0
-- Validation이 fit에 포함되지 않음
-- Variant 외 고정 조건이 동일
-- Primary와 diagnostic metric이 구분됨
-- Worst case와 sample size가 함께 보고됨
-- Smoke 결과를 성능 근거로 사용하지 않음
+- 입력 checksum·정의·cohort 일치, per-game에서 primary aggregate 재집계.
+- Micro/game-macro/class-macro 구분, 반복 개발 Validation·단일 seed·예산/도메인 차이 명시.
+- Audit/coverage, snapshot 순위, oracle one-step, 예측 goal one-step, 자체 rollout, 실제 제품 증거를 별도 표시.
+- Oracle goal/정답 action 조건 metric을 실제 추론 metric에 섞지 않음. 같은 Human 행동열이 다른 예측 goal의 정답이 되는 것은 아님.
+- 개선이 미세하고 선택에 영향을 주면 game 단위 paired 변동/반복 필요성을 제안하되 자동 학습하지 않음.
+- 상태가 `needs_policy_decision`이면 어떤 결정이 필요한지 설명. 기본값은 새 데이터 요청이 아님.
+
+## 자체 실행·체험 gate
+
+구체 cohort·budget·허용치는 [현재 계획](../../docs/ai-ml/strategy/ai-plan.md)과 단계별 명세에서 **결과 전에** 고정한다.
+
+- Human 정답 목표/prefix 없이 현재 core의 실제 입력으로 실행.
+- 정적 지지, 현재 pose에서의 도달 가능, 지연/중력 아래 실제 도달을 각각 구분.
+- 모델 선택·core 거부·강제 마무리/경로 보조·heuristic fallback을 별도 집계.
+- No-op/목표 이탈/game-over와 시스템 오류를 구분. 무한 반복/대기·stale 실행·queue budget 위반은 hard safety 실패.
+- Model/feature/ruleset mismatch fail-closed, immutable artifact, 중단·취소·rollback과 실제 policy 표시.
+- 승률은 모방 지표가 아님. 강함·개인 복제·Hold 전략·첫 생각 시간의 증거를 과장하지 않음.
 
 ## 문서만 변경한 경우
 
-- 링크 존재
-- Code fence 짝
-- trailing whitespace
-- `git diff --check`
-
-전체 테스트는 생략할 수 있으며 생략 이유를 보고한다.
-테스트가 직접 읽는 실험 명세의 경로·계약을 바꾸면 해당 계약 테스트를 추가 실행한다. 과거 실행 기록을 이번 검증 결과로 사용하지 않는다.
+변경 범위의 링크/fragment·코드 fence·trailing whitespace와 `git diff --check`를 확인한다. 과거 파일의 범위 밖 문제는 별도 보고하고 무관한 정리를 섞지 않는다. 전체 테스트 생략 이유를 보고한다.

@@ -1,8 +1,16 @@
 # AI/ML 문서와 파일 안내
 
-2026-11-09 현재: [배치 후보 비교 명세](../../ai-harness/ml-experiments/experiments/human-placement-candidate-scoring.md)의 사용자 Full을 검토했다. 공유 scorer는 같은31게임 macro Top-1 43.56%로 개선됐지만 과적합은 남았다. 다음은 [조기 종료 명세](../../ai-harness/ml-experiments/experiments/human-placement-candidate-early-stopping.md)와 [새 Notebook](../../scripts/ml/notebooks/human_placement_candidate_early_stopping.ipynb)4절의 사용자 Full이다. Train 내부119/30게임에서 epoch를 정해 전체149게임에 실제 재학습하고, 실제30epoch report와 비교하는 코드/내부 검증을 완료했다. 기본 비활성·새 Full 미실행이며 원본 행동 증강·추가 수집·전체 구조 채택·runtime은 없다. 그 결과 해석 뒤에만 게임 수별 학습곡선을 준비한다. 아래 이전 “다음” 기록보다 이 안내와 현재 명세를 우선한다.
+현재 목표·다음 작업은 [AI 계획](strategy/ai-plan.md), P/A/T와 controller 설계는 [정책 구조 계약](contracts/human-imitation-policy-architecture.md)을 따른다. 계층형은 현재 설계 기준이며 전체 정책 구현/Full/제품 지원은 아직 미검증이다. Hold 공동 선택은 계획의 미채택 검토 제안이다.
 
-[2026-11-04 실험 경과·결과·한계 보고서](experiments/ai-experiment-report-2026-11-04.md)는 과거 V4와 현재 Human 행동 실험의 수치·평가 분모·미검증을 한곳에서 정리한 최신 회고 진입점이다. 아래 단계별 “현재/다음” 문장은 과거 작성 시점의 이력을 포함하므로 실제 진행 상태는 이 보고서와 AI 계획을 우선한다.
+## 날짜별 안내 이력
+
+아래 “현재/다음/미실행”은 각 날짜의 기록이다. 지금의 실행 지시나 최신 완료 상태로 읽지 않는다.
+
+2026-11-15 연구 진입점은 [V4 이후 연구 재검토·권장 로드맵](experiments/ai-research-review-2026-11-15.md)이다. 공통 좌표 사용자 Full의 혼합 모델은 새40행 개발Validation Top-1 45.16%·MRR0.626782를 보였다. 이 보고서 당시에는 계층형 연결 권고였으며, 후속 문서 설계 요청으로 현재 계획의 설계 기준을 구체화했다. 새 학습/제품 실행 승인은 아니다. [Notebook](../../scripts/ml/notebooks/human_common_placement_transfer.ipynb)6절에서 저장 report만 다시 읽을 수 있다. 아래 날짜의 준비/다음 작업은 과거 이력이다.
+
+2026-11-09 현재: [조기 종료 Full](../../ai-harness/ml-experiments/experiments/human-placement-candidate-early-stopping.md)을 검토했다. Train 내부에서 선택한4epoch 후보는 macro Top-1 45.43%·Val BCE0.445932로 개선됐지만 모든 게임/지표가 개선된 것은 아니다. 다음은 [공유 scorer 학습 게임 수별 명세](../../ai-harness/ml-experiments/experiments/human-placement-candidate-learning-curve.md)와 [새 Notebook](../../scripts/ml/notebooks/human_placement_candidate_learning_curve.ipynb)4절의 사용자 Full이다. 중첩38/75/112/149게임을 같은4608업데이트로 실제 학습하는 코드4개와 내부 검증을 완료했다. 기본 비활성·새 Full 미실행이며 원본 행동 증강·신규 수집·독립 Test/runtime·전체 구조 채택은 하지 않았다. 아래 과거 준비/다음 기록보다 이 안내와 현재 명세를 우선한다.
+
+[2026-11-04 실험 경과·결과·한계 보고서](experiments/ai-experiment-report-2026-11-04.md)는 당시까지의 V4·Human 행동 실험 수치와 평가 분모를 보존한 역사적 보고서다. 이후 후보 점수화·조기 종료·학습곡선·공통 데이터 결과와 최신 권고는 위2026-11-15 보고서와 AI 계획을 우선한다.
 
 이 문서는 placement AI와 Human 조작 AI 관련 파일을 찾는 단일 진입점이다. 실행 코드와 Notebook
 경로는 유지하면서 현재 재사용할 경로와 과거 실험 근거를 구분한다. 종료되거나
@@ -13,7 +21,7 @@
 
 기존 V4 연구의 결론은 `imitation_only_not_gameplay_ready`다. 현재 40행
 `buffer20-v1`에서 V4 선택은 호환 불가 사유를 표시하고 heuristic으로 fallback한다.
-새 Human 조작 AI는 데이터 full 적합성 감사와 timing baseline의 full 학습·Validation을 완료했다. 상태 조건부 action/hold 모델 학습은 아직 시작하지 않았다.
+당시 Human 조작 AI는 데이터 적합성과 timing baseline까지 진행했다. 이후 목표 조건 조작·배치 부분 모델 Full도 진행했으며, Hold 전략과 전체 자율 정책은 미검증이다.
 후속 [게임 품질 감사 Notebook](../../scripts/ml/notebooks/human_game_quality_audit.ipynb)은
 사용자 full 246게임과 첫 정책 승인을 완료했다.
 [timing dataset Notebook](../../scripts/ml/notebooks/human_timing_dataset.ipynb)과
@@ -35,7 +43,7 @@
 
 ## 권장 읽기 순서
 
-현재 [AI 계획](strategy/ai-plan.md)의 모듈형 A와 통합 신경망 B는 **미채택 비교 후보**다. 모듈형 우선이라는 이전 기록은 사용자의 질문을 결정으로 잘못 해석한 것이므로 정정했다. 후속 구조·실험은 사용자 선택 후 명세하며 기존 snapshot 분류/진단은 근거로 보존한다. 현재40행 직접 이식·새 수집·추가 학습은 시작하지 않는다.
+현재 읽기 순서는 [AI 계획](strategy/ai-plan.md) → [정책 구조 계약](contracts/human-imitation-policy-architecture.md) → 해당 실험 명세 하나다. A/B 미채택 비교와 당시 정정 이력은 [이전 계획](../archive/ai-ml/plans/human-ai-plan-before-hierarchical-20261115.md)에 보존한다. 아래 실험 소개는 과거 재현 경로다.
 
 현재 [입력·정답 진단 명세](../../ai-harness/ml-experiments/experiments/human-placement-input-target-audit.md)와 [Notebook](../../scripts/ml/notebooks/human_placement_input_target_audit.ipynb)은 사용자 승인 Train149게임 Full2회/해석을 완료했다. 희소성은 뚜렷하고 다중 정답의 최소 관측 불일치는1.18%지만 데이터량/구조의 단독 원인은 미확정이다. 경험적 일치 한계·조건부 겹침의 한계를 명시하고 새 수집·Validation/Test payload·재학습·제외·runtime을 시작하지 않는다. 아래 코드 준비 상태는 이전 구현 이력이다.
 
@@ -60,8 +68,8 @@
 7. 마지막으로 historical evidence와 run record를 읽어 현재 정책의 근거를 확인한다.
 
 과거를 공부하려면 [처음부터 읽는 실험 순서](../archive/ai-ml/README.md#처음부터-읽는-순서)를
-먼저 연다. 새 작업은 [Human 조작 dataset 설계](contracts/human-action-dataset.md)와
-[첫 데이터 적합성 명세](../../ai-harness/ml-experiments/experiments/human-action-data-readiness.md)를 읽는다.
+먼저 연다. Dataset 근거가 필요할 때 [Human 조작 dataset 설계](contracts/human-action-dataset.md)와
+[첫 데이터 적합성 명세](../../ai-harness/ml-experiments/experiments/human-action-data-readiness.md)를 추가로 읽는다. 이미 끝난 감사를 새 작업의 필수 재실행으로 해석하지 않는다.
 아래 reusable은 구성 요소의 참고 가치이며 새 ruleset·학습 과제에 무조건 호환된다는 뜻이 아니다.
 
 ## Current / reusable
@@ -88,7 +96,7 @@ Heuristic을 선택하거나 PVP를 실행하면 V4 module과 model을 load하�
 
 위 흐름은 지원되는 기존 규칙의 V4 경로다. 현재 buffer20-v1은 모델 로드 전에
 ruleset guard가 fallback을 선택한다. UI의 Experimental 선택과 실제 V4 추론을 구분한다.
-기존 placement exporter/builder도 v3/40행을 거부한다. 새 timing-only 생성기도 이번에는 legacy 20행만 지원하며 v3 전이를 주장하지 않는다.
+기존 placement exporter/builder도 v3/40행을 거부한다. 과거 timing-only 생성기는 legacy20행 범위다. 최신 [공통 데이터 정제](../../scripts/ml/notebooks/human_common_data_cleaning.ipynb)는 별도 경로로 native20/40과 unknown 관측을 보존한다.
 
 ## Historical evidence
 
@@ -132,7 +140,7 @@ ignored copy와 SHA-256로 추적한다.
 - V4 gameplay evaluation은 종료됐고, `imitation_only_not_gameplay_ready`다.
 - Production 기본 정책은 `keep_heuristic_default`다.
 - `canonicalArtifact=false`, `productionIntegration=false`를 유지한다.
-- 새 Human 조작 AI는 설계 단계다. 데이터 적합성 명세가 있으며 구현·full 실행·배포는 아직 수행하지 않았다.
+- 새 Human 모방의 데이터/부분 모델 Full은 진행했고, 전체 계층형 정책의 연결·자체 실행·서비스 제공은 미검증이다. 최신 단계는 현재 AI 계획만 따른다.
 
 다음 작업이 필요해지면 먼저 [ai-plan.md](strategy/ai-plan.md)의 현재 상태와 해당
 experiment spec 또는 새 승인 문서를 갱신한다.

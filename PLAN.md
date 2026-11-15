@@ -6,6 +6,21 @@
 
 ## Current Project Status
 
+### Human 모방 설계·하네스 정합성 보완 (2026-11-15)
+
+- [현재 AI 계획](docs/ai-ml/strategy/ai-plan.md)과 [정책 구조 계약](docs/ai-ml/contracts/human-imitation-policy-architecture.md)에 학습 배치 P → 목표 조건 행동 A → 행동 조건 시간 T → 기존 core 실행을 설계 기준으로 정리했다. 전체 정책의 학습·자체 실행·제품 제공은 아직 미검증이며 다음 구현 범위는 P1 개발 배치 artifact다.
+- [ML 하네스](ai-harness/ml-experiments/README.md)는 Notebook 중심·사용자 Full 승인·입력 불변·game split을 유지하고 의무 tiny Human Smoke·자동 Full2회·중복 현황 안내를 줄인다. Oracle 조건 평가와 자체 실행, 개발 동결과 제품 승격을 구분한다.
+- [이전 계획 역사본](docs/archive/ai-ml/plans/human-ai-plan-before-hierarchical-20261115.md)을 보존하고 과거 제목 참조를 역사본으로 연결한다. 아래 날짜의 준비/다음 실행은 당시 이력이며 현재 작업 지시가 아니다.
+- Hold와 배치를 함께 선택하는 방식은 [검토 제안](docs/ai-ml/strategy/ai-plan.md#hold-공동-선택-검토-제안-미채택)이다. 현재 no-Hold 기준선을 최종 요구로 고정하지 않되, 사용 가능한 Hold 전후 표본 수·계약·범위 변경을 확인하기 전 학습/제품 지원을 선언하지 않는다.
+- 이번 보완은 문서/하네스와 참조만 대상으로 한다. 기존 Notebook·dataset/report·runtime을 변경하거나 stage/commit하지 않는다.
+
+### V4 이후 연구 재검토·권장 로드맵 (2026-11-15)
+
+- [연구 재검토 보고서](docs/ai-ml/experiments/ai-research-review-2026-11-15.md)에 실험 과정·필요/과잉 검증·데이터 한계·전체 구조 비교와 다음 4단계를 정리했다. 아래 날짜의 준비/다음 Full은 당시 이력이며 최신 판단은 이 항목을 우선한다.
+- 공통 좌표 사용자 Full을 확인했다. 같은 새40행 Validation23게임에서 혼합 모델의 game-macro Top-1 45.16%·MRR0.626782로40행 단독43.40%·0.608430보다 높았다. 업데이트 수가 약2.48배여서 순수 데이터 효과의 증명은 아니다. 현재는 개발 배치 후보이며 weight artifact·자율 실행 증거는 없다.
+- 권고는 **학습 배치 scorer → 목표 조건 조작·시간 → core 실행**의 계층형 연결이다. 기존 V4 artifact/휴리스틱 배치를 강제하지 않으며 통합 신경망은 이후 비교 후보로 둔다. 구조 채택이나 구현 승인은 아니고, 신규 수집·반복 데이터 감사·동일 업데이트 비교를 다음 연결의 필수 gate로 삼지 않는다.
+- 최신 dataset6파일 checksum/행 수·source/core fingerprint·game split·report 집계를 읽기 전용으로 확인했다. 이번에는 문서만 변경하며 학습·원본/Notebook/runtime 변경·stage/commit은 하지 않는다.
+
 ### 커밋용 소스·로컬 실행본 분리 (2026-11-09)
 
 - 사용자 요청으로 지금까지의 ML·배포·제품 변경을 나누어 커밋한다. 후보 Notebook3개의 Git 소스는 출력/count를 비우고 Full 기본 비활성·출력 경로 환경변수 기본값으로 정리했다. 작업 중인 원본 Notebook은 수정하지 않았으며 실행 설정·결과의 로컬 차이는 유지한다.
@@ -341,12 +356,12 @@
 
 ### Human AI 전체 구조 두 버전 비교 계획 (2026-10-26)
 
-- [AI 구조 비교 계획](docs/ai-ml/strategy/ai-plan.md#전체-ai-구조-비교-두-후보-검토)에 모듈 조합형 A와 다음 행동·대기시간 공동 예측 신경망형 B를 모두 실험할 후보로 명시했다. 공통 데이터/관측/실행 조건과 offline·자체 실행·체감 평가를 정하고 최종 구조는 미채택으로 유지한다.
+- [AI 구조 비교 계획](docs/archive/ai-ml/plans/human-ai-plan-before-hierarchical-20261115.md#전체-ai-구조-비교-두-후보-검토)에 모듈 조합형 A와 다음 행동·대기시간 공동 예측 신경망형 B를 모두 실험할 후보로 명시했다. 공통 데이터/관측/실행 조건과 offline·자체 실행·체감 평가를 정하고 최종 구조는 미채택으로 유지한다.
 - 현재 timing-only 자료로 전체 구조를 학습할 수 있다고 가정하지 않는다. 상태/action/hold 연결 검증과 별도 비교 명세가 선행돼야 한다. 다음 timing baseline 범위는 유지하며 이번에는 문서만 변경했다. 구현·학습·수집·runtime 통합·stage/commit은 하지 않았다.
 
 ### 다음 timing baseline 실행 계획 (2026-10-26)
 
-- [AI 계획의 실행 순서](docs/ai-ml/strategy/ai-plan.md#다음-작업-실행-계획-timing-baseline)를 구체화했다. 다음 한 작업은 기존 고정 dataset을 읽는 Notebook·테스트 두 파일 구현과 작은 smoke다. 이후 사용자 full Validation → 결과 해석·후보 SHA 고정 → 별도 승인 후 같은 모델의 Test 전체/제외/단독 평가로 나눈다.
+- [AI 계획의 실행 순서](docs/archive/ai-ml/plans/human-ai-plan-before-hierarchical-20261115.md#다음-작업-실행-계획-timing-baseline)를 구체화했다. 다음 한 작업은 기존 고정 dataset을 읽는 Notebook·테스트 두 파일 구현과 작은 smoke다. 이후 사용자 full Validation → 결과 해석·후보 SHA 고정 → 별도 승인 후 같은 모델의 Test 전체/제외/단독 평가로 나눈다.
 - 구현 성공과 B2 성능 개선을 구분한다. 성능 차이가 없다는 결과도 정상 마감하며 Test 선택·재학습·dataset 재생성·조작/hold/runtime 통합은 섞지 않는다. 기존 두 Notebook의 사용자 output을 보존하고 ML 전체 gate 문제를 새 구현 결과와 구분한다.
 - 이번에는 계획·현재 상태·이력 문서만 변경했다. 구현·학습·smoke/full·stage/commit은 수행하지 않았다.
 
