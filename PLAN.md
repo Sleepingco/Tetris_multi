@@ -6,6 +6,212 @@
 
 ## Current Project Status
 
+### Human 모방 AI 개발 후보 로컬 동결 (2026-11-20)
+
+- [동결 감사 기록](ai-harness/runs/human-imitation-freeze-audit-2026-11-20.md): 무보정 P·최종 A(6,224 updates)와 기존 세 실행 보정·기존 T를 개발 기준선으로 고정했다. 30쌍 저장 결과를 확인하고 홀드/보정이 있는 두 짧은 구간을 두 번 독립 로드해 정확히 재현했다.
+- `development_checkpoint_frozen_local`. [PVE 체험 전 합성 검증](docs/ai-ml/contracts/human-imitation-pve-safety-preflight.md)에서 예약 취소·격리·시간/입력 한도를 확인했다. 실제 모델 추론·새 clone 복구·제품 PVE 안전성은 미검증이다. 다음은 별도 요청 후 Python↔TypeScript 오프라인 추론 parity. 휴리스틱 기본값과 V4 유지.
+
+### 고정 직전 홀드의 시간 효과 비교 준비 (2026-11-20)
+
+- [Notebook](scripts/ml/notebooks/hold_lock_timing_probe.ipynb)·[명세](ai-harness/ml-experiments/experiments/hold-lock-timing-probe.md): 사용자 Full 19쌍 완료. 시간 증가 12·스폰 차단 3·이미 사용 3·만료 1. 게임 규칙상의 효과로 보존하고 모델에는 반영하지 않는다.
+
+### 홀드 분기 전체 후보의 배치 기회 비교 준비 (2026-11-20)
+
+- [Notebook](scripts/ml/notebooks/human_hold_placement_envelope.ipynb)·[명세](ai-harness/ml-experiments/experiments/human-hold-placement-envelope.md): 사용자 Full에서 1위 비교 대비 AP 0.2048→0.2128, Hold 정답 12→11, 오탐 33 동일, 정확 배치 602→600이었다. 전체 후보 분류기는 채택하지 않는다.
+
+### 홀드와 비홀드가 만드는 배치 결과 비교 준비 (2026-11-20)
+
+- [Notebook](scripts/ml/notebooks/human_hold_contextual_placement.ipynb)·[명세](ai-harness/ml-experiments/experiments/human-hold-contextual-placement.md): 사용자 Full에서 배치 차이 추가로 대조군 대비 AP 0.1860→0.2048. 무보정 P 대비 Hold 정답 15→12, 오탐 36→33, 정확 배치 603→602여서 P는 유지한다.
+
+### 홀드 점수 상수 보정 비교 준비 (2026-11-20)
+
+- [Notebook](scripts/ml/notebooks/human_hold_score_offset.ipynb)·[명세](ai-harness/ml-experiments/experiments/human-hold-score-offset.md): 사용자 Full에서 Hold 정답 15→48, 오탐 36→236, 정확한 Hold+배치 603→540이었다. 전역 상수는 채택하지 않고 무보정 P를 유지한다.
+
+### 같은 턴 시작 상태에서 홀드 선택 진단 준비 (2026-11-20)
+
+- 기록 비교에서 사람 11.16%, 최종 후보 1.43%가 홀드를 시도했다. 판이 달라 원인을 확정하지 않고 같은 Human 턴 시작 추정 상태의 P 선택을 확인한다.
+- [Notebook](scripts/ml/notebooks/human_hold_selection_diagnosis.ipynb)·[명세](ai-harness/ml-experiments/experiments/human-hold-selection-diagnosis.md): Full에서 Human Hold 147턴 모두 정답 후보가 남았다. 132턴은 비홀드 점수 우세, 12턴은 정확한 Hold+배치, 3턴은 다른 칸의 Hold였다.
+
+### 사람과 최종 후보의 조작·배치 비교 준비 (2026-11-20)
+
+- 미사용 코어 시드 30개에서 최종 후보가 18개 개선/12개 동일/0개 악화, 목표 도달률 평균 89.11→90.83%였다. 목표 실행 실험은 여기서 닫고 최종 후보를 다음 개발 기준선으로 삼는다. 동결 감사·제품 정책 전환은 아니다.
+- [Notebook](scripts/ml/notebooks/human_ai_playback_comparison.ipynb)과 [명세](ai-harness/ml-experiments/experiments/human-ai-playback-comparison.md)는 기존 40행 Human 개발 검증 기록과 AI의 코어 실행 기록을 나란히 보여준다. 같은 판의 프레임 리플레이가 아니며 재학습·제품 변경 없이 사용자 비교를 준비했다.
+
+### 미사용 코어 시드에서 동결 정책 비교 (2026-11-20)
+
+- 개발 시드의 최종 검사에서는 누락 하드드롭 13건을 막았지만 목표 도달 93.77→93.81%로 거의 같았다. 기존 기준선과 보정 후보를 고정한다.
+- [Notebook](scripts/ml/notebooks/human_action_unseen_core_seeds.ipynb)·[명세](ai-harness/ml-experiments/experiments/human-action-unseen-core-seeds.md)에서 동일 시작 조각 순서로 사용자 Full을 완료했다. 개발 bag 중복 0, 잘못된 고정 23→16건, 입력 한도 종료 7→13건이다. 모델·제품 변경은 없다.
+
+### 최종 하드드롭 착지 검사 비교 (2026-11-20)
+
+- 잘못된 고정 24건 재현 결과, 거부 이동을 제외한 뒤 착지 검사 없이 실행된 하드드롭은 13건, 입력 실행 전 고정은 11건이었다.
+- [Notebook](scripts/ml/notebooks/human_action_final_hard_drop_check.ipynb)·[명세](ai-harness/ml-experiments/experiments/human-action-final-hard-drop-check.md)에서 기존 착지 검사를 새 1순위 하드드롭에도 적용한다. 같은 30개 시드의 수정 전 저장 결과와 비교하며 모델·코어·제품은 고정한다. 사용자 Full 대기다.
+
+### 두 보정 이후 남은 잘못된 고정 진단 (2026-11-20)
+
+- 거부 입력 반복 제외 Full은 하드드롭 보조 대비 목표 도달 91.89→93.77%, 반복 종료 21→0건이었으나 잘못된 고정은 8→24건으로 늘었다. 기존 혼합 GRU·제품 정책은 유지한다.
+- [Notebook](scripts/ml/notebooks/human_action_residual_wrong_lock_diagnosis.ipynb)·[명세](ai-harness/ml-experiments/experiments/human-action-residual-wrong-lock-diagnosis.md)로 24개 저장 실패 경로를 그대로 재생해 제안/dispatch 착지와 실제 고정 시점을 나눈다. 사용자 Full 전까지 분류 미확인, 모델과 보정은 그대로다.
+
+### 거부된 좌우 이동의 즉시 반복 제외 (2026-11-20)
+
+- 하드드롭 보조는 30개 seed의 평균 목표 도달을 83.55%에서 91.89%로 높였지만 반복·입력 예산 종료가 3→22건으로 늘었다. 기존 혼합 9,336과 제품 정책은 유지한다.
+- [Notebook](scripts/ml/notebooks/human_action_rejected_move_retry_guard.ipynb)·[명세](ai-harness/ml-experiments/experiments/human-action-rejected-move-retry-guard.md): 같은 위치·목표에서 방금 거부된 좌우 이동을 다시 고를 때만 다음 선택에서 제외한다. 이전 하드드롭 보조를 대조군으로 삼아 사용자 30개 seed Full을 기다린다.
+
+### 목표 불일치 하드드롭 보조 실험 (2026-11-18)
+
+- 002·007의 단일 개입에서 두 사례 모두 네 번째 왼쪽 이동 후 모델이 스스로 하드드롭해 목표에 고정했다. 같은 배치 패턴이므로 범용 개선으로 해석하지 않는다.
+- [Notebook](scripts/ml/notebooks/human_action_off_goal_hard_drop_guard.ipynb)·[명세](ai-harness/ml-experiments/experiments/human-action-off-goal-hard-drop-guard.md): 같은 6,224 모델이 1순위로 고른 하드드롭이 목표와 다를 때만 제외한다. 원래 30개 seed의 무보정 저장본과 비교한다. 사용자 실행 대기, 기존 기준선·제품은 유지한다.
+
+### 조작 조기 고정 한 번 개입 (2026-11-18)
+
+- 002·007 저장 진단에서 모델들은 첫 세 번의 왼쪽 이동까지 같았고, 네 번째 같은 입력에서 6,224만 하드드롭했다. 대기 중 예상 착지나 도달성이 바뀌지 않았다.
+- [Notebook](scripts/ml/notebooks/human_action_early_lock_single_intervention.ipynb)·[명세](ai-harness/ml-experiments/experiments/human-action-early-lock-single-intervention.md)는 같은 6,224 모델로 대조하고, 네 번째 입력만 왼쪽으로 바꾼 뒤 모델이 스스로 이어 가는지 확인한다. 사용자 실행 대기, 기존 기준선·제품·가중치는 유지한다.
+
+### 조작 조기 고정 진단 준비 (2026-11-18)
+
+- 목표 조건 GRU 6,224는 같은 구조의 9,336 첫 16개 loss 기록을 정확히 재현했다. Val40 NLL 0.7327로 기존 혼합 GRU의 0.7423보다 낮지만 Hold F1 0.3861 대 0.4151, 실행 stream-macro 83.55% 대 92.31%로 기준선 교체 근거가 없다.
+- [진단 Notebook](scripts/ml/notebooks/human_action_early_lock_diagnosis.ipynb)·[명세](ai-harness/ml-experiments/experiments/human-action-early-lock-diagnosis.md)에서 002·007의 둘째 목표를 저장 3모델로 재생하고, 같은 입력의 조작 제안과 실제 실행을 구분한다. 실제 진단은 사용자 실행 대기, 학습·원본 재정제·제품 변경은 없다.
+
+### 목표 조건 GRU 고정 종료 비교 (2026-11-18)
+
+- 목표 조건 GRU 9,336 Full은 기존 기준선 대비 Val40 NLL 0.7423→0.7477, Hold F1 0.4151→0.3077, 실행 stream-macro 92.31→90.16%여서 기준선을 유지한다. 6,224의 중간 NLL 0.7327만으로 실행 개선을 단정하지 않는다.
+- [Notebook](scripts/ml/notebooks/human_action_goal_conditioned_budget.ipynb)·[명세](ai-harness/ml-experiments/experiments/human-action-goal-conditioned-budget.md)는 같은 모델과 데이터의 앞 6,224 updates를 재현해 저장된 두 9,336 결과와 비교한다. 사용자 Full 1fit·30stream이며 그 전까지 개발 기준선·제품 정책은 그대로다.
+
+### 목표 조건 GRU 초기 상태 실험 준비 (2026-11-18)
+
+- Patch Full SHA `bea3cb36…34f1db`를 해석했다.40행 Val NLL0.7423→0.7427·macroF1 0.6350→0.6131·Hold F1 0.4151→0.3032·core macro92.31→91.16%다. Wrong lock23→17이지만 noop 종료7→13의 tradeoff가 있어 patch를 기준선으로 권장하지 않고 기존554/9,336 모델을 유지한다. 단일seed 결과를 patch의 일반적 무효로 해석하지 않는다.
+- [새 Notebook](scripts/ml/notebooks/human_action_goal_conditioned_gru.ipynb)·[명세](ai-harness/ml-experiments/experiments/human-action-goal-conditioned-gru.md)는 기존 scaled554의 목표16개 `[422:438]`를 Linear16→32/tanh로 바꿔 각 prefix의 GRU h0로 전달한다. 기존GRU32/head64·554입력은 유지하며42,887parameters(+544)다. 추가층을0으로 초기화해 공통 초기weight/첫forward가 baseline과 일치한다. 학습 뒤 중간 loss parity는 요구하지 않는다.
+- 혼합338게임/9,336updates·원래 scaler/feature/label·P/T/core/도달성·행순서/예산을 고정한다. 기존 fitter/runtime adapter를 재사용하며 patch·현재pose/입력성공·새 데이터/학습 파일/의존성은 추가하지 않는다. 새 모듈/용량 효과를 완전히 분리했다고 주장하지 않는다.
+- 4절 합성 / 5절 사용자 Full(기본False·새 revision,후보1fit/30stream) / 6절 저장 결과를 구분했다. 실제 Human Full·제품 승격·stage/commit은 미실행이며 기존 사용자 source/settings/output/model/report를 보존한다. 아래 이전 Full 대기는 당시 이력이다.
+
+### 목표 중심 국소 보드 문맥 실험 준비 (2026-11-18)
+
+- 잔여 진단 Full SHA `b3bc4ff1…68eac1`를 해석했다. 원래1,000목표/4,625입력 경로를 재현했고 마지막30턴/220입력을 포착했다.23 wrong_lock은 열9·높이만13·모양1이며 모두 Hard drop 제안/dispatch projection이 목표와 달랐다. 마지막에도 전부 BFS 경로가 남았고 대기 중 소실0, 반복 종료7건은 같은 거부 행동8회 연속이며2건은 projection과 목표가 같았다. 유일 원인/모델 의도로 단정하지 않는다.
+- [새 Notebook](scripts/ml/notebooks/human_action_gru_goal_local_context.ipynb)·[명세](ai-harness/ml-experiments/experiments/human-action-gru-goal-local-context.md)는 고정9,336 혼합 기준선과 목표 중심8×8×4 patch 후보를 비교한다. 점유/목표/관측/in_canvas를 기존554 뒤에 붙여810입력·GRU32·head64·58,727parameters다. 새 학습은 A1fit/9,336updates이고 P/T/scaler·데이터/행순서·core/도달성은 고정한다.
+- 실제pose/입력성공/projection을 feature로 쓰거나 core로 조작을 보정하지 않는다.20행의 미관측 버퍼와 경계를 mask로 구분하며 proxy 보드/주어진 목표만 사용한다. Head 용량이 늘어 순수 feature 인과 효과로 주장하지 않는다. 기존 fitter를 AST로 재사용하고 새 Python/의존성·원본 정제는 없다.
+- 4절 합성 검사 / 5절 사용자 Full(기본False·새 revision,1fit/30stream) / 6절 저장 읽기를 분리했다. 실제 Full/제품 승격·stage/commit은 미실행이며 기존 source/settings/output/model/report를 보존한다. 아래 이전 Full 대기는 당시 이력이다.
+
+### 혼합 GRU 9,336 잔여 실패 진단 준비 (2026-11-18)
+
+- 사용자 Full SHA `4c23bb50…65cc7c`를 해석했다. 같은 혼합 데이터에서4,668→9,336updates로 Val NLL0.7630→0.7423·정확도65.47→67.17%·macroF1 0.6187→0.6350·core macro86.75→92.31%가 개선됐고, 첫4,668history 오차0이다. 사용자 결정으로9,336 혼합 모델을 다음 개발 기준선으로 유지한다. 독립 Test/제품 승격은 아니다.
+- [새 Notebook](scripts/ml/notebooks/human_action_gru_mixed_residual.ipynb)·[명세](ai-harness/ml-experiments/experiments/human-action-gru-mixed-residual.md)는 모델/P/T/scaler를 고정해23 wrong_lock·7 noop_budget를 진단한다. 기존 probe·위치 차이·반복 통계·core/도달성을 재사용하며 원래1,000목표/4,625입력·run/selection bytes 재현을 요구한다.
+- 실제 pose/착지·BFS는 진단 전용이고 모델 입력/행동을 보정하지 않는다. 제안과 실제 dispatch 직전의 경로 소실·열/높이/모양 오차·반복 입력과 같은 상태의4,668/9,336 확률을 함께 본다. 과거 prototype에 대한 동일 감사 반복이 아니라 새 고정 모델의 잔여 실패 범위다.
+- 4절 합성 검사 / 5절 사용자 Full(기본False·새 revision,학습0) / 6절 report 읽기·보드 그림을 분리했다. 실제30stream 진단은 미실행이며 raw/정제 payload·새 학습·runtime/수집·stage/commit은 없다. 아래 이전 Full 대기는 당시 기록이다.
+
+### 혼합 GRU-Full 학습량 비교 준비 (2026-11-18)
+
+- 사용자 실행의 `SAVED_BASELINE_INFERENCE_CHANGED`는 지표 차이가 아니라 NumPy gameId 문자열(`np.str_`)과 JSON 문자열(`str`)의 타입을 동일해야 한다고 요구한 비교 함수의 오탐이었다. 실제 저장본 재추론 결과의 JSON bytes는 기준선과 동일했고730개 차이는 모두 gameId 타입이었다. 문자열은 값을 비교하도록 수정하고 정수/bool 구분·숫자 허용오차/내용 변경 검사는 유지한다. Full 학습은 시작하지 않았으며 사용자 RUN_FULL=True 설정을 보존한다.
+- 사용자 혼합 Full report SHA `8bf3f97f…53d13c`를 검토했다. 같은40행 Val NLL은 전용0.7825→혼합0.7630으로 개선됐지만 정확도/F1은 거의 같고 core stream-macro는90.48→86.75%로 악화했다. 혼합 데이터를 기본 연구 자료로 유지하되 기존 모델을 자동 교체하지 않는다.
+- [새 Notebook](scripts/ml/notebooks/human_action_gru_mixed_budget.ipynb)·[명세](ai-harness/ml-experiments/experiments/human-action-gru-mixed-budget.md)는 같은 혼합 Train338게임/110,653행동과554입력 GRU를 고정한다. 저장4,668updates 기준선은 재사용하고 새 후보만 같은 초기화에서9,336updates 학습한다. 첫4,668history를 대조하며 optimizer resume는 아니다. 저장 Train-only scaler/P/T/core/필터도 고정한다.
+- 기존 저장본 reader·학습 함수·숫자JSON·core 평가를 재사용하며 원본 재scan/정제·새 Python/의존성·runtime/수집 변경은 없다. 후보의 마지막 dispatch 직전 같은 입력에서 두 모델의 행동 확률을 비교하지만 조작을 보정하거나 구제율을 주장하지 않는다.
+- 4절 합성 검사 / 5절 사용자 Full(새 A1fit/30stream, 기본False·새 revision) / 6절 저장 결과 읽기를 분리했다. 실제 Human Full은 아직 실행하지 않았고 stage/commit도 하지 않는다. 추가 학습의 개선·독립 일반화·제품 승격은 미검증이다. 아래 이전 Full 대기는 당시 기록이다.
+
+### 혼합 데이터 GRU-Full 전이 비교 구현 (2026-11-18)
+
+- 사용자 materialization Full 저장본 검증을 마쳤다. Human392게임/23,811턴·Train338/Validation54를 보존했고 P/A 적격16,471턴, T16,349턴이다. Manifest SHA `8f37dd46…4e162b`, 기존40행7,888 view hash도 저장본 재구성으로 일치했다. Raw 재scan/정제/학습은 반복하지 않았다.
+- [새 Notebook](scripts/ml/notebooks/human_action_gru_mixed_transfer.ipynb)·[명세](ai-harness/ml-experiments/experiments/human-action-gru-mixed-transfer.md)에40-only49,779행과mixed110,653행의 조작A 비교를 구현했다. 같은554문맥(기존545+출처/관측상태9)·GRU32·42,343parameters·초기weight·4,668updates이며,같은40행Val10,738행이primary/20행Val8,727행은secondary다. Mixed를12epoch라고 부르지 않는다.
+- 저장본 reader·prefix/packing·기존core/도달성·P/T를 재사용한다. 새40-only도 같은554입력으로 학습하고 이전545 GRU-Full은 참고 기준선으로 보존한다. A만 학습하며 P/T의 혼합학습·성능개선/제품 승격으로 해석하지 않는다.
+- 기본은 합성4updates 검사,5절 사용자Full(2fit/60stream)·새revision,6절 결과 읽기다. 실제Human Full·새dataset/원본scan·기존Notebook/model/report·환경/runtime·stage/commit은 수행하지 않는다. 아래Full 대기는 당시 기록이다.
+
+### Human 20/40행 혼합 학습 자료의 턴 단위 저장 준비 (2026-11-17)
+
+- [새 Notebook](scripts/ml/notebooks/human_mixed_training_materialization.ipynb)·[명세](ai-harness/ml-experiments/experiments/human-mixed-training-materialization.md)에 기존 정제본과 endpoint 연결을 재사용해 Human392게임/23,811턴을 한 번 저장하는 경로를 구현했다. 기존 Train338/Validation54와 예약Test33·보류46·Human없음24의 경계를 유지한다. 20행도 포함하며 상단 padding·규칙/버퍼/관찰 stage unknown을 실제40행 관측으로 바꾸지 않는다.
+- 전체 턴을 보존하고 P/A/T·sequence-only·기존 snapshot별 적격성을 따로 남긴다. 저장본 reader는 새 manifest/JSONL만 읽으며 원본 약903MB scan/턴 복원을 반복하지 않는다. 원본 재생·성공/의도 label·scaler·시간 support·모델 학습은 없다. 기존40행7,888 view의 signature도 대조한다.
+- 직전 사용자 GRU-Full 결과는 Val NLL0.7840·accuracy65.61%·core macro90.96%로 다음 개발 기준선이다. Report SHA `2e732479…04d00a`, Full A SHA `0765957a…de17e4`를 보존한다. 제품 승격은 아니며 구조 비교보다 혼합 데이터 활용 경로를 먼저 확장한다.
+- 기본은 합성 검사만,5절 RUN_FULL=True·새 revision에서 실제 dataset을 생성하고6절에서 저장본을 읽는다. 실제 Human Full·기존 GRU/loader 수정·runtime·수집·stage/commit은 수행하지 않는다. 아래 “Full 대기”는 당시 구현 이력이다.
+
+### A545 / GRU-8 / GRU-Full 비교 구현 (2026-11-17)
+
+- [명세](ai-harness/ml-experiments/experiments/human-action-gru-window-comparison.md)·[Notebook](scripts/ml/notebooks/human_action_gru_window_comparison.ipynb)에 같은 context545와 순서 입력11→GRU32→head64→7을 구현했다. 두 GRU는 같은 초기 weight/행순서/scaler·12epoch이며 최근8개/현재 턴 전체 prefix만 다르다. MLP 대비 용량·optimizer도 바뀌므로 GRU의 단독 효과라고 해석하지 않는다.
+- 도달 후보 제한의 사용자 Full은 stream-macro89.75%·705/735 goal·7 seed 개선/23동일·미도달 목표 선택0이었다. 이를 저장 A545 기준선으로 재사용하고 P/T·도달성·core/controller는 고정한다. A556은 승격하지 않는다. 아래 “Full 대기”는 당시 구현 이력이다.
+- 새 의존성은 tetris-ml의 PyTorch2.15.0이며 기존 NumPy/pandas/sklearn/SciPy는 유지했다. 이번은 합성2epoch 학습·연결/회귀 검사만 한다. 실제 Human2fit/60stream은 사용자 실행이며 Notebook5절 RUN_FULL=True·새 revision,6절은 읽기다. 기존 데이터/artifact/Notebook 설정·출력과 사용자 변경을 보존하며 stage/commit하지 않는다.
+
+### 고정 P/A545/T 도달 가능 후보 제한 비교 준비 (2026-11-17)
+
+- 사용자 승인한1순위 작업으로 [명세](ai-harness/ml-experiments/experiments/human-placement-reachable-candidate-filter.md)·[Notebook](scripts/ml/notebooks/human_placement_reachable_candidate_filter.ipynb)을 추가했다. core가 현재 no-Hold/허용 Hold pose에서 도달 가능한 key를 구해 기존 static 후보를 제한한 뒤, 같은 P score로 선택하고 기존 A545/T로 실행한다. BFS 경로·heuristic으로 조작을 대신하지 않는다.
+- P/A545/T 학습값·scaler·clock/budget은 고정이며 학습/새 데이터/모델 생성0이다. 빈 후보 중단도 실패 선택 기회로 집계하고 raw goal rate와 분리한다. 목표·보드·분모가 달라지므로 Human 모방 향상이나 기존 planner screening 통과로 해석하지 않는다.
+- 신규 합성 검사에서 filter-off 원래 결과 동일·core plan과 적격성 일치·Hold 분기/잠김/스폰 실패·state/clock/모델 불변·빈 선택0% 집계를 확인했다. 실제30-stream Full은 실행하지 않았다.5절 Full 기본False·새 revision,6절 결과 읽기로 사용자에게 인계한다. 기존 source/output/model/report·dirty 파일과 제품 runtime는 보존하며 commit하지 않는다.
+
+### A 좌우 입력 Full 검토·코드 설명 지침 보완 (2026-11-17)
+
+- [좌우 실험](ai-harness/ml-experiments/experiments/human-action-horizontal-awareness.md)의 사용자 Full은 유효하다. Val accuracy63.50→64.97%·macroF1 0.6055→0.6163은 개선했으나 game-macro NLL0.8455→0.8495, core stream-macro88.42→86.27%는 악화했다. Seed4개 개선/17동일/9악화이며 기존 개발 screening도 미통과다. 권고는 A545 기준선 유지·A556 승격 보류이며 새 학습/제품 변경은 하지 않는다.
+- Report SHA `e42920bb…a8dbda`, 모델 SHA `b67c945f…365d86`·source/부모·same-row/집계 계약을 확인했다. 원본 Notebook/model/report는 보존했고 에이전트 fit/재현0이다. 사전12epoch 결과를 본 뒤 epoch를 사후 선택하지 않는다.
+- 사용자 요청을 [teaching-style](ai-harness/guides/teaching-style.md)에 반영했다. 이후 구현·실험은 작성한 파일/함수·새 코드/재사용 구분, 선택 이유/대안·tradeoff, 입력→주요 변환/분기→출력, 짧은 실제 코드/예제와 검증·실행 방법을 함께 설명한다. 단순 완료/지표 나열로 끝내지 않는다.
+
+### A 좌우 목표·이동 시도 입력 개선 준비 (2026-11-17)
+
+- 잔여 진단 사용자 Full을 확인했다. 원래595턴·2,861조작을 동일 재현했고, 실패는 column13/row13/no_lock4였다. Wrong lock의 모양 차이0·Hard drop 직전 도달 가능19건, 처음부터 불가능7건·대기 중 경로 소실0건이다. 반복4건은 모두 같은 거부 행동8회이며004는 마지막 projection이 목표와 같았다. Report SHA `b9a107fe…69c139`다.
+- [좌우 개선 명세](ai-harness/ml-experiments/experiments/human-action-horizontal-awareness.md)·[Notebook](scripts/ml/notebooks/human_action_horizontal_awareness.ipynb)에 목표 열 분포10개+마지막 Hold 시도 이후 좌우 시도차1개를 추가한 A556→64→7을 구현했다. 실제 열/입력 성공/남은 거리는 추정하지 않으며 P 후보·T·guard는 변경하지 않는다.
+- 저장 A545와 같은 Human 표본/label/가중치·고정12epoch 후보1fit/30 seed를 비교한다. 에이전트는 합성 검사만 수행하고 실제 Human 학습·30-stream Full은 사용자 실행으로 남긴다.5절 Full 기본False·새 revision,6절 결과 읽기다. 이전 source/output/model/report·기존 변경은 보존하며 stage/commit하지 않는다.
+
+### 회전 개선 후보의 잔여 실패 진단 준비 (2026-11-17)
+
+- 사용자 회전 Full에서 A Val NLL0.963375→0.837668, Hard drop F1 0.633574→0.754464, stream-macro 목표 도달률76.69→88.42%를 확인했다. 개발 screening은 통과했지만30개 stream은 wrong_lock26/noop_budget4로 종료했다. 독립 Test/제품 승격은 아니다. Report SHA `356097d4…43c010`이다.
+- [새 진단 명세](ai-harness/ml-experiments/experiments/human-action-rotation-residual-diagnosis.md)·[Notebook](scripts/ml/notebooks/human_action_rotation_residual_diagnosis.ipynb)에 고정 후보의 남은 실패30건 분류를 구현했다. 체크포인트 복원을 위해 저장된595턴·2,861조작을 동일 재생하고 마지막30턴·229조작만 상세 계측한다. 새 seed/이전 모델 비교/학습/guard/수집은 없다.
+- 이번에는 코드·합성 검사만 수행한다. 실제30건 재현은 기본False인 Notebook5절의 사용자 Full이며6절은 저장 결과 판독이다. 기존 사용자 Notebook/output/model/report와 dirty 파일은 보존하고 stage/commit하지 않는다.
+
+### A 회전 표현 개선 실험 구현 — 사용자 Full 대기 (2026-11-16)
+
+- [명세](ai-harness/ml-experiments/experiments/human-action-rotation-awareness.md)·[Notebook](scripts/ml/notebooks/human_action_rotation_awareness.ipynb)에 A536의 목표 회전 alias·Hold 시도 이후 회전 시도 residue·두 값의 overlap9개를 추가한 A545→64→7 비교를 구현했다. 실제 pose/회전 성공을 추정하지 않고 Hard drop guard·mask를 추가하지 않는다.
+- 같은 Human Train92/Validation23게임·49,779/10,738 action rows, 후보 A12epoch1fit과 저장된 P/T를 고정한다. 사용자 Full은 같은30 stream×최대200 placements의 후보 평가와 저장된 baseline 비교까지 한 번에 수행한다. 개선 결과는 아직 없다.
+- 사용자는 구현·검증만 승인했으며 Full은 직접 실행한다. Notebook6절 RUN_FULL=True·새 revision, 결과만 볼 때7절이다. 새 Python/Node 파일·수집·runtime·stage/commit은 추가하지 않는다.
+
+### P3 실패30건 분해 완료 — 종료 선택 우선 검토 (2026-11-16)
+
+- [진단 명세](ai-harness/ml-experiments/experiments/human-imitation-failure-decomposition.md)·[Notebook](scripts/ml/notebooks/human_imitation_failure_decomposition.ipynb)으로 승인된 실패 진단을 실행했다. 원래 학습정책30 run/158턴/664조작을 재현하고 실패30턴에서 원래/고정50ms의 동일 행동열을 비교했다. Report SHA `0f9bd773…976bd1`이다.
+- 30건 모두 Hard drop을 고를 때 이미 예상 고정 칸이 목표와 달랐으며 형태/방향 차이26건이었다. 마지막 제안 시29건에 시간 무시 경로가 남아 있었다.50ms 구제0건·실제 고정 칸 변화0건으로 A의 목표 진행/종료 판단을 우선 검토한다. T 전체 무관함이나 구조/데이터 부족 확정은 아니다.
+- P3 Full은 planner/학습 stream-macro97.07%/76.69%로 회귀 미통과다. 기존 모델/source/report·Human 데이터는 보존했으며 재학습·전체 benchmark 반복·새 guard·실시간 PVE·stage/commit은 하지 않는다.
+
+### P3 고정 Human 모방 모델의 core 자체 실행 준비 (2026-11-16)
+
+- L1 사용자 Full을 해석했다. 모델 SHA `d1bd00f9…014f`, P Val macroTop1 40.37%·Hold recall10.2%, A accuracy59.55%, T CRPS teacher61.23/예측 action67.05ms이며 제품 승격 근거는 아니다.
+- [명세](ai-harness/ml-experiments/experiments/human-imitation-core-rollout.md)·[Notebook](scripts/ml/notebooks/human_imitation_core_rollout.ipynb)에 Python 고정 추론/controller와 기존 authoritative core bridge를 구현했다. 같은 P+planner와 P+A/T를30 streams×최대200 placements로 비교하고 실패 목표를 분모에 남긴다.
+- 기본은 server build/작은 합성 검사만, Full=False다. 실제 Full·Human payload·재학습·TS 모델 port·live runtime/DB·commit은 이번에 수행하지 않는다. 기존 Notebook/모델/report·사용자 변경은 보존한다.
+- 검증: 신규20cell 내부/syntax/nbformat·합성 core와 수치/결정성·출력 보호·표/그래프 canvas, ML Node35/Python220, 필수verify805 pass·기존1 skip·0 fail을 통과했다. 상세는 change-log 최신 항목을 따른다.
+
+### L1 Hold·배치·조작·시간 연결 학습 준비 (2026-11-16)
+
+- [명세](ai-harness/ml-experiments/experiments/human-imitation-connected-learning.md)·[Notebook](scripts/ml/notebooks/human_imitation_connected_learning.ipynb)에 P/A/T 독립 학습·같은92/23게임 경계·최대5fit·통합 report/숫자 artifact를 구현했다. 기존 H0c/공통 loader·시간 support/CRPS·core 후보 생성을 재사용한다.
+- 기본 모두 실행은 합성 내부 검사만,7절 Full=True는 사용자 선택이다. 실제 Human Full·모델 artifact·자체 gameplay·runtime·DB·신규 수집·Git mutation은 수행하지 않는다. 다음은 사용자 Full 후 결과 해석이다.
+- 기존 Notebook 실행본/Full 설정과 미커밋 변경·고정 dataset/report는 보존한다. Proxy/미래 endpoint 선별·정적 후보/실제 도달 차이·Human goal/prefix 진단 한계는 명세를 따른다.
+- 검증: 신규 Notebook 내부/합성 학습·재로드·표/그래프 canvas·실제 Human2턴 연결 점검, ML Node35/Python220, 필수verify805 pass·기존1 skip·0 fail을 통과했다. 상세는 change-log 최신 항목을 따른다.
+
+### Human 모방 L1 분리 학습·통합 실행 계획 정합화 (2026-11-16)
+
+- H0c Full 해석을 마감했다.40행 proxy view는 Train92게임6,510턴(Hold851/no-Hold5,659), 개발Validation23게임1,378턴(Hold147/no-Hold1,231)이다. Report SHA `921f3e384d88d8d8ace73c8886eec379c330b1c660b1d7f32f171406d53fa76a`. 아래 H0/H0b/H0c의 준비/미실행 안내는 당시 이력이며 재실행 지시가 아니다.
+- [AI 계획](docs/ai-ml/strategy/ai-plan.md)·[구조 계약](docs/ai-ml/contracts/human-imitation-policy-architecture.md)을 **P/A/T 각각 학습, 하나의 L1 Notebook/Full/report/artifact 묶음**으로 맞췄다. 첫 기준선은 공유 encoder/합산 loss가 아니며 P 내부 후보 scorer 공유와 구분한다. 과거338게임 설정은 첫40행92/23게임 학습의 설정으로 재사용하지 않는다.
+- 직접 관측이 아닌 턴 시작 proxy·가정 availability·attempt phase·미래 endpoint 기반 선별 편향을 명시했다. 턴 Hold label을 즉시 Hold 명령으로 바꾸지 않으며 실제 core 성공 phase와 구분한다. 기존 report의 trainingAuthorized=false와 원본/Notebook은 보존한다.
+- 다음은 L1 명세·Notebook 하나의 구현/내부 검사다. 후보 coverage·과제별 mask/분모·oracle/연결 진단은 그 안에서 확인하고 추가 단독 Hold 감사는 중단한다. 자기 목표/이력 gameplay는 별도 P3, UI/제품은 P4다.
+- 이번에는 문서만 보완했고 학습 코드·Full·새 dataset/runtime·stage/commit은 시작하지 않았다. 검증/한계는 change-log의 최신 항목을 따른다.
+
+### H0c 40행 Hold 턴 시작 proxy view 검증 준비 (2026-11-16)
+
+- H0b 사용자 Full은40행 일관 후보 Hold1,025개(874/151), no-Hold6,896개(5,665/1,231)를 확인했다. [새 명세](ai-harness/ml-experiments/experiments/human-hold-turn-proxy-view.md)·[Notebook](scripts/ml/notebooks/human_hold_turn_proxy_view.ipynb)은 여기서 반복 Hold·terminal·label 부재 등을 추가 제외하고 입력/label·가정·선택 편향·분모를 검사한다.
+- 직전 boardAfter/current 후보/held/첫 Next는 턴 시작 proxy이며 실제 Hold 순간 관측/availability를 인증하지 않는다. Label은 그 턴의 Hold/최종 배치이고 즉시 Hold action으로 복사하지 않는다. 가정 승인 전 trainingAuthorized=false, fit0·후보 생성0·dataset 게시0이다.
+- 사용자 요청으로 신규 Notebook만 RUN_FULL=True 기본이다. 모두 실행 시 실제 Full 진단/report 저장이 시작되며 에이전트가 실행했다는 뜻은 아니다. 현재 내부 검사까지만 진행하고 사용자 Full/학습·runtime·commit은 수행하지 않는다. 기존 실행본·report·미커밋 파일은 보존한다.
+- 검증: 신규16cell syntax/nbformat·빈 output/count·Full=True 정적 검사·합성 label 분리·실제40행 인접2행 view 연결 통과. ML Node35/Python220·필수verify805 pass·기존1 skip·0 fail, 문서 링크/fragment·공백 통과다. Full 실행 셀은 제외했고 실제 report는 미생성이다.
+
+### H0b Hold 상황 구간 연결 실험 준비 (2026-11-16)
+
+- H0 사용자 Full은392게임23,811구간·Hold2,922구간/2,995시도·전후 간격5,909개를 확인했다. Report SHA `fb197e76bdf02512fc04341bc6ce7f38e9384c8e467e2f98454e758cace71b0f`. 선택 적격0은 현재 계약의 미확인 판정이며 구간 간 복원 가능성 전체의 반증이 아니다.
+- [H0b 명세](ai-harness/ml-experiments/experiments/human-hold-context-linkage.md)·[Notebook](scripts/ml/notebooks/human_hold_context_linkage.ipynb)은 같은 게임·사람의 연속 pieceIndex와 boardAfter→boardBefore·slot/queue/조각·입력 sequence의 일치/모순/모호함을 검사한다. 조작 빈도로 전략적 의도를 설명하는 방향은 채택하지 않는다.
+- 기본 합성 검사·사용자 Full 분리, fit0·후보 생성0·새 dataset0이다. Endpoint가 일관돼도 중간 garbage/correction 부재·Hold 순간 관측·성공이나 학습 적격을 자동 입증하지 않는다. 현재 Full은 미실행이며 기존 H0 실행본·dataset/report·미커밋 작업을 보존했다.
+- 검증: 신규16cell Notebook 기본 실행/내부 assert·고정23,811행 loader·원본 인접2행 join 점검 통과. ML Node35/Python220·필수verify805 pass·기존1 skip·0 fail, 변경 문서 링크/fragment·공백 검사 통과다.
+
+### H0 Hold 자료 지원 진단 구현 (2026-11-16)
+
+- [명세](ai-harness/ml-experiments/experiments/human-hold-data-readiness.md)·[Notebook](scripts/ml/notebooks/human_hold_data_readiness.ipynb)에 기존 Human23,811구간의 Hold/미사용 선택 근거와 시도·간격 분류를 구현했다. 기존 parser/JSON/hash·독점 게시와 game split 함수를 지정 재사용하며 Python 구현/테스트 파일을 늘리지 않는다.
+- 기본 실행은 합성 내부 검사이며 실제 Full·모델 fit·후보 생성·새 dataset 게시를 하지 않는다. 사용자 Full에서는 정제본 sourceLine에 해당하는 Human만 원본 JSON 분석하고 Test33·AI payload는 건드리지 않는다. 현재 schema는 Hold 직전 상태/availability/성공을 입증하지 못하므로 공동 선택 적격을 만들지 않고 시도/간격의 사용 범위만 보고한다.
+- 다음은 사용자의 Notebook5절 Full 진단과6절 저장 report 해석이다. 이 결과 전 P1 학습이나 새 수집/runtime/commit을 시작하지 않는다. 기존 dirty 파일·실행본·데이터를 보존한다.
+- 검증: 신규 Notebook 내부/기본 실행·정제본 loader/고정 split·원본2행 join 통과. ML35/220·필수verify805 pass·기존1 skip·0 fail이다. 초기 로컬 listen EPERM은 허용 환경에서 해소했고 실제 Human Full 진단은 미실행이다.
+
+### Hold 포함 Human 모방 구조·계획 보완 (2026-11-16)
+
+- [AI 계획](docs/ai-ml/strategy/ai-plan.md)과 [구조 계약](docs/ai-ml/contracts/human-imitation-policy-architecture.md)에 Hold 여부·배치 공동 선택 P → 교체 단계 조건 조작 A → 행동 조건 시간 T → core 실행을 반영했다. 기존 no-Hold 수치/구조는 비교 기준으로 보존하며 Hold 구현·학습·지원 완료를 뜻하지 않는다.
+- 다음 순서는 H0 기존 로그의 선택 전 상태/성공·시도/음성 label 확인 → P1 공동 후보 학습·artifact → P2 Hold 포함 조작/시간 → P3 core 실행 → P4 opt-in이다. 보류2,922구간을 적격 표본으로 간주하지 않고 같은 게임 split·Test 보호·원본 불변을 유지한다.
+- Hold 선택과 실제 누르는 시점을 구분하고 빈 보관함의 Next 소비·한 턴 재사용 금지·교체 후 예약 무효화를 설계했다. 기존 scorer 점수의 단순 블록 간 비교를 최적 전략으로 쓰거나 새 로그/계측을 요구하지 않는다.
+- 이번 범위는 문서6개다. 과거 이력·Notebook·dataset/report·runtime은 보존하고 구현/Full·stage/commit은 진행하지 않는다. 아래 날짜의 다음 작업은 당시 이력이며 현재 순서는 위 AI 계획을 따른다.
+
 ### Human 모방 설계·하네스 정합성 보완 (2026-11-15)
 
 - [현재 AI 계획](docs/ai-ml/strategy/ai-plan.md)과 [정책 구조 계약](docs/ai-ml/contracts/human-imitation-policy-architecture.md)에 학습 배치 P → 목표 조건 행동 A → 행동 조건 시간 T → 기존 core 실행을 설계 기준으로 정리했다. 전체 정책의 학습·자체 실행·제품 제공은 아직 미검증이며 다음 구현 범위는 P1 개발 배치 artifact다.
@@ -20,6 +226,27 @@
 - 공통 좌표 사용자 Full을 확인했다. 같은 새40행 Validation23게임에서 혼합 모델의 game-macro Top-1 45.16%·MRR0.626782로40행 단독43.40%·0.608430보다 높았다. 업데이트 수가 약2.48배여서 순수 데이터 효과의 증명은 아니다. 현재는 개발 배치 후보이며 weight artifact·자율 실행 증거는 없다.
 - 권고는 **학습 배치 scorer → 목표 조건 조작·시간 → core 실행**의 계층형 연결이다. 기존 V4 artifact/휴리스틱 배치를 강제하지 않으며 통합 신경망은 이후 비교 후보로 둔다. 구조 채택이나 구현 승인은 아니고, 신규 수집·반복 데이터 감사·동일 업데이트 비교를 다음 연결의 필수 gate로 삼지 않는다.
 - 최신 dataset6파일 checksum/행 수·source/core fingerprint·game split·report 집계를 읽기 전용으로 확인했다. 이번에는 문서만 변경하며 학습·원본/Notebook/runtime 변경·stage/commit은 하지 않는다.
+
+### 공통 좌표 배치 학습 실험 코드 준비 (2026-11-13)
+
+- [명세](ai-harness/ml-experiments/experiments/human-common-placement-transfer.md)·[Notebook](scripts/ml/notebooks/human_common_placement_transfer.ipynb)·[검증 기록](ai-harness/runs/human-common-placement-transfer-implement-smoke-2026-11-13.md):40행 학습92게임만 사용한 모델과 같은92+20행246게임의 혼합 모델을 비교하는 실제 두 학습 경로를 구현했다. 새40행 개발 Validation23게임1,559구간·기존31게임1,516구간을 고정하고 Test33은 사용하지 않는다.
+- 기존 weighted fitter·ranking/BCE·core candidate bridge를 재사용했다. 입력813→64→이진·4epoch,CSR·Train-only 분산 scaling으로 처리한다. 조건 간 데이터량/업데이트 차이를 기록하며 과거407차원 결과의 직접 재현을 주장하지 않는다.
+- 내부/기본 실행 차단·합성1epoch sparse 연결·core20/40·실제Train 각1구간/target·cohort/SHA 검사를 통과했다. ML35/220·필수verify805 pass·기존1 skip·0 fail이다. 실제 Human Full 학습/전체coverage/Validation 예측·runtime·commit은 하지 않았다.
+- 다음은 사용자의 Notebook5절 Full 실행이다. 조작/타이밍/Hold·전체 AI 구조 채택은 이번 실험과 별개이며 자동 시작하지 않는다.
+
+### Human 공통 데이터 정제 완료 (2026-11-13)
+
+- [정제 결과](ai-harness/runs/human-common-data-cleaning-run-full-2026-11-13.md)·[Notebook](scripts/ml/notebooks/human_common_data_cleaning.ipynb): Human23,811구간을 공통40행 저장 좌표로 변환했다. 기존 Train149/Validation31을 유지하고 신규212게임은 new_unassigned로 보관한다. 예약 Test33의1,587 payload와 AI payload는 이번에 파싱하지 않았다.
+- no-Hold20,889행과 Hold보류2,922행을 분리했다. 배치 snapshot 구조 후보는 기존Train6,417/Val1,516·신규20행4,191/40행8,706이다. Native20의 미기록 규칙/버퍼는 unknown으로 남기고 native40 버퍼 정보는 보존했다. Terminal16개의40행 배치는 ranking label에서 제외하고 조작을 보존했다.
+- Full 두 revision의 manifest/JSONL SHA·bytes·행 수 일치, 기존 old view7,959행의 보드/target/control/eligibility 동일성·source 불변·Human-only/Test/개인정보 경계 검사 통과다. ML35/220·필수 verify805 pass·기존1 skip·0 fail이며 최초 localhost EPERM은 허용 환경 재실행으로 해소했다.
+- 이는 기존407차원 모델용 candidate pack이 아니다. 다음은 encoder·규칙별 후보/coverage·신규pool 용도 승인이다. 모델 fit·새 split·runtime 변경·commit은 하지 않았다.
+
+### 1110 Human-only 자료 Full 품질 검사 (2026-11-12)
+
+- [실행 기록과 정제 계획](ai-harness/runs/human-1110-quality-audit-run-full-2026-11-12.md): 원본 495게임/159,725events 중 Human placement 26,195건만 학습 후보로 검사했다. heuristic 132,584건은 품질 진단 metadata 외 학습에 사용하지 않는다. PVE Human/PVP 양쪽을 승패로 선별하지 않는다.
+- 원본이 event_id 순서여서 기존 source-line AI-tail 진단이 오분류하는 문제를 확인했다. 서버 ingestion 시각 기반 별도 메모리 검토 후 기존 213/22/11 상태는 그대로이고, 신규249게임은 포함 후보212/보류24/Human 없음13이다. 기존 source Notebook/report/split은 변경하지 않았다.
+- 신규 후보는 legacy20행97게임4,827구간과 buffer40행115게임10,055구간으로 분리한다. 현재 legacy 배치 snapshot 구조 후보는4,191구간이다. 40행은20행으로 잘라 넣지 않고 별도 view 계약이 필요하며 Hold1,952구간은 별도 보관한다. 이는 candidate coverage/replay·학습/승격 증거가 아니다.
+- 두 기존 Notebook Full error0·source SHA 불변·과제별 참조/합계 검사를 통과했다. 순서/과제별 companion은 audit 증거이며 아직 일반 전처리에 반영하지 않았다. 다음은 정제 순서·신규 split 용도 확정 후 dataset 게시다. 신규 학습·실제 split 배정·운영 변경은 하지 않았다.
 
 ### 커밋용 소스·로컬 실행본 분리 (2026-11-09)
 
@@ -40,6 +267,13 @@
 - 방향키를 누른 뒤 Meta를 누르고 방향키 keyup이 누락되면 300ms 동안 이동 입력4개가 발생하는 조건을 재현했다. 공유 키보드 경계에서 Meta/Control/Alt와 해당 조합 입력은 held 상태를 초기화하고 브라우저 단축키를 보존한다. Shift·DAS180ms/ARR60ms는 유지한다.
 - 예상 포인터 캡처 오류(NotFoundError/InvalidStateError)는 해당 터치만 해제한 뒤 입력을 시작하지 않는다. 다른 손가락은 유지하고 예상하지 못한 오류는 숨기지 않는다. 단축키3종 단위 회귀와 native touch 캡처 오류2종 E2E를 추가했다.
 - 필수 verify 통과: 타입/빌드/artifact·Node805 pass·0 fail·기존 frozen ML artifact 조건부1 skip. 전체 Chromium88/88 pass, Reviewer·QA 정적 검토 승인. 최초 HTTP 수신 EPERM은 허용 환경 재실행으로 해소했다. 제품/ML/배포 변경이 섞인 기존 작업 트리를 보존하며 일괄 커밋하지 않는다. 실제 macOS keyup 누락·iOS/Android 기기·운영 적용은 별도 검증이다.
+
+### 공유 후보 scorer 학습 게임 수별 실험 준비 (2026-11-09)
+
+- 사용자 조기 종료 Full은 `early_stopping_signal_observed`다. Inner best4epoch를 전체149게임에 재학습해 Validation macro Top-1 45.43%·BCE0.445932, micro Train/Val gap3.33%p였다. Top-3/일부 게임은 악화했고 독립 Test·최종 동결 증거는 아니다.
+- [새 명세](ai-harness/ml-experiments/experiments/human-placement-candidate-learning-curve.md)·[Notebook](scripts/ml/notebooks/human_placement_candidate_learning_curve.ipynb)은 같은 후보/407→64→이진 scorer에서 중첩38/75/112/149게임을 각각4608업데이트로 실제 학습한다.149게임4pass reference를 먼저 재현하고 작은3조건으로 진행한다. 같은1516개 Validation과 고정 novel152개를 평가한다.
+- 각 subset Train-only scaler·구간 weight1을 유지하며 작은 집합은 더 반복한다. 마지막 부분 pass의 행·weight/decision 절단 여부·실제 노출량을 기록한다. 동일 epoch/각 크기별 최적 hyperparameter·순수 데이터량 단독 인과 실험은 아니다.
+- 기본 Full=False·pandas4표/Matplotlib4패널, 실제 data/fit 차단 내부 검사·실제4subset scaler-only preflight·report/그림 검사, ML Node35/35·Python220/220·기본 verify805 pass·기존1 skip 통과다. 기존 사용자 Notebook3개·자료/결과는 보존했다. 다음은 사용자4절 Full이며 새 학습·증강/수집·Test/runtime·stage/commit은 하지 않았다.
 
 ### 공유 후보 scorer 조기 종료 실험 준비 (2026-11-09)
 

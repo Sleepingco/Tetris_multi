@@ -1,6 +1,34 @@
 # ML 코드 안내
 
-현재 단계·실행 권한은 [AI 계획](../../docs/ai-ml/strategy/ai-plan.md), 입력/실행 책임은 [정책 구조 계약](../../docs/ai-ml/contracts/human-imitation-policy-architecture.md)을 따른다. 공통 배치 사용자 Full 해석은 완료했고 다음 구현은 개발 artifact 보존이다. 결과만 읽을 때 해당 Notebook의6절 REPORT_TO_READ를 사용한다.
+현재 [개발 후보 동결 감사](../../ai-harness/runs/human-imitation-freeze-audit-2026-11-20.md)를 먼저 본다. [새 코어 시드 Notebook](notebooks/human_action_unseen_core_seeds.ipynb)으로 저장 결과와 짧은 적용 사례를 재현하고, [사람/AI 조작 비교](notebooks/human_ai_playback_comparison.ipynb)로 관측 한계를 확인한다. 아래 “현재/최신” 안내는 당시 개발 이력이다.
+
+현재 [최종 하드드롭 검사 Notebook](notebooks/human_action_final_hard_drop_check.ipynb)·[명세](../../ai-harness/ml-experiments/experiments/human-action-final-hard-drop-check.md)는 기존 두 보정에서 새로 1순위가 된 하드드롭의 착지만 확인한다. 4절 fixture / 5절 사용자 Full / 6절 비교표와 그래프다.
+
+최신 [잘못된 고정 진단 Notebook](notebooks/human_action_residual_wrong_lock_diagnosis.ipynb)·[명세](../../ai-harness/ml-experiments/experiments/human-action-residual-wrong-lock-diagnosis.md)는 기존 보조 정책과 코어를 그대로 사용한다. 4절 fixture / 5절 사용자 24 seed / 6절 착지·고정 시점 비교다.
+
+현재 [거부 이동 반복 제외 Notebook](notebooks/human_action_rejected_move_retry_guard.ipynb)·[명세](../../ai-harness/ml-experiments/experiments/human-action-rejected-move-retry-guard.md)는 직전 하드드롭 보조와 같은 코어·모델을 사용한다. 4절 fixture / 5절 사용자 Full / 6절 목표 도달·반복 종료 비교다.
+
+최신 [하드드롭 보조 Notebook](notebooks/human_action_off_goal_hard_drop_guard.ipynb)·[명세](../../ai-harness/ml-experiments/experiments/human-action-off-goal-hard-drop-guard.md)는 코어 착지 probe와 모델 순위를 재사용한다. 4절 fixture / 5절 사용자 30 seed Full(기본 False) / 6절 효과·개입/실패 비교다. 아래 항목은 이력이다.
+
+현재는 [한 번 개입 Notebook](notebooks/human_action_early_lock_single_intervention.ipynb)·[명세](../../ai-harness/ml-experiments/experiments/human-action-early-lock-single-intervention.md)다. [직전 진단 Notebook](notebooks/human_action_early_lock_diagnosis.ipynb)의 기록기를 재사용한다. 3절 fixture / 4절 사용자 2 seed / 5절 조작열과 목표 도달 비교다.
+
+현재는 [목표 조건 GRU 고정 종료 Notebook](notebooks/human_action_goal_conditioned_budget.ipynb)·[명세](../../ai-harness/ml-experiments/experiments/human-action-goal-conditioned-budget.md)이다. [부모 Notebook](notebooks/human_action_goal_conditioned_gru.ipynb)의 고정 정의를 불러오며 6,224 updates에서 끝낸 모델만 학습한다. 4절 합성 / 5절 사용자 1fit·30stream Full(기본 False) / 6절 저장 결과와 두 고정 9,336 참조 비교다. 아래 항목은 과거 실험이다.
+
+현재는 [목표 중심 국소 문맥 Notebook](notebooks/human_action_gru_goal_local_context.ipynb)·[명세](../../ai-harness/ml-experiments/experiments/human-action-gru-goal-local-context.md)다. 기존 reader/encoder/fitter/metric/core를 재사용하고 scaled554 뒤에8×8×4 binary patch를 붙여810입력으로 학습한다. 새 후보1fit/9,336updates·30stream이며 저장 기준선/P/T/scaler는 고정한다.4절 합성 / 5절 사용자 Full(기본False·새 revision) / 6절 저장 읽기다. 별도 Python/패키지·raw 정제는 추가하지 않고 actual pose/성공/projection은 학습하지 않는다. 아래 잔여 진단은 사용자 Full 해석까지 완료했다.
+
+현재는 [혼합9,336 잔여 실패 Notebook](notebooks/human_action_gru_mixed_residual.ipynb)·[명세](../../ai-harness/ml-experiments/experiments/human-action-gru-mixed-residual.md)다. 기존 고정 모델/추론·core·도달성 및 과거의 읽기 전용 probe/위치 차이 함수를 재사용한다.1,000선택/4,625입력의 원래 경로를 재현하고 마지막 실패30턴만 포착한다.4절 내부 검사 / 5절 사용자 Full(기본False·새 revision,학습0) / 6절 report·보드 그림이다. Raw/정제 payload 재읽기·새 Python 파일·runtime 변경은 없다. 아래 학습량 비교는 완료된 직전 이력이다.
+
+현재 작업은 [혼합 GRU 학습량 비교 Notebook](notebooks/human_action_gru_mixed_budget.ipynb)·[명세](../../ai-harness/ml-experiments/experiments/human-action-gru-mixed-budget.md)다. 기존 혼합 reader/학습/core를 재사용하고 같은338게임에서 후보9,336updates만 새로 학습한다. 저장4,668 기준선·Train-only scaler·P/T는 고정한다. 첫4,668회 history 대조와 마지막 dispatch의 동일 입력 행동 확률을 함께 본다.4절 합성 / 5절 사용자 Full(기본False·새 revision,1fit/30stream) / 6절 읽기다. 별도 Python 실행·새 의존성·raw 재정제는 없으며 실제 Human Full은 미실행이다. 아래 혼합 비교는 사용자 Full 해석까지 완료한 직전 이력이다.
+
+현재는 [혼합 GRU 비교 Notebook](notebooks/human_action_gru_mixed_transfer.ipynb)·[명세](../../ai-harness/ml-experiments/experiments/human-action-gru-mixed-transfer.md)다. 새저장본에서40-only49,779행/mixed110,653행을 같은554문맥/GRU32·4,668updates로 각각학습한다. Primary40 Val10,738행/secondary20 Val8,727행을구분하고 P/T·core를고정한다.5절RUN_FULL=True·새REVISION에서2fit/60stream,6절은저장결과읽기다. 기본False이며실제Human Full은아직실행하지않았다. 아래materialization은사용자Full후저장본검증까지완료했고원본복원을다시실행할필요없다.
+
+최신 작업은 [혼합 학습 자료 Notebook](notebooks/human_mixed_training_materialization.ipynb)·[명세](../../ai-harness/ml-experiments/experiments/human-mixed-training-materialization.md)다. 기존 정제/연결 코드를 재사용해 Human392게임/23,811턴을 split·geometry·과제별mask와 함께 한 번 저장한다.5절 RUN_FULL=True·새 REVISION에서 생성하고6절에서 읽는다. 기본False·합성 검사만 수행했다. 새 reader는 저장 JSONL/manifest만 검증하며 raw 재순회·연결 재계산을 하지 않는다. 기존 모델/Notebook은 그대로 두고 다음 혼합 학습이 이 reader를 사용하도록 한다. 아래 GRU의 Full 대기 등은 직전 실험의 재현 안내이며 사용자 Full 결과는 이미 확인했다.
+
+현재 단계·실행 권한은 [AI 계획](../../docs/ai-ml/strategy/ai-plan.md), 입력/실행 책임은 [정책 구조 계약](../../docs/ai-ml/contracts/human-imitation-policy-architecture.md)을 따른다. 현재 [GRU window Notebook](notebooks/human_action_gru_window_comparison.ipynb)·[명세](../../ai-harness/ml-experiments/experiments/human-action-gru-window-comparison.md)는 저장 A545+도달성 기준선/P/T/core를 재사용하고 같은 구조 GRU-8/Full만 새로 학습한다.5절 RUN_FULL=True·새 revision에서 두12epoch fit와60stream을 실행하고6절에서 pandas/Matplotlib로 읽는다. 기본Full=False이며 이번은 합성 검사만 수행했다. tetris-ml에 PyTorch2.15.0이 필요하며 CPU1thread로 고정한다. 기존 source/model/report/runtime는 보존한다. MLP 대비 용량/optimizer 차이·Full의 token 비용을 구분해 해석한다. 구현 이유/주요 로직 설명은 [teaching-style](../../ai-harness/guides/teaching-style.md)을 따른다.
+
+이전 [실패 분해 Notebook](notebooks/human_imitation_failure_decomposition.ipynb)·[명세](../../ai-harness/ml-experiments/experiments/human-imitation-failure-decomposition.md)는 원래158턴 복원과 실패30턴 원래/50ms 진단을 완료했다.5절 READ_SAVED=True로 당시 결과만 읽는다. 기존 Notebook/model/report는 보존하며 새 baseline 학습/benchmark를 반복하지 않는다.
+
+기존 [Hold proxy Notebook](notebooks/human_hold_turn_proxy_view.ipynb)·[종료 명세](../../ai-harness/ml-experiments/experiments/human-hold-turn-proxy-view.md)는 재현용이다. 사용자 RUN_FULL=True와 출력은 보존하므로 모두 실행하면 감사가 다시 시작된다. 저장 결과만 보려면6절을 쓰고 새 실행/학습 승인으로 해석하지 않는다.
 
 ## 과거 구현 당시 실행 안내
 

@@ -5,6 +5,7 @@
 - Family Experiment ID: `human-placement-candidate-scoring`; report stage: `early_stopping`.
 - MODE: `implement-smoke`; 사용자 Full-only 방식을 유지해 별도 성능 Smoke fit은 하지 않는다.
 - 질문: 같은 공유 후보 scorer에서 **Train 내부 게임으로 정한 epoch 수**가 고정30epoch보다 외부 Validation BCE를 낮추면서 배치 순위를 유지하는가?
+- 진행 상태: 사용자 Full 검토 완료, `early_stopping_signal_observed`. 다음은 [공유 후보 학습 게임 수별 비교](human-placement-candidate-learning-curve.md)의 사용자 Full이다. 아래 구현 당시 미실행 기록은 과거 이력이다.
 - 이번에는 종료 예산만 바꾼다. 폭64·alpha0.0001·Adam·lr0.001·batch128·seed1729·407차원·candidate/label/weight/scaler 계약은 유지한다. 모델 축소/L2 탐색/증강/새 수집/학습곡선 구현을 섞지 않는다.
 - Source: [human_placement_candidate_early_stopping.ipynb](../../../scripts/ml/notebooks/human_placement_candidate_early_stopping.ipynb). 새 Python/test/dependency/runtime 파일은 만들지 않는다. 작은 검사는 Notebook assert다.
 
@@ -58,3 +59,10 @@
 - 메모리 안의 report validator 검사·flag/집계 변조 거부·pandas/Matplotlib 표시 검사를 통과했다. 가상 신규 모델 성능을 저장하거나 게시하지 않았다.
 - `npm run verify:ml`: Node35/35·Python220/220; `bash scripts/verify.sh`: Node805 pass·기존1 skip·0 fail. Source schema/구문·고유 ID·빈 출력/count·Full 기본 False, 기존 사용자 Notebook과 baseline report SHA 불변을 확인했다.
 - 다음은 사용자4절 Full 실행과 결과 해석이다. Full 학습·새 조건 반복 결정성·게임 수별 학습곡선·Test·runtime·stage/commit은 실행하지 않았다.
+
+## 8. 사용자 Full 검토 (2026-11-09)
+
+- `early-stopping-run1.json` SHA `6bbbb14108b3bde4356775b6db9b17fc7cafb63310e9fb9d9ce2f3e0d0ad6de8`의 종료 정책·source/자료 SHA·실제1516개 ID/후보·집계·4epoch prefix를 검증했다. Inner는4epoch best 뒤3회 개선 없음으로7epoch에 중단했고 전체Train149게임은 새로4epoch 학습했다. Fit2·warning/leakage0이다.
+- Validation31게임 macro Top-1/Top-3/MRR: `45.43% / 73.48% / 0.620894`. 기존30epoch 대비 Top-1 +1.87%p·MRR +0.006591지만 Top-3는1.47%p 하락했다. 게임별 Top-1 개선15/동일5/악화11이다. 모든 게임/지표의 개선이 아니다.
+- Train/Validation micro Top-1 `51.29% / 47.96%`, BCE `0.377420 / 0.445932`. Top-1 gap은29.25%p→3.33%p로 줄었지만 데이터 충분성·독립 일반화·과적합 완전 해소를 확정하지 않는다. 개발 후보로 사용하고 최종 모델로 동결하지 않았다.
+- 다음 [학습곡선](human-placement-candidate-learning-curve.md)은 이4epoch의4608업데이트를 고정해38/75/112/149게임을 비교한다. 새 수집/증강·per-size epoch tuning·Test·runtime은 추가하지 않는다.

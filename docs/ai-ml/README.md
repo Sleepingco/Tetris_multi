@@ -1,6 +1,38 @@
 # AI/ML 문서와 파일 안내
 
-현재 목표·다음 작업은 [AI 계획](strategy/ai-plan.md), P/A/T와 controller 설계는 [정책 구조 계약](contracts/human-imitation-policy-architecture.md)을 따른다. 계층형은 현재 설계 기준이며 전체 정책 구현/Full/제품 지원은 아직 미검증이다. Hold 공동 선택은 계획의 미채택 검토 제안이다.
+현재 [개발 후보 동결 감사](../../ai-harness/runs/human-imitation-freeze-audit-2026-11-20.md)에서 재현 방법·모델 지문·미검증 범위를 확인할 수 있다. [사람/AI 조작 비교](../../ai-harness/ml-experiments/experiments/human-ai-playback-comparison.md)와 [미사용 코어 시드 비교](../../ai-harness/ml-experiments/experiments/human-action-unseen-core-seeds.md)는 완료한 개발 근거이며, 아래 “현재/최신” 안내는 당시 이력이다.
+
+현재 비교는 [최종 하드드롭 검사](../../ai-harness/ml-experiments/experiments/human-action-final-hard-drop-check.md)다. 두 보정 사이 누락만 수정해 30개 개발 시드를 비교한다. 아래 진단은 완료한 이력이다.
+
+최신 단계는 [두 보정 이후 잘못된 고정 진단](../../ai-harness/ml-experiments/experiments/human-action-residual-wrong-lock-diagnosis.md)이다. 24개 실패 경로를 재생해 고정 시점을 관찰한다. 아래 반복 제외 실행은 완료한 이력이다.
+
+현재 [거부 이동 반복 제외 실험](../../ai-harness/ml-experiments/experiments/human-action-rejected-move-retry-guard.md)은 하드드롭 보조 Full을 대조군으로 사용한다. 학습 없이 동일 30개 seed에서 새로운 규칙을 검증하며, 아래 하드드롭 보조는 완료한 이력이다.
+
+최신 단계는 [목표 불일치 하드드롭 보조](../../ai-harness/ml-experiments/experiments/human-action-off-goal-hard-drop-guard.md)다. 같은 모델의 규칙 ON과 무보정 저장 결과를 비교하며, 아래 단일 개입은 완료된 이력이다.
+
+현재 단계는 [조작 조기 고정 한 번 개입](../../ai-harness/ml-experiments/experiments/human-action-early-lock-single-intervention.md)이다. 기존 혼합 GRU를 유지한다. 두 seed의 대상 입력만 왼쪽 이동으로 바꾸며, [직전 진단](../../ai-harness/ml-experiments/experiments/human-action-early-lock-diagnosis.md)은 관찰 결과로 남긴다.
+
+현재는 [목표 조건 GRU 고정 종료 명세](../../ai-harness/ml-experiments/experiments/human-action-goal-conditioned-budget.md)·[Notebook](../../scripts/ml/notebooks/human_action_goal_conditioned_budget.ipynb)이다. 기존 목표 조건 모델을 6,224 updates에서 종료해 저장된 두 9,336 결과와 비교한다. 4절 합성 / 5절 사용자 Full(기본 False) / 6절 결과 표·그래프이며, 아래 실험은 과거 기록이다.
+
+[목표 조건 GRU 9,336 명세](../../ai-harness/ml-experiments/experiments/human-action-goal-conditioned-gru.md)·[Notebook](../../scripts/ml/notebooks/human_action_goal_conditioned_gru.ipynb)은 목표16→h0 32의 0 초기화 층을 추가한 구조 비교다. 최종 Hold와 실행이 악화돼 기존 혼합 GRU를 유지했다.
+
+현재는 [목표 중심 국소 문맥 명세](../../ai-harness/ml-experiments/experiments/human-action-gru-goal-local-context.md)·[Notebook](../../scripts/ml/notebooks/human_action_gru_goal_local_context.ipynb)다. 기존9,336 혼합 GRU를 보존하고8×8×4 점유/목표/관측/좌표 mask를 추가한 후보 A를 비교한다.4절 합성 / 5절 사용자 Full1fit·30stream(기본False) / 6절 표·그래프다. 실제 pose/성공/projection·새 정제/수집은 없으며 head 용량 증가를 결과 한계로 둔다. 아래 잔여 진단은 Full 해석을 마친 이력이다.
+
+현재는 [혼합9,336 잔여 실패 명세](../../ai-harness/ml-experiments/experiments/human-action-gru-mixed-residual.md)·[Notebook](../../scripts/ml/notebooks/human_action_gru_mixed_residual.ipynb)다. 사용자가 기준선으로 선택한 고정 혼합 모델의23 wrong_lock/7 noop_budget를 core probe로 분류한다.4절 합성 / 5절 사용자30stream 진단 Full(기본False·학습0) / 6절 표·그래프·대표 보드다. 실제 위치/도달성은 진단만 하며 행동을 바꾸지 않는다. 아래 학습량 비교는 사용자 Full 해석까지 완료한 이력이다.
+
+현재는 [혼합 GRU 학습량 비교 명세](../../ai-harness/ml-experiments/experiments/human-action-gru-mixed-budget.md)·[Notebook](../../scripts/ml/notebooks/human_action_gru_mixed_budget.ipynb)다. 같은 혼합338게임/554입력 구조에서 저장4,668updates 기준선과 새9,336updates 후보를 비교한다. P/T·scaler·평가를 고정하고 첫 구간 재현과 terminal 동일 입력 확률을 확인한다.4절 합성 / 5절 사용자 Full1fit·30stream(기본False) / 6절 읽기이며 실제 Full은 미실행이다. 직전 혼합 Full은 loss 개선·실행 악화로 해석했고 아래 준비/대기는 당시 안내다.
+
+현재 실행 준비는 [혼합 GRU 비교 명세](../../ai-harness/ml-experiments/experiments/human-action-gru-mixed-transfer.md)·[Notebook](../../scripts/ml/notebooks/human_action_gru_mixed_transfer.ipynb)다. 저장된20/40행 자료만 읽어 같은554문맥/GRU-Full의40-only·mixed 조건을 각각4,668updates 학습한다. 같은40행Validation이primary이며20행Validation은secondary다. P/T는고정하고 raw재scan/정제/Attention·TCN을추가하지않는다. 기본Full=False·5절사용자2fit/60stream·6절읽기다. 아래materialization 생성대기는당시기록이며저장본검증은완료했다.
+
+최신 단계는 [Human 혼합 자료 저장 명세](../../ai-harness/ml-experiments/experiments/human-mixed-training-materialization.md)·[Notebook](../../scripts/ml/notebooks/human_mixed_training_materialization.ipynb)이다. 이미 정제된20/40행 Human392게임을 모두 보존하고 턴 문맥·행동열·P/A/T별mask를 한 번 저장한다. 이후 reader는 원본903MB를 재복원하지 않는다.5절 Full 기본False·새 revision,6절 읽기다. 실제 전체 생성·혼합 학습은 아직 미실행이다. GRU-Full은 사용자 Full 해석을 마친 개발 기준선이며, 아래 과거 “Full 대기”는 당시 재현 안내다.
+
+현재 목표·다음 작업은 [AI 계획](strategy/ai-plan.md), Hold·배치 공동 선택 P와 조작 A/시간 T·controller 설계는 [정책 구조 계약](contracts/human-imitation-policy-architecture.md)을 따른다. Hold를 구조·계획에 포함했으며, 기존 로그의 선택 시점/label 지원 확인이 선행한다. 전체 정책 구현/Full/제품 지원은 아직 미검증이다.
+
+현재 [GRU window 비교 명세](../../ai-harness/ml-experiments/experiments/human-action-gru-window-comparison.md)·[Notebook](../../scripts/ml/notebooks/human_action_gru_window_comparison.ipynb)을 구현했다. 저장 A545+도달성 기준선과 같은 구조 GRU-8/Full을 비교하며 P/T·필터는 고정한다. 두 GRU만 각각12epoch, 같은 초기화/행순서/context scaler로 학습한다. PyTorch2.15.0 표준 GRU를 사용하며 기존 ML 패키지는 유지했다.5절 사용자 Full(False 기본값)·새 revision,6절 결과 읽기다. 실제 Human2fit/60stream은 아직 실행하지 않았고 자동 채택/제품 변경은 없다.
+
+앞선 [도달 후보 제한](../../ai-harness/ml-experiments/experiments/human-placement-reachable-candidate-filter.md)의 사용자 Full은 macro89.75%·705/735 goal·7 seed 개선/23동일이었다. 새 비교는 이 저장 기준선을 재사용한다. BFS 경로로 조작하지 않으며 모방/승률 증명은 아니다. A556은 승격 보류다. 아래 과거의 “다음/Full 대기”는 당시 기록이다.
+
+기존 [H0c Notebook](../../scripts/ml/notebooks/human_hold_turn_proxy_view.ipynb)은 사용자 실행본과 RUN_FULL=True를 보존했다. 지금 모두 실행하면 기존 감사가 다시 시작되므로 이미 있는 결과는6절에서 읽는다. 새로운 Hold 감사나 Full을 다음 작업으로 요구하지 않는다.
 
 ## 날짜별 안내 이력
 

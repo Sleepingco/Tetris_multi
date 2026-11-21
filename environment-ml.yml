@@ -10,3 +10,6 @@ dependencies:
   - matplotlib-base=3.10.8
   - ipykernel=7.2.0
   - nbconvert=7.17.1
+  - pip=26.1.2
+  - pip:
+      - torch==2.15.0
