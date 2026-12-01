@@ -1,6 +1,8 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { createPvePendingInputPreflight } = require("../dist/server/server/services/pvePendingInputPreflight.js");
+const { createHumanImitationPendingInputPreflight } = require(
+    "../dist/server/server/services/humanImitationPendingInputPreflight.js"
+);
 const { createAuthoritativeTickerService } = require("../dist/server/server/services/authoritativeTickerService.js");
 const { loadGameCore } = require("../dist/server/server/services/gameCoreLoader.js");
 const {
@@ -9,6 +11,7 @@ const {
 const {
     advanceAuthoritativeLockDelay, applyAuthoritativeGravityStep, applyAuthoritativeInput,
 } = require("../dist/server/server/services/playerGameplayStep.js");
+const { stillBlockedLateral, retryComparisonCohorts, compareLegacyTiming } = require("../scripts/ml/run-human-imitation-pve-smoke.cjs");
 
 test.beforeEach(resetMatches);
 
@@ -34,9 +37,10 @@ async function fixture(roomId, options = {}) {
     function apply(action) {
         return applyAuthoritativeInput(state, { action, pieceIndex: state.pieceIndex, tick: state.currentTick }, core);
     }
-    const controller = createPvePendingInputPreflight({
+    const controller = createHumanImitationPendingInputPreflight({
         gameId: match.gameId,
         now: () => now,
+        timingMode: options.timingMode,
         observe() {
             const live = getMatchState(roomId).match;
             const livePlayer = live?.players.find(({ playerId }) => playerId === "ai");
@@ -83,6 +87,83 @@ async function fixture(roomId, options = {}) {
     };
 }
 
+test("100개 재시도 비교는 기존 10개와 겹치지 않는 새 90개를 결정적으로 고정한다", () => {
+    const cohorts = retryComparisonCohorts();
+    assert.deepEqual(cohorts, retryComparisonCohorts());
+    assert.equal(cohorts.regression.length, 10);
+    assert.equal(cohorts.fresh.length, 90);
+    assert.equal(new Set([...cohorts.regression, ...cohorts.fresh]).size, 100);
+    assert.equal(cohorts.regression.at(-1), "human-imitation-pve-frozen-v1-010");
+    assert.equal(cohorts.fresh.at(-1), "human-imitation-pve-retry-holdout-v1-090");
+});
+
+test("재시도 검사: 낙하 뒤 벽은 계속 막히고, 지나친 장애물은 더 이상 막지 않는다", async () => {
+    const wall = await fixture("retry-wall");
+    wall.state.activePiece.col = 0;
+    wall.state.pendingPiece.col = 0;
+    const obstacle = await fixture("retry-obstacle");
+    obstacle.state.board[22][2] = "square";
+    for (const f of [wall, obstacle]) {
+        const before = structuredClone(f.state);
+        assert.equal(stillBlockedLateral(f.state, "move_left", f.core), true);
+        assert.deepEqual(f.state, before);
+        assert.equal(applyAuthoritativeGravityStep(f.state, f.core).gravityResult.kind, "move");
+    }
+    assert.equal(stillBlockedLateral(wall.state, "move_left", wall.core), true);
+    assert.equal(stillBlockedLateral(obstacle.state, "move_left", obstacle.core), false);
+});
+
+test("상대 만기: 직전 전송이 기준이며 100ms 확인에서 이미 지난 만기는 한 번만 실행한다", async () => {
+    let wait = 0;
+    const f = await fixture("deadline-immediate", { timingMode: "dispatchDeadline",
+        predict: () => ({ action: "move_left", delayMs: wait, goalKey: "goal" }) });
+    await f.schedule();
+    f.advance(100);
+    assert.equal(f.tick().kind, "dispatched");
+    wait = 179;
+    f.advance(100);
+    assert.equal(f.tick().kind, "predicting");
+    await Promise.resolve();
+    f.advance(100);
+    assert.equal(f.tick().kind, "dispatched");
+    assert.equal(f.dispatched.length, 2);
+    assert.equal(f.tick().kind, "predicting");
+    assert.equal(f.dispatched.length, 2);
+});
+
+test("타이밍 기준선: 전송되지 않고 취소된 입력의 예약 표기만 비교에서 분리한다", () => {
+    const proposal = { outcome: "cancelled", action: "move_left", proposedAt: 18400, delayMs: 169 };
+    const actual = { seed: "088", reached: 28, proposals: [proposal] };
+    const archived = { ...actual, proposals: [{ ...proposal, dueAt: 18669 }] };
+    assert.deepEqual(compareLegacyTiming(actual, archived), [0]);
+    assert.throws(() => compareLegacyTiming({ ...actual, reached: 29 }, archived), /LEGACY_TIMING_NOT_REPRODUCED/);
+    assert.throws(() => compareLegacyTiming(actual, { ...archived,
+        proposals: [{ ...proposal, dueAt: 18670 }] }), /INVALID_CANCELLED_DEADLINE/);
+    assert.throws(() => compareLegacyTiming(actual, { ...archived,
+        proposals: [{ ...proposal, dueAt: 18669, dispatchedAt: 18700 }] }), /LEGACY_TIMING_NOT_REPRODUCED/);
+});
+
+test("상대 만기: 50ms 확인도 만기 전엔 기다리고 맥락이 바뀌면 폐기한다", async () => {
+    let wait = 0;
+    const f = await fixture("deadline-50", { timingMode: "dispatchDeadline",
+        predict: () => ({ action: "move_left", delayMs: wait, goalKey: "goal" }) });
+    await f.schedule();
+    f.advance(50);
+    assert.equal(f.tick().kind, "dispatched");
+    wait = 130;
+    f.advance(50);
+    assert.equal(f.tick().kind, "predicting");
+    await Promise.resolve();
+    f.advance(50);
+    assert.deepEqual(f.tick(), { kind: "scheduled", dueAt: 280 });
+    f.advance(20);
+    assert.equal(f.tick().kind, "waiting");
+    f.state.board[39][0] = "square";
+    f.advance(30);
+    assert.equal(f.tick().kind, "cancelled");
+    assert.equal(f.dispatched.length, 1);
+});
+
 test("예약 전 dispatch 없음, 중력 이동 허용, 만기 이후 한 번만 실행", async () => {
     const f = await fixture("due");
     await f.schedule();
@@ -96,6 +177,26 @@ test("예약 전 dispatch 없음, 중력 이동 허용, 만기 이후 한 번만
     assert.equal(f.state.activePiece.col, 2);
     assert.equal(f.tick().kind, "predicting");
     assert.equal(f.applied.length, 1);
+});
+
+test("예약 대기 3,437ms는 그대로 허용하고 3,438ms는 거부한다", async () => {
+    const allowed = await fixture("model-max-delay", { delayMs: 3_437 });
+    await allowed.schedule();
+    allowed.advance(2_000);
+    assert.equal(allowed.tick().kind, "waiting");
+    allowed.advance(1_436);
+    assert.equal(allowed.tick().kind, "waiting");
+    assert.equal(allowed.dispatched.length, 0);
+    allowed.advance(1);
+    assert.deepEqual(allowed.tick(), { kind: "dispatched", result: "applied" });
+    assert.equal(allowed.tick().kind, "predicting");
+    assert.equal(allowed.dispatched.length, 1);
+
+    const excessive = await fixture("excessive-delay", { delayMs: 3_438 });
+    assert.equal(excessive.tick().kind, "predicting");
+    await Promise.resolve();
+    assert.deepEqual(excessive.tick(), { kind: "failed", reason: "INVALID_PROPOSAL" });
+    assert.equal(excessive.dispatched.length, 0);
 });
 
 test("0ms도 예약과 같은 tick에서 실행하지 않고, 불법 입력 반복은 8번에서 멈춤", async () => {

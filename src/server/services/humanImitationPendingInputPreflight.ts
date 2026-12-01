@@ -3,7 +3,9 @@ import type { AuthoritativeInput, AuthoritativePlayerState } from "./matchServic
 const ACTIONS = new Set<AuthoritativeInput["action"]>([
     "move_left", "move_right", "rotate", "rotate_ccw", "soft_drop", "hard_drop", "hold",
 ]);
-const MAX_WAIT_MS = 2_000;
+const PREDICTION_TIMEOUT_MS = 2_000;
+// The frozen timing model can sample 3,437ms; this is not an inference deadline.
+const MAX_PENDING_DELAY_MS = 3_437;
 const MAX_DISPATCHES = 128;
 const MAX_NO_OPS = 8;
 const MAX_REPLANS = 3;
@@ -27,9 +29,10 @@ type Prediction = {
 type Dependencies = {
     gameId: string;
     now: () => number;
+    timingMode?: "dispatchDeadline";
     observe: () => Observation | null;
     predict: (state: AuthoritativePlayerState, goalKey: string | null) => Proposal | Promise<Proposal>;
-    canDispatch: (state: AuthoritativePlayerState, action: Action) => boolean;
+    canDispatch: (state: AuthoritativePlayerState, action: Action, dueAt: number) => boolean;
     dispatch: (input: AuthoritativeInput) => DispatchResult;
     canKeepHoldGoal: (state: AuthoritativePlayerState, goalKey: string) => boolean;
     record?: (evidence: Evidence) => void | Promise<void>;
@@ -44,7 +47,7 @@ function contextKey(state: AuthoritativePlayerState): string {
 }
 
 /** Isolated per-player probe. A tick never awaits inference, evidence, or a timer. */
-export function createPvePendingInputPreflight(deps: Dependencies) {
+export function createHumanImitationPendingInputPreflight(deps: Dependencies) {
     let pending: (Proposal & { key: string; dueAt: number }) | null = null;
     let prediction: Prediction | null = null;
     let goalKey: string | null = null;
@@ -53,6 +56,7 @@ export function createPvePendingInputPreflight(deps: Dependencies) {
     let dispatches = 0;
     let noOps = 0;
     let replans = 0;
+    let lastDispatchAt: number | null = null;
 
     function record(outcome: Evidence["outcome"], reason: string): void {
         try {
@@ -99,6 +103,7 @@ export function createPvePendingInputPreflight(deps: Dependencies) {
                 pieceIndex = state.pieceIndex;
                 dispatches = noOps = replans = 0;
                 goalKey = null;
+                lastDispatchAt = null;
             }
 
             if ((pending && pending.key !== key)
@@ -120,19 +125,21 @@ export function createPvePendingInputPreflight(deps: Dependencies) {
                 if ("error" in outcome) return fail("PREDICTION_FAILED");
                 const { proposal } = outcome;
                 if (!proposal || !ACTIONS.has(proposal.action) || !Number.isFinite(proposal.delayMs)
-                    || proposal.delayMs < 0 || proposal.delayMs > MAX_WAIT_MS
+                    || proposal.delayMs < 0 || proposal.delayMs > MAX_PENDING_DELAY_MS
                     || typeof proposal.goalKey !== "string" || !proposal.goalKey) {
                     return fail("INVALID_PROPOSAL");
                 }
                 goalKey = proposal.goalKey;
-                pending = { ...proposal, key, dueAt: now + proposal.delayMs };
-                return { kind: "scheduled" as const, dueAt: pending.dueAt };
-            }
-
-            if (!pending) {
+                const anchor = deps.timingMode === "dispatchDeadline" ? lastDispatchAt : null;
+                pending = { ...proposal, key, dueAt: (anchor ?? now) + proposal.delayMs };
+                if (anchor === null || now < pending.dueAt) {
+                    return { kind: "scheduled" as const, dueAt: pending.dueAt };
+                }
+                // The deadline passed while predicting. Use the same guard path, only once on this tick.
+            } else if (!pending) {
                 if (dispatches >= MAX_DISPATCHES) return fail("DISPATCH_BUDGET");
                 if (noOps >= MAX_NO_OPS) return fail("NO_OP_BUDGET");
-                const request: Prediction = { key, deadline: now + MAX_WAIT_MS, discarded: false };
+                const request: Prediction = { key, deadline: now + PREDICTION_TIMEOUT_MS, discarded: false };
                 prediction = request;
                 void Promise.resolve(deps.predict(structuredClone(state), goalKey)).then(
                     proposal => { if (prediction === request) request.outcome = { proposal }; },
@@ -142,14 +149,15 @@ export function createPvePendingInputPreflight(deps: Dependencies) {
             }
             if (now < pending.dueAt) return { kind: "waiting" as const };
 
-            const { action } = pending;
+            const { action, dueAt } = pending;
             pending = null;
-            if (!deps.canDispatch(structuredClone(state), action)) {
+            if (!deps.canDispatch(structuredClone(state), action, dueAt)) {
                 noOps++;
                 record("blocked", "ACTION_NOT_ALLOWED");
                 return { kind: "blocked" as const };
             }
             dispatches++;
+            lastDispatchAt = now;
             const result = deps.dispatch({ action, pieceIndex: state.pieceIndex, tick: state.currentTick });
             if (result === "rejected") noOps++;
             else noOps = 0;

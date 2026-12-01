@@ -43,8 +43,8 @@
 
 ## 구현과 관찰
 
-- [검증용 예약 코드](../../../src/server/services/pvePendingInputPreflight.ts): 관측한 턴/조각·Hold·보드·대기 공격으로 예약의 유효성을 판단한다. tick은 모델 Promise를 기다리지 않는다. 결과는 다음 tick에서 받아 예약하고, 만기 tick에서 같은 경기·문맥을 확인한 뒤 코어 호출을 최대 한 번 허용한다. 따라서 이번 결과가 실제 AI 조작 간격의 정밀도를 보증하지 않는다.
-- [합성 회귀 테스트](../../../test/testPvePendingInputPreflight.js): 실제 core의 Hold·고정·공격 상태와 가짜 시계/모델을 연결했다. 일반 중력은 예약을 유지했다. 같은 조각 종류의 Hold, 공격, 새 조각, 종료/재시작 때 오래된 입력은 실행되지 않았다. 0ms, 입력128회·연속 차단8회·재계획3회·추론/예약2초 경계를 사용한다. 추론 실패와 timeout은 명시적 중단이며 실제 서비스 fallback을 새로 연결하지 않았다.
+- [검증용 예약 코드](../../../src/server/services/humanImitationPendingInputPreflight.ts): 관측한 턴/조각·Hold·보드·대기 공격으로 예약의 유효성을 판단한다. tick은 모델 Promise를 기다리지 않는다. 결과는 다음 tick에서 받아 예약하고, 만기 tick에서 같은 경기·문맥을 확인한 뒤 코어 호출을 최대 한 번 허용한다. 따라서 이번 결과가 실제 AI 조작 간격의 정밀도를 보증하지 않는다.
+- [합성 회귀 테스트](../../../test/testHumanImitationPendingInputPreflight.js): 실제 core의 Hold·고정·공격 상태와 가짜 시계/모델을 연결했다. 일반 중력은 예약을 유지했다. 같은 조각 종류의 Hold, 공격, 새 조각, 종료/재시작 때 오래된 입력은 실행되지 않았다. 0ms, 입력128회·연속 차단8회·재계획3회·추론/예약2초 경계를 사용한다. 추론 실패와 timeout은 명시적 중단이며 실제 서비스 fallback을 새로 연결하지 않았다.
 - 테스트에서만 ticker 의존성을 주입한다. evidence에 `trainingEligible: false`를 넣고 저장소는 호출하지 않는다. 실제 신규 정책의 exporter 연동·Human source 필터·fallback provenance는 다음 통합에서 별도로 확인한다.
 - Node 24.18.0으로 신규 합성 11개 포함 PVE 관련 테스트 50개를 통과했다. `bash scripts/verify.sh`는 로컬 loopback 사용 가능 환경에서 816개 통과·1개 skip·실패 0으로 완료했다.
 
