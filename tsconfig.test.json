@@ -8,5 +8,5 @@
     "types": ["node"],
     "verbatimModuleSyntax": true
   },
-  "include": ["e2e/**/*.js", "e2e/**/*.ts", "playwright.config.cjs", "scripts/**/*.js", "scripts/**/*.ts", "test/**/*.js", "test/**/*.ts", "test-artifact/**/*.js"]
+  "include": ["e2e/**/*.js", "e2e/**/*.ts", "playwright.config.cjs", "scripts/**/*.js", "scripts/**/*.ts", "scripts/**/*.mts", "test/**/*.js", "test/**/*.ts", "test-artifact/**/*.js"]
 }
