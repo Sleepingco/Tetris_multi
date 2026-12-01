@@ -22,6 +22,9 @@ import {
 } from "./logService.js";
 import { finishAuthoritativeMatch } from "./authoritativeMatchFinish.js";
 import { createPveAiPlayerService } from "./pveAiPlayerService.js";
+import { createLocalHumanImitation, reportLocalHumanImitation } from "./humanImitationLocalPve.js";
+import type { LocalHumanImitationOptions } from "./humanImitationLocalPve.js";
+import { BUFFER_GAMEPLAY_RULES_VERSION } from "../../shared/gameplayLogContext.js";
 import { createAuthoritativePlayerMutationQueue } from "./authoritativePlayerMutationQueue.js";
 import { createCombatEffect } from "./playerGameplayStep.js";
 import type {
@@ -53,6 +56,11 @@ type TickerState = {
     aiAccumulatorMs: number;
     isProcessing: boolean;
     countdownFinished: boolean;
+    localImitation?: {
+        gameId: string;
+        gravityMs: number;
+        driver?: ReturnType<typeof createLocalHumanImitation>;
+    };
 };
 type DuePlayerStepResult = {
     ok: boolean;
@@ -84,6 +92,7 @@ type TickerDependencies = {
     savePlacementDecisionLog?: typeof defaultSavePlacementDecisionLog;
     createGarbageHoleCol?: () => number;
     pveAiPlayerService?: PveAiPlayerService;
+    localHumanImitation?: LocalHumanImitationOptions;
     authoritativePlayerMutationQueue?: AuthoritativePlayerMutationQueue;
 };
 type TickerActionResult = {
@@ -176,6 +185,10 @@ export function createAuthoritativeTickerService(
         || createAuthoritativePlayerMutationQueue();
     const tickers = new Map<string, TickerState>();
     const now = dependencies.now || Date.now;
+    const imitationNow = dependencies.now || (() => performance.now());
+    const imitation = dependencies.localHumanImitation;
+    // A process can launch one pilot match. Stopping or falling back doesn't claim another.
+    let imitationClaimed = false;
 
     function startRoomTicker(
         roomId: string,
@@ -234,6 +247,7 @@ export function createAuthoritativeTickerService(
             };
         }
 
+        ticker.localImitation?.driver?.stop();
         clearIntervalFn(ticker.intervalId);
         tickers.delete(roomId);
 
@@ -314,6 +328,20 @@ export function createAuthoritativeTickerService(
             const players = Array.isArray(matchResult.match.players)
                 ? matchResult.match.players
                 : [];
+            const match = matchResult.match;
+            if (ticker.localImitation && ticker.localImitation.gameId !== match.gameId) {
+                ticker.localImitation.driver?.stop();
+                ticker.localImitation = undefined;
+            }
+            if (imitation && !imitationClaimed && match.status === "playing" && match.mode === "pve"
+                && match.aiPolicy === "heuristic" && match.aiDifficulty === "normal"
+                && match.gameplayRulesVersion === BUFFER_GAMEPLAY_RULES_VERSION
+                && players.filter(player => player.playerType === "heuristic_ai").length === 1) {
+                imitationClaimed = true;
+                ticker.localImitation = { gameId: match.gameId, gravityMs: 0 };
+                reportLocalHumanImitation(imitation, "selected");
+            }
+            if (ticker.localImitation) ticker.localImitation.gravityMs += elapsedMs;
             const humanPlayerIds = new Set(players
                 .filter(player => player.playerType !== "heuristic_ai")
                 .map(player => player.playerId));
@@ -330,8 +358,11 @@ export function createAuthoritativeTickerService(
             }> = [];
             players.forEach(player => {
                 if (player.playerType === "heuristic_ai") {
-                    if (shouldProcessAi) {
-                        duePlayers.push({ player, gravityGeneration: null, gravityDue: false });
+                    const local = ticker.localImitation;
+                    if (shouldProcessAi && (!local || local.gravityMs >= 0)) {
+                        const gravityDue = !!local && local.gravityMs >= gravityIntervalMs;
+                        if (local && gravityDue) local.gravityMs -= gravityIntervalMs;
+                        duePlayers.push({ player, gravityGeneration: null, gravityDue });
                     }
                     return;
                 }
@@ -423,7 +454,35 @@ export function createAuthoritativeTickerService(
 
         let stepResult: DuePlayerStepResult;
         if (isAiPlayer) {
-            stepResult = await pveAiPlayerService.processAiStep(roomId, playerId, gameCore);
+            const local = tickerState.localImitation;
+            if (imitation && local?.gameId === match.gameId) {
+                if (getMatchState(roomId).match !== match || player.authoritativeState.phase !== "playing") return;
+                local.driver ??= createLocalHumanImitation(match, player, gameCore, imitationNow, imitation, getMatchState);
+                const gravity = applyGravityStepToMatchPlayerState(roomId, playerId, gameCore, {
+                    gravityDue, now: imitationNow(), countPlacementEvent: false,
+                });
+                const action = !gravity.ok || gravity.placementResult ? null : local.driver.step();
+                const fallback = !gravity.ok ? "GRAVITY_FAILED" : action?.fallback;
+                if (fallback) {
+                    local.driver.stop();
+                    tickerState.localImitation = undefined;
+                    player.aiPlan = null;
+                    reportLocalHumanImitation(imitation, "fallback", fallback);
+                }
+                if (action?.stateChanged) {
+                    stepResult = action;
+                } else if (gravity.placementResult || gravity.gravityResult?.kind === "move") {
+                    stepResult = {...gravity, stateChanged: true};
+                } else {
+                    return;
+                }
+                if ((stepResult.placementResult?.linesCleared ?? 0) > 0) {
+                    local.gravityMs = -LINE_CLEAR_PRESENTATION_DELAY_MS;
+                    player.lockUpdatedAt = imitationNow() + LINE_CLEAR_PRESENTATION_DELAY_MS;
+                }
+            } else {
+                stepResult = await pveAiPlayerService.processAiStep(roomId, playerId, gameCore);
+            }
         } else {
             if (!gravityTiming) return;
             stepResult = applyGravityStepToMatchPlayerState(roomId, playerId, gameCore, {

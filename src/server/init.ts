@@ -12,6 +12,7 @@ import { createServerShutdown } from "./serverShutdown.js";
 import {
     createRuntimeEventStorage,
     POSTGRES_RUNTIME_DRAIN_TIMEOUT_MS,
+    resolveGameEventStorageMode,
 } from "./services/runtimeEventStorage.js";
 import { registerSocketHandlers } from "./sockets/index.js";
 import { createSocketServerOptions } from "./socketSecurity.js";
@@ -60,8 +61,15 @@ async function closeSocketAndHttp(): Promise<void> {
 }
 
 async function startServer(): Promise<void> {
+    const modelPath = process.env.NODE_ENV === "production"
+        ? undefined : process.env.PVE_HUMAN_IMITATION_LOCAL_MODEL_PATH?.trim();
+    const localHumanImitation = modelPath ? { modelPath } : undefined;
+    if (localHumanImitation && resolveGameEventStorageMode(process.env) !== "jsonl") {
+        throw new Error("LOCAL_IMITATION_REQUIRES_JSONL");
+    }
     const eventStorage = await createRuntimeEventStorage()
     const disposeSocketHandlers = registerSocketHandlers(socketServer, {
+        localHumanImitation,
         saveGameEventLog: eventStorage.saveGameEventLog,
         savePlacementDecisionLog: eventStorage.savePlacementDecisionLog,
     })
@@ -83,7 +91,11 @@ async function startServer(): Promise<void> {
             })
     })
 
-    server.listen(PORT, () => console.log(`server is running ${PORT}`))
+    if (localHumanImitation) {
+        server.listen(Number(PORT), "127.0.0.1", () => console.log(`server is running 127.0.0.1:${PORT} (local AI pilot)`));
+    } else {
+        server.listen(PORT, () => console.log(`server is running ${PORT}`));
+    }
 }
 
 void startServer().catch(error => {

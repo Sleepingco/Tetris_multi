@@ -126,6 +126,7 @@ type MatchResultFields = {
     targetPlayerId?: string;
     garbage?: GarbageEntry;
     gameplayResult?: GameplayResult;
+    inputExpiredBeforeApply?: true;
     gravityResult?: GravityStepResult["gravityResult"];
     gravityStepResult?: GravityStepResult;
     placementResult?: PlacementResult;
@@ -584,6 +585,7 @@ export function applyAuthoritativeInputToMatchPlayerState(
     playerId: string,
     input: AuthoritativeInput,
     gameCore: GameCore,
+    options: { countPlacementEvent?: false } = {},
 ): MatchResult {
     const match = matches.get(roomId);
 
@@ -647,10 +649,10 @@ export function applyAuthoritativeInputToMatchPlayerState(
     player.lockUpdatedAt = Math.max(clockNow, player.lockUpdatedAt ?? clockNow);
     const expiry = advanceAuthoritativeLockDelay(player.authoritativeState, gameCore, elapsedMs);
     if (expiry.placementResult) {
-        countPlacementTarget(player, expiry.placementResult.pieceIndex);
+        if (options.countPlacementEvent !== false) countPlacementTarget(player, expiry.placementResult.pieceIndex);
         markClientInputProcessed(player, clientSequence);
         attachPresentationEffectId(expiry, playerId);
-        return createSuccess(match, { gameplayResult: expiry });
+        return createSuccess(match, { gameplayResult: expiry, inputExpiredBeforeApply: true });
     }
     const gameplayResult = applyAuthoritativeInput(player.authoritativeState, input, gameCore);
     if (!gameplayResult.ok) {
@@ -667,7 +669,9 @@ export function applyAuthoritativeInputToMatchPlayerState(
         };
     }
 
-    if (gameplayResult.placementResult) countPlacementTarget(player, gameplayResult.placementResult.pieceIndex);
+    if (gameplayResult.placementResult && options.countPlacementEvent !== false) {
+        countPlacementTarget(player, gameplayResult.placementResult.pieceIndex);
+    }
     markClientInputProcessed(player, clientSequence);
     if (
         expectedTransform &&
@@ -812,7 +816,7 @@ export function applyGravityStepToMatchPlayerState(
     roomId: string,
     playerId: string,
     gameCore: GameCore,
-    options: { now?: number; gravityDue?: boolean } = {},
+    options: { now?: number; gravityDue?: boolean; countPlacementEvent?: false } = {},
 ): MatchResult {
     const match = matches.get(roomId);
 
@@ -855,7 +859,9 @@ export function applyGravityStepToMatchPlayerState(
     }
 
     attachPresentationEffectId(gravityStepResult, playerId);
-    if (gravityStepResult.placementResult) countPlacementTarget(player, gravityStepResult.placementResult.pieceIndex);
+    if (gravityStepResult.placementResult && options.countPlacementEvent !== false) {
+        countPlacementTarget(player, gravityStepResult.placementResult.pieceIndex);
+    }
     return createSuccess(match, {
         gravityResult: gravityStepResult.gravityResult,
         gravityStepResult,

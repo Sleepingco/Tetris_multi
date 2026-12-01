@@ -31,6 +31,7 @@ import type {
 } from "../../shared/socketContractTypes.js";
 import type { AuthoritativePlayerMutationQueue } from "../services/authoritativePlayerMutationQueue.js";
 import type { AuthoritativeTickerService } from "../services/authoritativeTickerService.js";
+import type { LocalHumanImitationOptions } from "../services/humanImitationLocalPve.js";
 import type {
     PlayerSessionContext,
     PlayerSessionReady,
@@ -69,6 +70,7 @@ type RegisterSocketDependencies = Partial<MultiplayerHandlerDependencies> & {
     socketRateLimitService?: SocketRateLimitService;
     authoritativePlayerMutationQueue?: AuthoritativePlayerMutationQueue;
     authoritativeTickerService?: AuthoritativeTickerService;
+    localHumanImitation?: LocalHumanImitationOptions;
     rateLimitProfile?: string;
     trustedProxyIps?: string;
 };
@@ -122,6 +124,7 @@ export function registerSocketHandlers(
     const authoritativeTickerService = dependencies.authoritativeTickerService
         || createAuthoritativeTickerService({
             authoritativePlayerMutationQueue,
+            localHumanImitation: dependencies.localHumanImitation,
             saveGameEventLog: dependencies.saveGameEventLog,
             savePlacementDecisionLog: dependencies.savePlacementDecisionLog,
         })
