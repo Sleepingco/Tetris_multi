@@ -1,5 +1,7 @@
 # Human 행동 모방 AI — 실행 계획
 
+- 서비스 연결 현황(2026-12-01): [A 연결 2단계](../contracts/human-imitation-serving-artifact.md#a-연결-2단계--로컬-pve-한-경기)에서 동결 P/A/T를 루프백 개발 서버의 PVE 보통 한 경기에 연결했다. 실행 방식 A(100ms 확인)를 사용하며 기본 정책·V4·공개 UI는 기존 그대로다. 이 증거로 P3 성능 게이트·P4 공개 체험·제품 승격을 통과 처리하지 않는다.
+
 갱신: 2026-11-22. **현재 단계: 개발 후보 로컬 동결 및 [PVE 체험 전 합성 안전 검증](../contracts/human-imitation-pve-safety-preflight.md) 완료. 다음은 별도 요청 후 동결 모델의 Python↔TypeScript 오프라인 추론 parity.**
 
 - [동결 감사 기록](../../../ai-harness/runs/human-imitation-freeze-audit-2026-11-20.md): 무보정 P + 6,224 A 및 기존 세 실행 보정 + 기존 T. 30쌍 저장 집계 대조와 두 짧은 구간의 두 번 재로드 재현 완료. 로컬 개발 기준선이며 새 clone 복구나 제품 승격 증거가 아니다.

@@ -6,6 +6,10 @@
 
 ## Current Project Status
 
+### Human 모방 AI — A 연결 2단계 (2026-12-01)
+
+- [로컬 PVE 연결](docs/ai-ml/contracts/human-imitation-serving-artifact.md#a-연결-2단계--로컬-pve-한-경기): 동결 `human-imitation-frozen-v1`을 실행 방식 A(100ms 확인)로 루프백의 첫 PVE 보통 한 경기에 연결했다. 예약 취소·휴리스틱 복귀와 학습 로그 제외를 검증했다. 기본 휴리스틱·V4·공개 UI·배포는 변경하지 않았다.
+
 ### Human 모방 AI 개발 후보 로컬 동결 (2026-11-20)
 
 - [동결 감사 기록](ai-harness/runs/human-imitation-freeze-audit-2026-11-20.md): 무보정 P·최종 A(6,224 updates)와 기존 세 실행 보정·기존 T를 개발 기준선으로 고정했다. 30쌍 저장 결과를 확인하고 홀드/보정이 있는 두 짧은 구간을 두 번 독립 로드해 정확히 재현했다.

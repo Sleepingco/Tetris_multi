@@ -1,3 +1,7 @@
+## 2026-12-01 — 동결 Human 모방 AI를 로컬 PVE에 연결
+
+- [실행·롤백 절차](docs/ai-ml/contracts/human-imitation-serving-artifact.md#a-연결-2단계--로컬-pve-한-경기). 동결 P/A/T를 100ms 확인 방식으로 로컬 첫 PVE 보통 한 경기에 연결했다. 새로운 모델·UI·Socket 정책은 없으며 모방 AI 고정은 학습 로그에서 제외했다.
+
 ## 2026-11-22 — Human 모방 AI PVE 예약 안전성 합성 검증
 
 - [검증 결과](docs/ai-ml/contracts/human-imitation-pve-safety-preflight.md#구현과-관찰): 실제 코어의 Hold·고정·공격 변화와 가짜 시계/모델로 오래된 입력 취소, 방 간 격리, 시간·입력 한도를 확인했다. 기존 PVE 정책·모델·학습 데이터는 변경하지 않았다.
