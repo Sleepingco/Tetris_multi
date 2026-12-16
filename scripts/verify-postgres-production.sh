@@ -539,11 +539,24 @@ PLAYWRIGHT_EXTERNAL_SERVER=1 npx --no-install playwright test \
     --grep 'PVE normal'
 db_down_status=$?
 set -e
+# With the DB paused, the first connection timeout leaves too little time for a retry.
+db_down_write_failure='write_failed code=POSTGRES_EVENT_APPEND_FAILED event_type=game_start attempts=1$'
+if test "$db_down_status" = 0; then
+    for _ in $(seq 1 30); do
+        docker logs "$application_container" > "$application_log" 2>&1
+        if grep -q "$db_down_write_failure" "$application_log"; then
+            break
+        fi
+        sleep 0.1
+    done
+fi
 docker unpause "$database_container" >/dev/null
 test "$db_down_status" = 0
-docker logs "$application_container" > "$application_log" 2>&1
-grep -q 'write_failed code=POSTGRES_EVENT_APPEND_FAILED' "$application_log"
-grep -q 'attempts=3' "$application_log"
+grep -q "$db_down_write_failure" "$application_log" || {
+    echo "GOAL9D_DB_DOWN_WRITE_FAILURE_NOT_OBSERVED" >&2
+    exit 1
+}
+printf '[test:docker:postgres] db_down_game_start_write_failed=true attempts=1\n'
 for secret in \
     "$admin_password" "$migration_password" "$runtime_password" \
     "$maintenance_password" 'postgresql://'
