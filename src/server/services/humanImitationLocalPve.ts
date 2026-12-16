@@ -58,6 +58,7 @@ export function createLocalHumanImitation(
     let stepResult: PveAiStepResult | null = null;
     let loadFailed = false;
     let stopped = false;
+    const lifetime = new AbortController();
     let adjacentDispatches = 0;
     let fasterThan100ms = 0;
     let reportedReselection = false;
@@ -176,10 +177,10 @@ export function createLocalHumanImitation(
                     if (hold.holdResult && !candidate.gameOver) swapped = candidate;
                 }
                 if (useCnn) {
-                    if (!options.cnn?.available) throw new Error("P4_UNAVAILABLE");
+                    if (!options.cnn) throw new Error("P4_UNAVAILABLE");
                     const choice = await options.cnn.select({
                         context, active: state.activePiece, swapped: swapped?.activePiece ?? null, held: state.holdUsedThisDrop,
-                    });
+                    }, lifetime.signal);
                     if (stopped || match.status !== "playing" || readMatch(roomId).match !== match) throw new Error("MATCH_INACTIVE");
                     goal = choice;
                     if (goal && !announced) {
@@ -292,6 +293,7 @@ export function createLocalHumanImitation(
         stop() {
             if (stopped) return;
             stopped = true;
+            lifetime.abort();
             controller.stop();
             history = [];
             assist = null;

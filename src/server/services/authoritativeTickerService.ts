@@ -390,8 +390,9 @@ export function createAuthoritativeTickerService(
                         || (match.aiPolicy === "human_imitation_cnn" && !imitation.cnn?.available)
                         || match.gameplayRulesVersion !== BUFFER_GAMEPLAY_RULES_VERSION) {
                         publishImitationPolicy(ticker, match, ai.playerId, "HUMAN_IMITATION_UNAVAILABLE");
-                    } else if ([...tickers.values()].some(other => other.localImitation)) {
-                        // shortcut: one local preview at a time, revisit after concurrent load validation.
+                    } else if (match.aiPolicy !== "human_imitation_cnn"
+                        && [...tickers.values()].some(other => other.localImitation)) {
+                        // The legacy local preview still uses the main thread for ranking.
                         publishImitationPolicy(ticker, match, ai.playerId, "HUMAN_IMITATION_BUSY");
                     } else {
                         ticker.localImitation = { gameId: match.gameId, gravityMs: 0 };

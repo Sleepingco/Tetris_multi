@@ -719,7 +719,30 @@ test("CNN 응답 전에 경기 종료 시 버튼이나 동작 중 알림을 만�
     assert.deepEqual(pilot.policyEvents, [["selected", undefined]]);
 });
 
-test("실험 경기 슬롯은 한 개이며 종료 후 새 경기에서만 다시 선택할 수 있다", async t => {
+test("CNN 두 방은 독립적으로 요청하고 종료한 방의 신호만 취소한다", async t => {
+    resetMatches();
+    const signals = [];
+    const cnn = {available: true, select(_request, signal) {
+        signals.push(signal);
+        return new Promise((_, reject) => signal.addEventListener("abort", () => reject(Error("cancelled"))));
+    }};
+    const pilot = localPilot(async () => ({}), {}, true, {cnn});
+    t.after(() => pilot.ticker.stopAllRoomTickers());
+    for (const room of ["cnn-first", "cnn-next"]) {
+        pilotMatch(room, "human_imitation_cnn");
+        pilot.start(room);
+        await pilot.step(room);
+    }
+    assert.equal(signals.length, 2);
+    pilot.ticker.stopRoomTicker("cnn-first");
+    assert.equal(signals[0].aborted, true);
+    assert.equal(signals[1].aborted, false);
+    assert.deepEqual(pilot.defaultCalls, []);
+    pilot.ticker.stopAllRoomTickers();
+    assert.equal(signals[1].aborted, true);
+});
+
+test("기존 로컬 P 경기 슬롯은 한 개이며 종료 후 새 경기에서만 다시 선택할 수 있다", async t => {
     resetMatches();
     const pilot = localPilot(() => new Promise(() => {}));
     t.after(() => pilot.ticker.stopAllRoomTickers());
