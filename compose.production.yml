@@ -21,7 +21,6 @@ services:
         condition: service_healthy
     environment:
       NODE_ENV: production
-      PVE_CNN_ENABLED: "${PVE_CNN_ENABLED:-0}"
       NODE_OPTIONS: --max-old-space-size=192
       GAME_EVENT_STORAGE: postgres
       DATABASE_URL: ${DATABASE_URL:?DATABASE_URL is required}
@@ -30,7 +29,6 @@ services:
       SOCKET_TRUSTED_PROXY_IPS: 172.30.0.2
       CSP_CONNECT_ORIGINS: wss://tetra-arena.duckdns.org
     volumes:
-      - /srv/tetris/models:/run/tetris-models:ro
       - /srv/tetris/certs/ca.crt:/run/secrets/postgres-ca.crt:ro
     networks:
       edge:

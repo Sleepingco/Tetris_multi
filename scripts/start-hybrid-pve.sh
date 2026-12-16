@@ -2,8 +2,8 @@
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
-model="$PWD/data/models/human-imitation-frozen-v1/model.json"
-cnn="$PWD/data/models/human-placement-cnn-p4-v1/weights.f32"
+model="$PWD/serving-models/model.json"
+cnn="$PWD/serving-models/weights.f32"
 if [[ "${NODE_ENV:-}" == production || "${GAME_EVENT_STORAGE:-jsonl}" != jsonl ]]; then
     echo "하이브리드 미리보기는 개발 서버의 JSONL 저장 모드에서만 실행할 수 있습니다." >&2
     exit 1

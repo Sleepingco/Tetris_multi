@@ -8,7 +8,7 @@
 
 ### 사람 모방 AI 운영 선택 옵션 (2026-12-16)
 
-- AI PVE 메뉴는 휴리스틱과 CNN P4 기반 사람 모방 AI만 표시한다. 운영 기본값은 비활성이다. [활성화 및 복구 절차](docs/operations/deployment/cnn-pve.md)를 따른다. 실제 운영 VM 부하와 PostgreSQL 연동은 미검증이다.
+- AI PVE 메뉴는 휴리스틱과 CNN P4 기반 사람 모방 AI만 표시한다. 운영 이미지에 가중치 두 개를 포함하고 CNN을 기본 활성화한다. [활성화 및 복구 절차](docs/operations/deployment/cnn-pve.md)를 따른다. 실제 운영 VM 부하와 PostgreSQL 연동은 미검증이다.
 
 ### Human 모방 AI — A 연결 2단계 (2026-12-01)
 
