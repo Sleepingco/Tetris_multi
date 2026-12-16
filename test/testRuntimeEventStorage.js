@@ -140,6 +140,7 @@ test("jsonl mode는 기존 raw log와 파일 경계를 보존한다", async t =>
 });
 
 test("postgres startup schema 실패는 repository를 닫고 safe code만 반환한다", async () => {
+    const warnings = [];
     const stub = repositoryStub({
         async verifyReady() {
             throw new Error("postgresql://runtime:secret@private.example/db");
@@ -150,6 +151,7 @@ test("postgres startup schema 실패는 repository를 닫고 safe code만 반환
         createRuntimeEventStorage({
             env: postgresEnv(),
             repository: stub.repository,
+            warn: message => warnings.push(message),
         }),
         error => {
             assert.equal(error.message, "POSTGRES_EVENT_STARTUP_FAILED");
@@ -158,6 +160,10 @@ test("postgres startup schema 실패는 repository를 닫고 safe code만 반환
         },
     );
     assert.equal(stub.closeCount(), 1);
+    assert.deepEqual(warnings, [
+        "[gameEventStorage] startup_failed code=POSTGRES_EVENT_STARTUP_FAILED"
+            + " reason=POSTGRES_EVENT_STARTUP_FAILED",
+    ]);
 });
 
 test("transient allowlist와 permanent PostgreSQL 오류를 구분한다", () => {
@@ -213,7 +219,7 @@ test("transient append는 같은 canonical event로 최대 3회만 재시도한�
     await storage.close();
 });
 
-test("conflict lookup까지 포함한 retry 최악 경로는 2.7초 budget 안에 끝난다", async () => {
+test("conflict lookup 이후 남은 2.7초 budget이 부족하면 재시도하지 않는다", async () => {
     let elapsed = 0;
     let appendCount = 0;
     const stub = repositoryStub({
@@ -242,7 +248,7 @@ test("conflict lookup까지 포함한 retry 최악 경로는 2.7초 budget 안�
     const result = await storage.saveGameEventLog(gameStart());
 
     assert.equal(result.ok, false);
-    assert.equal(appendCount, POSTGRES_RUNTIME_WRITE_ATTEMPTS);
+    assert.equal(appendCount, 1);
     assert.ok(elapsed <= POSTGRES_RUNTIME_WRITE_BUDGET_MS);
     await storage.close();
 });

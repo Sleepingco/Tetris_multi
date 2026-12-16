@@ -6,6 +6,10 @@
 
 ## Current Project Status
 
+### PostgreSQL 기동 검증 (2026-12-17)
+
+- 새 연결의 TLS·인증 지연을 수용하도록 스키마 확인은 전용 연결에서 연결·쿼리에 각각 5초를 허용한다. 런타임 연결 제한은 1초이며 기동 실패 로그에서 원인을 고정 코드로 확인할 수 있다. [저장소 제한](docs/operations/database/database-flow-guide.md)을 따른다.
+
 ### 사람 모방 AI 운영 선택 옵션 (2026-12-16)
 
 - AI PVE 메뉴는 휴리스틱과 CNN P4 기반 사람 모방 AI만 표시한다. 운영 이미지에 가중치 두 개를 포함하고 CNN을 기본 활성화한다. [활성화 및 복구 절차](docs/operations/deployment/cnn-pve.md)를 따른다. 실제 운영 VM 부하와 PostgreSQL 연동은 미검증이다.

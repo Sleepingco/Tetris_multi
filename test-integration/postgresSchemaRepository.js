@@ -9,6 +9,7 @@ const { createHash, randomBytes } = require("node:crypto");
 const { cp, mkdtemp, readFile, readdir, rm, writeFile } = require("node:fs/promises");
 const os = require("node:os");
 const path = require("node:path");
+const { setTimeout: delay } = require("node:timers/promises");
 const { checkServerIdentity } = require("node:tls");
 const { Client } = require("pg");
 
@@ -1121,14 +1122,20 @@ function runtimeGameOver(gameId, mode, expectedPlacementEventCounts) {
 
 async function verifyRuntimeStorage(plainUrl) {
     const runtimeUrl = databaseUrl(plainUrl, RUNTIME_ROLE, MAIN_DATABASE);
+    const adminUrl = databaseUrl(plainUrl, "postgres", MAIN_DATABASE);
     const runtimeEnvironment = {
         NODE_ENV: "production",
         GAME_EVENT_STORAGE: "postgres",
         DATABASE_URL: runtimeUrl,
     };
-    const storage = await createRuntimeEventStorage({
-        env: runtimeEnvironment,
-        warn() {},
+    const storage = await withClient(clientConfig(adminUrl), async client => {
+        await client.query("BEGIN");
+        await client.query("LOCK TABLE tetris_analytics.schema_migrations IN ACCESS EXCLUSIVE MODE");
+        const [ready] = await Promise.all([
+            createRuntimeEventStorage({ env: runtimeEnvironment, warn() {} }),
+            delay(500).then(() => client.query("ROLLBACK")),
+        ]);
+        return ready;
     });
     try {
         const pvpPlayers = [
@@ -1204,7 +1211,6 @@ async function verifyRuntimeStorage(plainUrl) {
             + ` in_flight=${POSTGRES_RUNTIME_IN_FLIGHT_MAX}`,
         );
 
-        const adminUrl = databaseUrl(plainUrl, "postgres", MAIN_DATABASE);
         await withClient(clientConfig(adminUrl), async client => {
             const persisted = await client.query(`
                 SELECT event_type, schema_version, trust_level, payload::text AS payload
@@ -1241,6 +1247,7 @@ async function verifyRuntimeStorage(plainUrl) {
         await storage.close();
     }
 
+    const startupWarnings = [];
     await assert.rejects(
         createRuntimeEventStorage({
             env: {
@@ -1252,10 +1259,14 @@ async function verifyRuntimeStorage(plainUrl) {
                     OLD_SCHEMA_DATABASE,
                 ),
             },
-            warn() {},
+            warn: message => startupWarnings.push(message),
         }),
         { code: "POSTGRES_EVENT_STARTUP_FAILED" },
     );
+    assert.deepEqual(startupWarnings, [
+        "[gameEventStorage] startup_failed code=POSTGRES_EVENT_STARTUP_FAILED"
+            + " reason=POSTGRES_SCHEMA_VERSION_MISMATCH",
+    ]);
 
     const failureStorage = await createRuntimeEventStorage({
         env: runtimeEnvironment,
@@ -1287,7 +1298,8 @@ async function verifyRuntimeStorage(plainUrl) {
     assert.equal(failureResult.ok, false);
     assert.ok(failureElapsed <= 2_700);
     console.log(
-        `[test:db] runtime_failure_ms elapsed=${failureElapsed.toFixed(2)} attempts=3`,
+        `[test:db] runtime_failure_ms elapsed=${failureElapsed.toFixed(2)}`
+        + ` attempts=${failureStorage.getMetrics().attempts}`,
     );
     await failureStorage.close();
 }

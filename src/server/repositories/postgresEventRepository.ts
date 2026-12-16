@@ -60,6 +60,7 @@ export type CreatePostgresEventRepositoryOptions = {
     max?: number;
     connectionTimeoutMillis?: number;
     queryTimeoutMillis?: number;
+    startupTimeoutMillis?: number;
 };
 
 type ExistingIdentityRow = {
@@ -97,6 +98,45 @@ const PG_TIMEOUT_MESSAGES = new Set([
     "Query read timeout",
     "timeout exceeded when trying to connect",
 ]);
+
+function readinessFailureCode(error: unknown): string {
+    const code = error && typeof error === "object" && "code" in error ? error.code : null;
+    switch (code) {
+        case "28P01":
+        case "28000":
+            return "POSTGRES_STARTUP_AUTH_FAILED";
+        case "ENOTFOUND":
+        case "EAI_AGAIN":
+            return "POSTGRES_STARTUP_DNS_FAILED";
+        case "ERR_TLS_CERT_ALTNAME_INVALID":
+        case "CERT_HAS_EXPIRED":
+        case "DEPTH_ZERO_SELF_SIGNED_CERT":
+        case "SELF_SIGNED_CERT_IN_CHAIN":
+        case "UNABLE_TO_VERIFY_LEAF_SIGNATURE":
+        case "UNABLE_TO_GET_ISSUER_CERT_LOCALLY":
+            return "POSTGRES_STARTUP_TLS_FAILED";
+        case "ETIMEDOUT":
+            return "POSTGRES_STARTUP_CONNECTION_TIMEOUT";
+        case "ECONNREFUSED":
+        case "ECONNRESET":
+        case "57P03":
+            return "POSTGRES_STARTUP_CONNECTION_FAILED";
+        case "57014":
+            return "POSTGRES_STARTUP_QUERY_CANCELLED";
+        case "42501":
+            return "POSTGRES_STARTUP_PERMISSION_DENIED";
+        case "42P01":
+            return "POSTGRES_STARTUP_SCHEMA_MISSING";
+    }
+    if (error instanceof Error) {
+        if (error.message === "Connection terminated due to connection timeout"
+            || error.message === "timeout exceeded when trying to connect") {
+            return "POSTGRES_STARTUP_CONNECTION_TIMEOUT";
+        }
+        if (error.message === "Query read timeout") return "POSTGRES_STARTUP_QUERY_TIMEOUT";
+    }
+    return "POSTGRES_EVENT_STARTUP_FAILED";
+}
 
 export function isRetryablePostgresAppendError(error: unknown): boolean {
     if (!error || typeof error !== "object") return false;
@@ -239,8 +279,17 @@ export function createPostgresEventRepository(
             if (!Number.isInteger(expectedMigrationVersion) || expectedMigrationVersion <= 0) {
                 return fail("POSTGRES_SCHEMA_VERSION_INVALID");
             }
+            const startupTimeout = options.startupTimeoutMillis;
+            const startupPool = startupTimeout === undefined ? pool : new Pool({
+                ...clientConfig,
+                connectionTimeoutMillis: startupTimeout,
+                query_timeout: startupTimeout,
+                statement_timeout: startupTimeout,
+                max: 1,
+            });
+            if (startupPool !== pool) startupPool.on("error", handlePoolError);
             try {
-                const result = await pool.query<{ version: number | null }>(
+                const result = await startupPool.query<{ version: number | null }>(
                     `SELECT pg_catalog.max(version)::integer AS version
                        FROM tetris_analytics.schema_migrations`,
                 );
@@ -252,7 +301,9 @@ export function createPostgresEventRepository(
                 }
             } catch (error) {
                 if (error instanceof PostgresEventRepositoryError) throw error;
-                return fail("POSTGRES_EVENT_STARTUP_FAILED");
+                return fail(readinessFailureCode(error));
+            } finally {
+                if (startupPool !== pool) await startupPool.end();
             }
         },
 

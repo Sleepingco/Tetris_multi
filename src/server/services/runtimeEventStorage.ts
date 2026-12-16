@@ -25,13 +25,18 @@ import type {
 
 export const POSTGRES_RUNTIME_POOL_MAX = 4;
 export const POSTGRES_RUNTIME_IN_FLIGHT_MAX = 16;
-export const POSTGRES_RUNTIME_CONNECTION_TIMEOUT_MS = 200;
+const POSTGRES_STARTUP_TIMEOUT_MS = 5_000;
+export const POSTGRES_RUNTIME_CONNECTION_TIMEOUT_MS = 1_000;
 export const POSTGRES_RUNTIME_QUERY_TIMEOUT_MS = 200;
 export const POSTGRES_RUNTIME_WRITE_ATTEMPTS = 3;
 export const POSTGRES_RUNTIME_WRITE_BUDGET_MS = 2_700;
 export const POSTGRES_RUNTIME_DRAIN_TIMEOUT_MS = 3_000;
 export const EXPECTED_POSTGRES_MIGRATION_VERSION = 3;
 const RETRY_BACKOFF_MS = [50, 100];
+// An append may acquire a connection and run a query twice, including conflict lookup.
+const POSTGRES_RUNTIME_APPEND_MAX_MS = 2 * (
+    POSTGRES_RUNTIME_CONNECTION_TIMEOUT_MS + POSTGRES_RUNTIME_QUERY_TIMEOUT_MS
+);
 
 type StorageMode = "jsonl" | "postgres";
 type Repository = ReturnType<typeof createPostgresEventRepository>;
@@ -156,6 +161,7 @@ export async function createRuntimeEventStorage(
 
     const connectionUrl = env.DATABASE_URL?.trim();
     if (!connectionUrl) return fail("DATABASE_URL_REQUIRED");
+    const warn = options.warn || console.warn;
     const repository = options.repository || createPostgresEventRepository({
         connectionUrl,
         ca: env.DATABASE_CA?.trim() || undefined,
@@ -163,15 +169,19 @@ export async function createRuntimeEventStorage(
         max: POSTGRES_RUNTIME_POOL_MAX,
         connectionTimeoutMillis: POSTGRES_RUNTIME_CONNECTION_TIMEOUT_MS,
         queryTimeoutMillis: POSTGRES_RUNTIME_QUERY_TIMEOUT_MS,
+        startupTimeoutMillis: POSTGRES_STARTUP_TIMEOUT_MS,
     });
     try {
         await repository.verifyReady(EXPECTED_POSTGRES_MIGRATION_VERSION);
-    } catch {
+    } catch (error) {
+        const reason = error instanceof PostgresEventRepositoryError
+            ? error.code
+            : "POSTGRES_EVENT_STARTUP_FAILED";
+        warn(`[gameEventStorage] startup_failed code=POSTGRES_EVENT_STARTUP_FAILED reason=${reason}`);
         await repository.close().catch(() => {});
         return fail("POSTGRES_EVENT_STARTUP_FAILED");
     }
 
-    const warn = options.warn || console.warn;
     const now = options.now || Date.now;
     const sleep = options.sleep || (milliseconds => (
         new Promise(resolve => setTimeout(resolve, milliseconds))
@@ -218,7 +228,8 @@ export async function createRuntimeEventStorage(
                 if (
                     !retryable
                     || attempt >= POSTGRES_RUNTIME_WRITE_ATTEMPTS
-                    || elapsed + backoff >= POSTGRES_RUNTIME_WRITE_BUDGET_MS
+                    || elapsed + backoff + POSTGRES_RUNTIME_APPEND_MAX_MS
+                        > POSTGRES_RUNTIME_WRITE_BUDGET_MS
                 ) {
                     metrics.failed += 1;
                     warn(

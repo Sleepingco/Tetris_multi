@@ -187,12 +187,17 @@ C룸 / 게임 C / 플레이어 C / 조각 20 ─┘
 | --- | ---: |
 | 앱 pool 최대 연결 | 4 |
 | 앱 진행 중 저장 요청 최대 | 16 |
-| 연결 확보·연결 timeout | 200ms |
-| client query / server statement timeout | 각각 200ms |
+| 기동 스키마 확인의 연결·쿼리 timeout | 각각 5,000ms |
+| 런타임 pool 연결 확보·연결 timeout | 1,000ms |
+| 런타임 client query / server statement timeout | 각각 200ms |
 | 저장 시도 | 최초 포함 최대 3회 |
 | 재시도 backoff | 50ms, 100ms |
 | 재시도 시간 budget | 2,700ms |
 | PostgreSQL 전체 최대 연결 설정 | 20 |
+
+기동 시 전용 연결로 migration 버전을 확인한 뒤 연결을 닫는다. 실패 로그에는
+연결·쿼리 시간 초과, 인증, TLS, 스키마 등의 오류를 고정 코드로 기록한다.
+런타임 재시도는 다음 시도의 INSERT와 충돌 조회가 남은 시간 예산에 들어올 때 진행한다.
 
 pool은 연결을 재사용하는 장치다. 예를 들어 6건이 들어오면 최대 4개 연결로
 쿼리를 처리하고 다른 허용 요청은 연결을 기다린다. 대기도 timeout의 영향을 받는다.

@@ -271,7 +271,7 @@ pseudonymous `playerId`도 telemetry다. 승인된 운영값은 raw telemetry 90
 
 Goal 9A repository의 `append()`은 inserted, duplicate, conflict를 구분한다. invalid canonical event와 닫힌 repository는 성공으로 가장하지 않으며, `close()`는 여러 번 호출해도 안전해야 한다. 같은 identity와 다른 hash는 `IDEMPOTENCY_CONFLICT`이고 기존 row는 유지한다.
 
-Goal 9B runtime은 pool 최대 4, direct in-flight 최대 16, connection/query timeout 각 200ms에서 별도 queue 없이 write를 추적한다. network timeout/reset, SQLSTATE `08*`, `40001`, `40P01`만 3회·총 2.7초 안에서 재시도하고 validation, constraint와 idempotency conflict는 재시도하지 않는다. 실패는 safe code·event type·attempt count와 counter로 관찰하며 gameplay는 계속한다.
+Goal 9B runtime은 pool 최대 4, direct in-flight 최대 16, connection timeout 1,000ms와 query timeout 200ms에서 별도 queue 없이 write를 추적한다. network timeout/reset과 SQLSTATE `08*`, `40001`, `40P01`은 다음 시도가 남은 2.7초 예산에 들어오면 최초 포함 최대 3회 시도한다. 실패는 safe code·event type·attempt count와 counter로 관찰하며 gameplay는 계속한다. 기동 스키마 확인은 전용 연결에서 연결과 쿼리에 각각 5초를 허용한다.
 
 종료는 신규 DB write 차단, Socket/ticker producer 정지, 최대 3초 in-flight drain, PostgreSQL pool close, Socket.IO/HTTP close 순서이고 전체 hard deadline은 8초다. 최종 DB 실패나 process crash에서는 개별 event가 유실될 수 있으며 durable outbox는 구현하지 않는다.
 
