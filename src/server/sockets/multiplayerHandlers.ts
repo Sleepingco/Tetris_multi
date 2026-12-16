@@ -4,6 +4,7 @@
 // player identity는 handshake에서 확정된 socket.data만 사용하고 payload의 identity는 신뢰하지 않는다.
 // authoritative란 client 결과를 승인하는 대신 서버 state와 공용 규칙으로 결과를 다시 계산한다는 뜻이다.
 // =============================
+import { isHumanImitation } from "../services/aiDifficulty.js";
 import {
     createRoom,
     findRoomByPlayerId,
@@ -92,6 +93,8 @@ export type MultiplayerHandlerDependencies = {
     disconnectGraceMs?: number;
     gameStartCountdownMs?: number;
     isEventProductionStopped?: () => boolean;
+    humanImitationEnabled?: boolean;
+    cnnAvailable?: () => boolean;
 };
 type GameInputPayload = ClientToServerParsedPayload<"game:input">;
 type InputResultPayload = ServerToClientParsedPayload<"game:input:result">;
@@ -311,6 +314,15 @@ export function registerMultiplayerHandlers(
             return
         }
         const createPayload = validation.data
+        if (isHumanImitation(createPayload.aiPolicy) && (
+            (process.env.NODE_ENV === "production" && createPayload.aiPolicy !== "human_imitation_cnn")
+            || !dependencies.humanImitationEnabled || createPayload.mode !== "pve"
+            || createPayload.aiDifficulty === "hard"
+            || (createPayload.aiPolicy === "human_imitation_cnn" && !dependencies.cnnAvailable?.())
+        )) {
+            emitRoomResult({ ok: false, room: null, reason: "HUMAN_IMITATION_UNAVAILABLE" });
+            return;
+        }
         const hostPlayer = {
             playerId: getPlayerId(),
             nickname: playerIdentity?.nickname || "Guest",

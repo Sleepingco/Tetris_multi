@@ -821,7 +821,16 @@ body.home-page {
 #aiPolicySelector .difficulty-option span {
         padding-inline: 4px;
         font-size: 0.75rem;
-        white-space: nowrap;
+        word-break: keep-all;
+}
+
+@media (max-width: 380px) {
+        #aiPolicySelector .difficulty-options { grid-template-columns: 1fr; }
+}
+
+.difficulty-option input:disabled + span {
+        opacity: 0.55;
+        cursor: not-allowed;
 }
 
 .difficulty-option input:checked + span {

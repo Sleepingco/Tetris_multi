@@ -107,6 +107,61 @@ function getLatestSnapshot(monitor, playerId) {
     return monitor.getSnapshots(playerId).at(-1) || null;
 }
 
+async function verifyImitationPreview(page, key, name) {
+    const monitor = createPveSocketMonitor(page);
+    try {
+        await page.goto("/pages/multiLobby.html");
+        const feature = page.waitForResponse(response => response.url().endsWith("/_features/human-imitation"));
+        await page.locator("#btnOpenPveCreate").click();
+        const enabled = process.env.NODE_ENV !== "production" && Boolean(process.env.PVE_HUMAN_IMITATION_LOCAL_MODEL_PATH?.trim());
+        const cnn = enabled && Boolean(process.env.PVE_HUMAN_IMITATION_CNN_PATH?.trim());
+        expect(await (await feature).json()).toEqual(cnn ? {enabled, cnn} : {enabled});
+        const policy = page.locator(`#aiPolicySelector input[value="${key}"]`);
+        await expect(page.locator('#aiPolicySelector input[value="heuristic"]')).toBeChecked();
+        await expect(page.locator('#aiPolicySelector input[value="placement_v4"]')).toHaveCount(0);
+        if (key === "human_imitation" || !cnn) {
+            await expect(policy).toHaveCount(0);
+            return;
+        }
+        await page.locator('#aiDifficultySelector input[value="hard"]').check();
+        await expect(page.getByRole("radio", {name: "사람 모방 AI", exact: true})).toBeVisible();
+        await policy.check();
+        if (key === "human_imitation_cnn") {
+            await expect(page.getByText("CNN P4가 배치 위치와 홀드를 결정합니다.", {exact: false})).toBeVisible();
+            const viewport = page.viewportSize();
+            await page.setViewportSize({ width: 320, height: 800 });
+            expect(await page.locator("#aiPolicySelector span").evaluateAll(labels =>
+                labels.every(label => label.scrollWidth <= label.clientWidth))).toBe(true);
+            await page.setViewportSize(viewport);
+        }
+        await expect(page.locator('#aiDifficultySelector input[value="hard"]')).toBeDisabled();
+        await expect(page.locator('#aiDifficultySelector input[value="normal"]')).toBeChecked();
+        await expect(page.getByText("그 조각만 경로 탐색으로 돕습니다", {exact: false})).toBeVisible();
+        await page.locator("#btnCreatePveRoom").click();
+        await expect(page.locator("#roomStateText")).toHaveText("waiting");
+        // The initial join can arrive over HTTP polling before the WebSocket upgrade.
+        const aiId = `heuristic-ai-${(await page.locator("#roomCodeText").textContent()).trim()}`;
+        await page.locator("#btnPrimaryAction").click();
+        await expect(page.locator("#player2RoleBadge")).toHaveText(`${name} · 동작 중`);
+        await expect.poll(() => monitor.getSnapshots(aiId).at(-1)?.pieceIndex ?? 0,
+            {timeout: 12_000}).toBeGreaterThan(1);
+        await expect(page.locator("#player2RoleBadge")).toHaveText(`${name} · 동작 중`);
+        await hardDropHumanUntilResult(page);
+        await expect.poll(() => monitor.getMatchFinishes().length).toBe(1);
+        const finishedCount = monitor.getSnapshots(aiId).length;
+        await returnPveMatchToLobby(page);
+        expect(monitor.getSnapshots(aiId)).toHaveLength(finishedCount);
+    } finally {
+        monitor.dispose();
+    }
+}
+
+for (const [key, name] of [["human_imitation", "사람 모방 AI"], ["human_imitation_cnn", "CNN P4"]]) {
+    test(`${name} 하이브리드는 서버에서 허용한 보통 PVE에서만 선택하고 경기 종료 시 멈춘다`, async ({ page }) => {
+        await verifyImitationPreview(page, key, name);
+    });
+}
+
 test("PVE normal은 AI 중간 action과 human 입력/중력을 함께 진행한다", async ({ page }) => {
     const monitor = createPveSocketMonitor(page);
 

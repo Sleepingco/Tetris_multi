@@ -1352,6 +1352,70 @@ test("grounded piece가 새 최저 깊이로 내려가면 새 고정 예산을 �
     )
 })
 
+test("사람 모방 PVE는 서버 플래그와 보통 난이도를 명시한 요청에만 열린다", () => {
+    for (const enabled of [false, true]) {
+        const server = new FakeSocketServer();
+        const socket = new FakeClientSocket(`imitation-opt-in-${enabled}`);
+        const dispose = registerTestSocketHandlers(server, enabled ? {
+            localHumanImitation: { modelPath: "/unused.json" },
+        } : {});
+        try {
+            server.connect(socket);
+            for (const [mode, aiDifficulty, accepted] of [
+                ["pvp", "normal", false],
+                ["pve", "hard", false],
+                ["pve", "normal", enabled],
+            ]) {
+                socket.trigger("room:create", {
+                    playerId: `imitation-${enabled}`, mode, aiDifficulty, aiPolicy: "human_imitation",
+                });
+                const result = socket.lastClientEvent("room:result").payload;
+                assert.equal(result.ok, accepted);
+                if (accepted) {
+                    assert.equal(result.room.aiPolicy, "human_imitation");
+                    assert.equal(result.room.players[1].nickname, "Human Imitation AI (Preview)");
+                } else {
+                    assert.equal(result.reason, "HUMAN_IMITATION_UNAVAILABLE");
+                    assert.equal(result.room, null);
+                }
+            }
+        } finally {
+            dispose();
+        }
+    }
+});
+
+test("CNN P4는 서버에 활성 작업자가 있고 보통 PVE 요청인 경우만 허용한다", () => {
+    const server = new FakeSocketServer();
+    const socket = new FakeClientSocket("cnn-opt-in");
+    const cnn = {available: false};
+    const dispose = registerTestSocketHandlers(server, { localHumanImitation: {modelPath: "/unused.json", cnn} });
+    try {
+        server.connect(socket);
+        for (const [available, mode, aiDifficulty, accepted] of [
+            [false, "pve", "normal", false],
+            [true, "pvp", "normal", false],
+            [true, "pve", "hard", false],
+            [true, "pve", "normal", true],
+        ]) {
+            cnn.available = available;
+            socket.trigger("room:create", {
+                playerId: "cnn-host", mode, aiDifficulty, aiPolicy: "human_imitation_cnn",
+            });
+            const result = socket.lastClientEvent("room:result").payload;
+            assert.equal(result.ok, accepted);
+            if (accepted) {
+                assert.equal(result.room.aiPolicy, "human_imitation_cnn");
+                assert.equal(result.room.players[1].nickname, "CNN P4 AI");
+            } else {
+                assert.equal(result.reason, "HUMAN_IMITATION_UNAVAILABLE");
+            }
+        }
+    } finally {
+        dispose();
+    }
+});
+
 test("room:leave는 퇴장한 socket을 room에서 제거하고 남은 room 상태를 broadcast한다", () => {
     const socketServer = new FakeSocketServer()
     const hostSocket = new FakeClientSocket("host-socket")

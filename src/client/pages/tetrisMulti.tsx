@@ -447,7 +447,11 @@ function MultiplayerGamePage() {
         const initialPlayer2Badge = myRole === "guest"
             ? { text: "내 보드" }
             : isPveMode
-                ? room.aiPolicy === "placement_v4"
+                ? room.aiPolicy === "human_imitation_cnn"
+                    ? { text: "CNN P4 · 준비 중" }
+                    : room.aiPolicy === "human_imitation"
+                    ? { text: "사람 모방 AI · 준비 중" }
+                    : room.aiPolicy === "placement_v4"
                     ? { text: "실험 AI · 준비 중" }
                     : { text: "AI 상대 · 휴리스틱" }
                 : { text: "상대 보드" };
@@ -670,7 +674,17 @@ function MultiplayerGamePage() {
             if (!isPveMode || policy.roomId !== roomId || policy.playerId !== guestPlayer.playerId) {
                 return;
             }
-            const badge: Badge = policy.policyUsed === "placement_v4"
+            const label = policy.policyRequested === "human_imitation_cnn" ? "CNN P4" : "사람 모방 AI";
+            const badge: Badge = policy.policyUsed === "human_imitation" || policy.policyUsed === "human_imitation_cnn"
+                ? { text: `${label} · 동작 중` }
+                : policy.policyRequested === "human_imitation" || policy.policyRequested === "human_imitation_cnn"
+                    ? {
+                        text: `${label} · 휴리스틱 전환`,
+                        title: policy.fallbackReason === "HUMAN_IMITATION_BUSY"
+                            ? "다른 경기에서 이미 사용 중"
+                            : `모델 전환 사유: ${policy.fallbackReason}`,
+                    }
+                : policy.policyUsed === "placement_v4"
                 ? { text: "실험 AI · 동작 중" }
                 : {
                     text: policy.policyRequested === "placement_v4"

@@ -486,7 +486,7 @@ test("실제 PVE AI의 줄 삭제 없는 garbage 적용은 독립 combatEffect�
     }
 });
 
-function pilotMatch(roomId, aiPolicy = "heuristic", aiDifficulty = "normal") {
+function pilotMatch(roomId, aiPolicy = "human_imitation", aiDifficulty = "normal") {
     const { match } = createMatch({ roomId, mode: "pve", status: "playing", aiPolicy, aiDifficulty, players: [
         { playerId: "human", playerType: "human" },
         { playerId: "ai", playerType: "heuristic_ai" },
@@ -501,16 +501,25 @@ function pilotMatch(roomId, aiPolicy = "heuristic", aiDifficulty = "normal") {
     return ai;
 }
 
-function localPilot(loadModel, options = {}) {
-    let now = performance.now() + 100;
+function localPilot(loadModel, options = {}, eventTiming = false, pilotOptions = {}) {
+    // An integer origin prevents floating point jitter from adding a millisecond to a rounded wake.
+    let now = Math.ceil(performance.now()) + 100;
     const policyEvents = [], snapshots = [], defaultCalls = [];
+    const timers = new Map();
     const socket = { to(room) { return { emit(event, payload) { snapshots.push({room, event, payload}); } }; } };
     const ticker = createAuthoritativeTickerService({
         now: () => now,
         setIntervalFn: () => ({ unref() {} }), clearIntervalFn() {},
+        setTimeoutFn(run, delay) {
+            const timer = { unref() {} };
+            timers.set(timer, {run, at: now + delay});
+            return timer;
+        },
+        clearTimeoutFn(timer) { timers.delete(timer); },
         localHumanImitation: {
-            modelPath: "/test-model.json", loadModel,
+            modelPath: "/test-model.json", loadModel, eventTiming,
             record: (event, reason) => policyEvents.push([event, reason]),
+            ...pilotOptions,
         },
         pveAiPlayerService: { async processAiStep(room) {
             defaultCalls.push(room);
@@ -519,21 +528,35 @@ function localPilot(loadModel, options = {}) {
         ...options,
     });
     return {
-        policyEvents, snapshots, defaultCalls, ticker, now: () => now,
+        policyEvents, snapshots, defaultCalls, ticker, timers, now: () => now,
         start: room => ticker.startRoomTicker(room, socket),
+        tick: room => ticker.tickRoom(room, socket, 100),
         async step(room, times = 1) {
             for (let i = 0; i < times; i++) {
                 now += 100;
                 await ticker.tickRoom(room, socket, 100);
             }
         },
+        async advance(ms) {
+            const end = now + ms;
+            for (let limit = 0; ; limit++) {
+                assert.ok(limit < 1_000, "too many scheduled wakes");
+                const [timer, next] = [...timers].sort((a,b) => a[1].at - b[1].at)[0] ?? [];
+                if (!next || next.at > end) break;
+                assert.equal(timers.size, 1);
+                timers.delete(timer);
+                now = Math.max(now, next.at);
+                await next.run();
+            }
+            now = end;
+        },
     };
 }
 
-test("로컬 한 경기만 실제 Hold·hard drop을 적용하고 같은 이름의 다른 방과 V4에는 개입하지 않는다", async t => {
+test("명시적으로 선택된 로컬 경기만 Hold·hard drop을 적용하고 기본·V4·Hard에는 개입하지 않는다", async t => {
     resetMatches();
     const active = pilotMatch("local");
-    const other = pilotMatch("other");
+    const other = pilotMatch("other", "heuristic");
     pilotMatch("v4", "placement_v4");
     pilotMatch("hard", "heuristic", "hard");
     const reads = [], steps = [], logged = [];
@@ -572,6 +595,7 @@ test("로컬 한 경기만 실제 Hold·hard drop을 적용하고 같은 이름�
     assert.deepEqual(steps, [[], ["hold"]]);
     assert.deepEqual(pilot.defaultCalls, ["v4", "hard", "other"]);
     assert.deepEqual(pilot.policyEvents.map(([event]) => event), ["selected", "ready"]);
+    assert.ok(pilot.snapshots.some(s => s.event === "pve:ai-policy" && s.payload.policyUsed === "human_imitation"));
     assert.ok(pilot.snapshots.some(s => s.room === "local" && s.payload.snapshot?.pieceIndex === 2 && s.payload.playerId === "ai"));
 });
 
@@ -636,6 +660,9 @@ test("로더 오류는 휴리스틱으로 복귀하고 경기 종료 뒤 늦은 
     await failed.step("fallback", 4);
     assert.deepEqual(failed.policyEvents, [["selected", undefined], ["fallback", "MODEL_LOAD_FAILED"]]);
     assert.deepEqual(failed.defaultCalls, ["fallback", "fallback"]);
+    assert.deepEqual(failed.snapshots.filter(x => x.event === "pve:ai-policy")
+        .map(x => [x.payload.policyUsed, x.payload.fallbackReason, x.payload.fallbackCount]),
+    [["heuristic", "MODEL_LOAD_FAILED", 1]]);
 
     let resolveModel;
     let inference = 0;
@@ -646,7 +673,7 @@ test("로더 오류는 휴리스틱으로 복귀하고 경기 종료 뒤 늦은 
     await late.step("ending");
     late.ticker.stopRoomTicker("ending");
     resetMatches();
-    const newAi = pilotMatch("ending");
+    const newAi = pilotMatch("ending", "heuristic");
     late.start("ending");
     resolveModel({rank() { inference++; }});
     await late.step("ending", 3);
@@ -654,4 +681,476 @@ test("로더 오류는 휴리스틱으로 복귀하고 경기 종료 뒤 늦은 
     assert.deepEqual(late.policyEvents, [["selected", undefined]]);
     assert.deepEqual(late.defaultCalls, ["ending", "ending", "ending"]);
     assert.equal(newAi.authoritativeState.pieceIndex, 1);
+});
+
+test("CNN 실패는 기존 P를 호출하지 않고 한 번만 휴리스틱으로 전환한다", async t => {
+    resetMatches();
+    pilotMatch("cnn-failed", "human_imitation_cnn");
+    let requests = 0;
+    let oldCalls = 0;
+    const cnn = {available: true, async select() { requests++; throw new Error("worker offline"); }};
+    const pilot = localPilot(async () => ({rank() { oldCalls++; }}), {}, false, {cnn});
+    t.after(() => pilot.ticker.stopAllRoomTickers());
+    pilot.start("cnn-failed");
+    await pilot.step("cnn-failed", 6);
+    assert.equal(requests, 1);
+    assert.equal(oldCalls, 0);
+    assert.ok(pilot.defaultCalls.length > 0);
+    assert.deepEqual(pilot.snapshots.filter(x => x.event === "pve:ai-policy").map(x =>
+        [x.payload.policyRequested, x.payload.policyUsed, x.payload.fallbackCount]),
+    [["human_imitation_cnn", "heuristic", 1]]);
+});
+
+test("CNN 응답 전에 경기 종료 시 버튼이나 동작 중 알림을 만들지 않는다", async t => {
+    resetMatches();
+    pilotMatch("cnn-ending", "human_imitation_cnn");
+    let resolveGoal;
+    let calls = 0;
+    const cnn = {available: true, select() { return new Promise(resolve => { resolveGoal = resolve; }); }};
+    const pilot = localPilot(async () => ({predict() { calls++; }}), {}, false, {cnn});
+    t.after(() => pilot.ticker.stopAllRoomTickers());
+    pilot.start("cnn-ending");
+    await pilot.step("cnn-ending");
+    assert.equal(typeof resolveGoal, "function");
+    pilot.ticker.stopRoomTicker("cnn-ending");
+    resolveGoal({key: "late"});
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(calls, 0);
+    assert.deepEqual(pilot.policyEvents, [["selected", undefined]]);
+});
+
+test("실험 경기 슬롯은 한 개이며 종료 후 새 경기에서만 다시 선택할 수 있다", async t => {
+    resetMatches();
+    const pilot = localPilot(() => new Promise(() => {}));
+    t.after(() => pilot.ticker.stopAllRoomTickers());
+    for (const room of ["first", "busy", "next"]) {
+        pilotMatch(room);
+        pilot.start(room);
+    }
+    await pilot.step("first");
+    await pilot.step("busy");
+    pilot.ticker.stopRoomTicker("first");
+    await pilot.step("busy"); // 이미 시작한 경기는 중간에 정책을 바꾸지 않는다.
+    await pilot.step("next");
+    assert.deepEqual(pilot.policyEvents, [["selected", undefined], ["selected", undefined]]);
+    assert.deepEqual(pilot.defaultCalls, ["busy", "busy"]);
+    assert.deepEqual(pilot.snapshots.filter(x => x.event === "pve:ai-policy")
+        .map(x => [x.room, x.payload.policyUsed, x.payload.fallbackReason]),
+    [["busy", "heuristic", "HUMAN_IMITATION_BUSY"]]);
+});
+
+test("로컬 G는 회전·소프트드롭·하드드롭을 100ms 확인 없이 모델 만기에 실행하고 종료 시 timer를 지운다", async t => {
+    resetMatches();
+    const ai = pilotMatch("event-mix");
+    ai.authoritativeState.holdPieceType = "tree";
+    const histories = [];
+    const actions = ["hold", "rotate", "soft_drop", "hard_drop"];
+    const pilot = localPilot(async () => ({
+        rank(_context, goals) { return {selected: goals.find(g => g.useHold) ?? goals[0]}; },
+        predict(_context, _goal, history, _seed, episode) {
+            histories.push(history.map(x => ({...x})));
+            return episode > 0 ? {action: "move_left", delayMs: 3_437}
+                : {action: actions[history.length], delayMs: [0,20,30,35][history.length]};
+        },
+    }), {}, true, {recoverNoOpsByTurn:true});
+    t.after(() => pilot.ticker.stopAllRoomTickers());
+    pilot.start("event-mix");
+    const started = pilot.now();
+    await pilot.step("event-mix");
+    await pilot.advance(85);
+    assert.equal(ai.authoritativeState.pieceIndex, 1);
+    assert.equal(ai.authoritativeState.activePiece.pieceType, "tree");
+    assert.equal(ai.authoritativeState.activePiece.rotation, 1);
+    await pilot.advance(1);
+    assert.equal(ai.authoritativeState.pieceIndex, 2);
+    assert.ok(pilot.now() < started+200); // No second physics/ticker check.
+    assert.deepEqual(histories[3].map(x => x.recordedIntervalMs), [null,20,30]);
+    assert.equal(ai.expectedPlacementEventCount, 0);
+    pilot.ticker.stopRoomTicker("event-mix");
+    assert.equal(pilot.timers.size, 0);
+    assert.deepEqual(pilot.policyEvents.at(-1), ["pace","under100ms=3 adjacentInputs=3"]);
+    const updated = pilot.snapshots.length;
+    await pilot.advance(4_000);
+    assert.equal(pilot.snapshots.length, updated);
+});
+
+test("로컬 G는 벽에서 막힌 입력을 중력이나 자세가 달라질 때까지 반복하지 않는다", async t => {
+    resetMatches();
+    const ai = pilotMatch("event-wall");
+    const state = ai.authoritativeState;
+    state.activePiece.col = state.pendingPiece.col = 0;
+    let predictions = 0;
+    const pilot = localPilot(async () => ({
+        rank(_context, goals) { return {selected: goals.find(g => !g.useHold)}; },
+        predict() { predictions++; return {action: "move_left", delayMs: 0}; },
+    }), {}, true);
+    t.after(() => pilot.ticker.stopAllRoomTickers());
+    pilot.start("event-wall");
+    await pilot.step("event-wall");
+    await pilot.advance(250);
+    await pilot.step("event-wall", 2);
+    assert.equal(predictions, 1);
+    assert.equal(pilot.timers.size, 0);
+    assert.equal(state.activePiece.col, 0);
+    state.activePiece.col = state.pendingPiece.col = 1;
+    await pilot.step("event-wall");
+    await pilot.advance(8);
+    assert.equal(state.activePiece.col, 0);
+    assert.equal(predictions, 3); // One accepted after the state change, then blocked again.
+    assert.equal(pilot.timers.size, 0);
+});
+
+test("G는 한 줄 내려가도 여전히 막힌 좌우 버튼만 제외하고 열리면 원래 선택을 유지한다", async t => {
+    for (const opensAfterFall of [false, true]) {
+        await t.test(opensAfterFall ? "아래에서 열리는 왼쪽" : "계속 닫힌 왼쪽 벽", async t => {
+            resetMatches();
+            const room = "event-wall-recheck";
+            const state = pilotMatch(room).authoritativeState;
+            state.activePiece.col = state.pendingPiece.col = opensAfterFall ? 4 : 0;
+            if (opensAfterFall) state.board[19][3] = "bar";
+            const predictions = [];
+            const pilot = localPilot(async () => ({
+                rank(_context, goals) { return {selected: goals.find(g => !g.useHold)}; },
+                predict(_context, _goal, history, _seed, _episode, _step, select) {
+                    if (history.length) return {action: "soft_drop", delayMs: 3_437};
+                    const action = select([0, 1, 0.9, 0, 0, 0, 0]);
+                    predictions.push(action);
+                    return {action, delayMs: predictions.length === 1 ? null : 37};
+                },
+            }), {}, true, {recoverNoOpsByTurn:true});
+            t.after(() => pilot.ticker.stopAllRoomTickers());
+            pilot.start(room);
+            await pilot.step(room);
+            await pilot.advance(5);
+            assert.deepEqual(predictions, ["move_left"]);
+            await pilot.step(room, 4);
+            assert.equal(state.activePiece.row, 20);
+            const priorColumn = state.activePiece.col;
+            await pilot.advance(36);
+            assert.equal(state.activePiece.col, priorColumn, "재선택 입력도 모델 T의 대기를 지킨다");
+            await pilot.advance(5);
+            assert.deepEqual(predictions, ["move_left", opensAfterFall ? "move_left" : "move_right"]);
+            assert.equal(state.activePiece.col, opensAfterFall ? 3 : 1);
+            const reselections = pilot.policyEvents.filter(([event])=>event==="reselected");
+            assert.equal(reselections.length, opensAfterFall ? 0 : 1);
+        });
+    }
+});
+
+test("로컬 G의 만기 이벤트는 고정을 먼저 처리하고 이전 조각의 버튼을 새 조각에 보내지 않는다", async t => {
+    resetMatches();
+    const ai = pilotMatch("event-lock");
+    const state = ai.authoritativeState;
+    const core = await loadGameCore();
+    const row = core.getHardDropRow(state.activePiece, r => core.canPlacePiece(state.board, {...state.activePiece,row:r}, core.BLOCKS));
+    state.activePiece.row = state.pendingPiece.row = row;
+    state.lockDelay = {...core.createLockDelay(row), hasTouchedGround:true, remainingMs:30};
+    const pilot = localPilot(async () => ({
+        rank(_context, goals) { return {selected: goals.find(g => !g.useHold)}; },
+        predict(_context, _goal, _history, _seed, episode) {
+            return {action:"move_left", delayMs:episode===0 ? 65 : 3_437};
+        },
+    }), {}, true);
+    t.after(() => pilot.ticker.stopAllRoomTickers());
+    pilot.start("event-lock");
+    await pilot.step("event-lock");
+    await pilot.advance(65);
+    assert.equal(state.pieceIndex, 1);
+    await pilot.advance(1);
+    assert.equal(state.pieceIndex, 2);
+    assert.equal(state.activePiece.col, 3);
+    assert.equal(ai.expectedPlacementEventCount, 0);
+    assert.equal(pilot.snapshots.filter(s => s.payload.playerId==="ai" && s.payload.snapshot).length, 1);
+});
+
+test("오프라인 만기 대조는 원래 버튼의 T를 사용하고 만기 때 열린 길을 통과한다", async t => {
+    resetMatches();
+    const room = "test-compare-retry";
+    const state = pilotMatch(room).authoritativeState;
+    state.board[20][3] = "bar"; // row 19/20에서는 왼쪽이 막히고 row 21에서는 열린다.
+    const delays = [];
+    const switches = [];
+    const pilot = localPilot(async () => ({
+        rank(_context, goals) { return {selected:goals.find(g=>!g.useHold)}; },
+        predict(_context, _goal, history, _seed, _episode, _step, select) {
+            if (history.length) return { action:"soft_drop", delayMs:3_437 };
+            const action = select([0, 1, 0.9, 0, 0, 0, 0]);
+            const delayMs = delays.length===0 ? null : action==="move_left" ? 550 : 37;
+            delays.push(delayMs);
+            return {action,delayMs};
+        },
+    }), {}, true, {
+        recoverNoOpsByTurn:true,
+        compareBlockedRetry(original,replacement) {switches.push([original,replacement]);return true;},
+    });
+    t.after(() => pilot.ticker.stopAllRoomTickers());
+    pilot.start(room);
+    await pilot.step(room);
+    await pilot.advance(5);
+    await pilot.step(room,4);
+    await pilot.advance(5);
+    assert.deepEqual(delays,[null,550]);
+    assert.deepEqual(switches,[["move_left","move_right"]]);
+    await pilot.step(room,5);
+    assert.equal(state.activePiece.row,21);
+    assert.equal(state.activePiece.col,4);
+    await pilot.advance(60);
+    assert.equal(state.activePiece.col,3);
+});
+
+test("로컬 G는 사용한 Hold를 반복하지 않고 다음 유효 입력의 원래 대기시간을 보존한다", async t => {
+    for (const repair of [false,true]) {
+        resetMatches();
+        const ai = pilotMatch("hold-repeat");
+        const pilot = localPilot(async () => ({
+            rank(_context, goals) { return {selected:goals.find(g => g.useHold && g.positions[0]%10===4) ?? goals[0]}; },
+            predict(_context, _goal, history, _seed, _episode, _step, pick) {
+                return {action:pick([0.8,0,0,0,0,0,0.9]),delayMs:history.length ? 35 : 0};
+            },
+        }), {}, true, {recoverNoOpsByTurn:repair});
+        t.after(() => pilot.ticker.stopAllRoomTickers());
+        pilot.start("hold-repeat");
+        await pilot.step("hold-repeat");
+        await pilot.advance(35);
+        assert.equal(ai.authoritativeState.holdUsedThisDrop,true);
+        assert.equal(ai.authoritativeState.pieceIndex,1);
+        await pilot.advance(1);
+        if (repair) {
+            assert.equal(ai.authoritativeState.pieceIndex,2);
+            assert.ok(!pilot.policyEvents.some(([name])=>name==="fallback"));
+            assert.equal(ai.expectedPlacementEventCount,0);
+        } else {
+            await pilot.advance(80);
+            assert.ok(pilot.policyEvents.some(([name, reason])=>name==="fallback" && reason==="NO_OP_BUDGET"));
+            assert.equal(ai.authoritativeState.pieceIndex,1);
+        }
+        pilot.ticker.stopAllRoomTickers();
+    }
+});
+
+test("로컬 G는 같은 자세의 회전 실패를 기록하고 타이머로 반복하지 않는다", async t => {
+    resetMatches();
+    const ai = pilotMatch("rotate-block");
+    const state = ai.authoritativeState;
+    const core = await loadGameCore();
+    const {normalizePlacement} = require("../dist/server/client/game/ai/heuristic/placementGenerator.js");
+    const {applyAuthoritativeInput} = require("../dist/server/server/services/playerGameplayStep.js");
+    state.activePiece = {pieceType:"bar",rotation:0,row:23,col:3};
+    state.pendingPiece = {...state.activePiece};
+    const cells = new Set(normalizePlacement(state.activePiece).cells.map(({row,col}) => row*10+col));
+    for (let row=18; row<=28; row++) {
+        for (let col=0; col<10; col++) if (!cells.has(row*10+col)) state.board[row][col]="square";
+    }
+    state.lockDelay = core.createLockDelay(23);
+    assert.equal(applyAuthoritativeInput(structuredClone(state),{action:"rotate"},core).reason,"MOVE_RETRY");
+    let predicted = 0;
+    const pilot = localPilot(async () => ({
+        rank(_context, goals) { return {selected:goals.find(g=>!g.useHold)}; },
+        predict() { predicted++; return {action:"rotate",delayMs:0}; },
+    }), {}, true, {recoverNoOpsByTurn:true});
+    t.after(() => pilot.ticker.stopAllRoomTickers());
+    pilot.start("rotate-block");
+    await pilot.step("rotate-block");
+    await pilot.advance(300);
+    assert.equal(predicted,1);
+    assert.equal(pilot.timers.size,0);
+    assert.deepEqual(pilot.policyEvents.filter(([event])=>event==="blocked"),[["blocked","rotate:MOVE_RETRY"]]);
+    assert.ok(!pilot.policyEvents.some(([event])=>event==="fallback"));
+});
+
+test("하이브리드는 여섯 번의 좌우 이동 뒤 목표 밖 드롭만 보조하고 다음 조각에서 A로 돌아간다", async t => {
+    resetMatches();
+    const room = "hybrid-return";
+    const ai = pilotMatch(room);
+    const state = ai.authoritativeState;
+    const choices = [];
+    const pilot = localPilot(async () => ({
+        rank(_context, goals) {
+            return { selected: goals.find(g => !g.useHold && g.positions[0] % 10 === 2) };
+        },
+        predict(_context, _goal, history, _seed, episode, step, select) {
+            // Start every decision with an off-goal drop. After six moves A would keep moving right.
+            const scores = episode ? [0, 0, 0, 1, 0, 0, 0]
+                : step < 6 && step % 2 ? [1, 0.9, 0, 0, 0, 0, 0] : [1, 0, 0.9, 0, 0, 0, 0];
+            if (step > 6) scores[0] = 0;
+            const action = select(scores);
+            choices.push([episode, history.length, action]);
+            return { action, delayMs: episode ? 1_000 : !step ? null : step >= 6 && action === "move_left" ? 70 : 10 };
+        },
+    }), {}, true, {recoverNoOpsByTurn: true, loopRecovery: true});
+    t.after(() => pilot.ticker.stopAllRoomTickers());
+    pilot.start(room);
+    await pilot.step(room);
+    await pilot.advance(120);
+    assert.equal(state.activePiece.col, 4);
+    assert.deepEqual(choices.slice(0, 6).map(row => row[2]),
+        ["move_right", "move_left", "move_right", "move_left", "move_right", "move_left"]);
+    await pilot.advance(1);
+    assert.equal(state.activePiece.col, 3);
+    await pilot.advance(90);
+    assert.deepEqual(choices.slice(6), [
+        [0, 6, "move_left"], [0, 7, "move_left"], [0, 8, "hard_drop"], [1, 0, "rotate"],
+    ]);
+    assert.equal(state.pieceIndex, 2);
+    assert.deepEqual(state.board[39].slice(2, 4), ["square", "square"]);
+    assert.deepEqual(pilot.policyEvents.filter(([e]) => e === "loop_assist"), [["loop_assist", "piece=1"]]);
+    assert.equal(ai.expectedPlacementEventCount, 0);
+    assert.deepEqual(pilot.defaultCalls, []);
+    pilot.ticker.stopRoomTicker(room);
+    assert.equal(pilot.timers.size, 0);
+});
+
+test("하이브리드는 Hold 불일치·이미 목표인 드롭·다른 1위 버튼과 비활성 G에 개입하지 않는다", async t => {
+    for (const scenario of ["hold", "onGoal", "otherTop", "disabled", "interrupted"]) {
+        await t.test(scenario, async t => {
+            resetMatches();
+            const room = "hybrid-" + scenario;
+            pilotMatch(room);
+            const choices = [];
+            const pilot = localPilot(async () => ({
+                rank(_context, goals) {
+                    const col = scenario === "onGoal" ? 4 : 2;
+                    return { selected: goals.find(g => g.useHold === (scenario === "hold") && g.positions[0] % 10 === col) };
+                },
+                predict(_context, _goal, _history, _seed, _episode, step, select) {
+                    const scores = [0, 0, 0, 0, 0, 0, 0];
+                    if (step < 6) scores[step === 3 && scenario === "interrupted" ? 3 : 1 + step % 2] = 1;
+                    else {
+                        scores[0] = scenario === "otherTop" ? 0 : 1;
+                        scores[2] = 0.8;
+                    }
+                    const action = select(scores);
+                    choices.push(action);
+                    return { action, delayMs: step < 6 ? 10 : 500 };
+                },
+            }), {}, true, {recoverNoOpsByTurn: true, loopRecovery: scenario !== "disabled"});
+            t.after(() => pilot.ticker.stopAllRoomTickers());
+            pilot.start(room);
+            await pilot.step(room);
+            await pilot.advance(100);
+            assert.equal(choices[6], scenario === "onGoal" ? "hard_drop" : "move_right");
+            assert.ok(!pilot.policyEvents.some(([e]) => e === "loop_assist" || e === "fallback"));
+        });
+    }
+});
+
+test("경로가 길어도 보조는 조각당 24제안에서 끝나며 같은 조각에서 다시 켜지지 않는다", async t => {
+    resetMatches();
+    const room = "hybrid-budget";
+    const state = pilotMatch(room).authoritativeState;
+    // The square must descend past the overhang before it can enter the last two columns.
+    state.activePiece.row = state.pendingPiece.row = 8;
+    state.board[36][8] = "bar";
+    const choices = [];
+    const pilot = localPilot(async () => ({
+        rank(_context, goals) {
+            return {selected: goals.find(g => !g.useHold && g.positions[0] === 388)};
+        },
+        predict(_context, _goal, _history, _seed, _episode, step, select) {
+            const action = select(step % 2 ? [1, 0, 0.9, 0, 0, 0, 0] : [1, 0.9, 0, 0, 0, 0, 0]);
+            choices.push(action);
+            return {action, delayMs: step === 0 ? null : step < 37 ? 5 : 500};
+        },
+    }), {}, true, {recoverNoOpsByTurn: true, loopRecovery: true});
+    t.after(() => pilot.ticker.stopAllRoomTickers());
+    pilot.start(room);
+    await pilot.step(room);
+    await pilot.advance(200);
+    assert.deepEqual(choices.slice(6, 30), ["move_right", "move_right", ...Array(22).fill("soft_drop")]);
+    assert.deepEqual(choices.slice(30), Array(4).fill(["move_left", "move_right"]).flat());
+    assert.deepEqual(pilot.policyEvents.filter(([e]) => e === "loop_assist"), [["loop_assist", "piece=1"]]);
+    assert.equal(state.pieceIndex, 1);
+    assert.deepEqual(pilot.defaultCalls, []);
+});
+
+test("동결 하이브리드는 실험 14번 경기의 두 번째 조각을 같은 입력과 시각으로 고정한다", {
+    skip: process.env.HUMAN_IMITATION_VERIFY_FROZEN !== "1" && "로컬 동결 모델 필요",
+}, async t => {
+    const {resolve} = require("node:path");
+    const {loadHumanImitationModel} = require("../dist/server/server/services/humanImitationModel.js");
+    const core = await loadGameCore();
+    const model = await loadHumanImitationModel(resolve("data/models/human-imitation-frozen-v1/model.json"), "buffer20-v1");
+    resetMatches();
+    const room = "hybrid-frozen";
+    const state = pilotMatch(room).authoritativeState;
+    getMatchState(room).match.gameId = "ad14e000-0000-4000-8000-38db93348e78";
+    const bag = require("../scripts/run-placement-v4-pve-gameplay-benchmark.js").generateBagStream("hi5-loop-20261214-14", 28);
+    state.activePiece = core.getSpawnedPiece(state.board, bag[0]);
+    state.pendingPiece = {...state.activePiece};
+    state.holdPieceType = null;
+    state.pieceQueue = bag.slice(1);
+    state.lockDelay = core.createLockDelay(state.activePiece.row);
+    const proposals = [];
+    const pilot = localPilot(async () => ({
+        ...model,
+        predict(...args) {
+            const prediction = model.predict(...args);
+            if (args[4] === 1) proposals.push(prediction.action);
+            return prediction;
+        },
+    }), {}, true, {recoverNoOpsByTurn: true, loopRecovery: true});
+    t.after(() => pilot.ticker.stopAllRoomTickers());
+    pilot.start(room);
+    await pilot.step(room);
+    for (let i = 0; i < 34; i++) {
+        await pilot.advance(100);
+        await pilot.tick(room);
+    }
+    await pilot.advance(26);
+    assert.equal(state.pieceIndex, 2);
+    await pilot.advance(1);
+    assert.equal(state.pieceIndex, 3);
+    assert.deepEqual(proposals.slice(7), ["move_right", ...Array(14).fill("soft_drop"), "move_left", "hard_drop"]);
+    assert.deepEqual(state.board[39].slice(2, 5), ["eright", "eright", "eright"]);
+    assert.equal(state.board[38][4], "eright");
+    assert.deepEqual(pilot.policyEvents.filter(([e]) => e === "loop_assist"), [["loop_assist", "piece=2"]]);
+    assert.deepEqual(pilot.defaultCalls, []);
+});
+
+test("동결 모델: 오른쪽 I자 4줄을 둘 수 있어도 G가 학습된 배치 목표를 덮어쓰지 않는다", {
+    skip: process.env.HUMAN_IMITATION_VERIFY_FROZEN !== "1" && "로컬 동결 모델 필요",
+}, async t => {
+    const {resolve} = require("node:path");
+    const {loadHumanImitationModel} = require("../dist/server/server/services/humanImitationModel.js");
+    const core = await loadGameCore();
+    const model = await loadHumanImitationModel(resolve("data/models/human-imitation-frozen-v1/model.json"),"buffer20-v1");
+    resetMatches();
+    const room = "right-i-well";
+    const state = pilotMatch(room).authoritativeState;
+    getMatchState(room).match.gameId = "a1100010-0000-4000-8000-000000000001";
+    for (let row=36; row<40; row++) {
+        for (let col=0; col<9; col++) state.board[row][col]="square";
+    }
+    state.activePiece=core.getSpawnedPiece(state.board,"tree");
+    state.pendingPiece={...state.activePiece};
+    state.lockDelay=core.createLockDelay(state.activePiece.row);
+    state.holdPieceType="bar";
+    state.pieceQueue=Array(14).fill("square");
+    let learned, actual;
+    const pilot = localPilot(async () => ({
+        rank(...args) {
+            const result = model.rank(...args);
+            if (learned === undefined) {
+                assert.ok(args[2].includes("1|bar|36:9;37:9;38:9;39:9"));
+                learned = result.selected?.key;
+            }
+            return result;
+        },
+        predict(...args) {
+            actual ??= args[1].key;
+            return model.predict(...args);
+        },
+    }), {}, true, {recoverNoOpsByTurn:true});
+    t.after(() => pilot.ticker.stopAllRoomTickers());
+    pilot.start(room);
+    await pilot.step(room);
+    for (let tick=0; tick<160 && state.pieceIndex===1 && !pilot.policyEvents.some(([name])=>name==="fallback"); tick++) {
+        await pilot.advance(100);
+        if (state.pieceIndex===1) await pilot.tick(room);
+    }
+    assert.ok(learned?.startsWith("0|tree|"));
+    assert.equal(actual,learned);
+    assert.equal(state.pieceIndex,2);
+    assert.equal(state.lines,0);
+    assert.ok(!pilot.policyEvents.some(([name])=>name==="fallback"));
 });

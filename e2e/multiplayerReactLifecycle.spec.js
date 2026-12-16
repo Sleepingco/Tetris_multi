@@ -3,7 +3,7 @@
  * 않는지 검증한다.
  *
  * PVP에서는 두 격리 context의 join/input/HUD를 관찰하고, PVE에서는 terminal session과
- * V4 badge 경계를 확인한다. 생성한 socket monitor와 context는 finally에서 역순으로
+ * 기본 PVE 경계를 확인한다. 생성한 socket monitor와 context는 finally에서 역순으로
  * 정리해 stale 입력이나 listener가 다음 테스트에 남지 않게 한다.
  */
 const { test, expect } = require("@playwright/test");
@@ -264,11 +264,11 @@ test("multiplayer BFCache 복귀와 terminal replacement는 stale 입력을 남�
     }
 });
 
-test("placement V4 badge와 production artifact 경계를 유지한다", async ({ page }) => {
+test("기본 휴리스틱과 production artifact 경계를 유지한다", async ({ page }) => {
     const browserErrors = captureBrowserErrors(page);
     await page.goto("/pages/multiLobby.html");
     await page.locator("#btnOpenPveCreate").click();
-    await page.locator('#aiPolicySelector input[value="placement_v4"]').check();
+    await expect(page.locator('#aiPolicySelector input[value="placement_v4"]')).toHaveCount(0);
     await page.locator("#btnCreatePveRoom").click();
     await expect(page.locator("#btnPrimaryAction")).toBeEnabled();
     await Promise.all([
@@ -277,10 +277,7 @@ test("placement V4 badge와 production artifact 경계를 유지한다", async (
     ]);
 
     await expect(page.locator('.next-preview[data-player="1"] .next-cell')).toHaveCount(64);
-    const policyBadge = page.locator("#player2RoleBadge");
-    await expect(policyBadge).toContainText("실험 AI · 휴리스틱 전환");
-    await expect(policyBadge).toContainText("새 규칙 미지원 · 휴리스틱 사용");
-    await expect(policyBadge).toHaveAttribute("title", "새 규칙 미지원 · 휴리스틱 사용");
+    await expect(page.locator("#player2RoleBadge")).not.toContainText("휴리스틱 전환");
 
     if (process.env.PLAYWRIGHT_VITE_DEV !== "1") {
         const modulePath = await page.locator('script[type="module"]').getAttribute("src");

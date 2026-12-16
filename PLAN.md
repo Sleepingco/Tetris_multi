@@ -6,6 +6,10 @@
 
 ## Current Project Status
 
+### 사람 모방 AI 운영 선택 옵션 (2026-12-16)
+
+- AI PVE 메뉴는 휴리스틱과 CNN P4 기반 사람 모방 AI만 표시한다. 운영 기본값은 비활성이다. [활성화 및 복구 절차](docs/operations/deployment/cnn-pve.md)를 따른다. 실제 운영 VM 부하와 PostgreSQL 연동은 미검증이다.
+
 ### Human 모방 AI — A 연결 2단계 (2026-12-01)
 
 - [로컬 PVE 연결](docs/ai-ml/contracts/human-imitation-serving-artifact.md#a-연결-2단계--로컬-pve-한-경기): 동결 `human-imitation-frozen-v1`을 실행 방식 A(100ms 확인)로 루프백의 첫 PVE 보통 한 경기에 연결했다. 예약 취소·휴리스틱 복귀와 학습 로그 제외를 검증했다. 기본 휴리스틱·V4·공개 UI·배포는 변경하지 않았다.

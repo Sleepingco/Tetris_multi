@@ -6,6 +6,8 @@
     "dev": "vite",
     "dev:server": "npm run build:server && node dist/server/app.js",
     "start": "node dist/server/app.js",
+    "start:hybrid": "bash scripts/start-hybrid-pve.sh",
+    "start:cnn": "bash scripts/start-hybrid-pve.sh --cnn",
     "typecheck": "tsc -p tsconfig.client.json && tsc -p tsconfig.server.json && tsc -p tsconfig.test.json",
     "build": "node scripts/build.js",
     "build:server": "node scripts/build.js --server",

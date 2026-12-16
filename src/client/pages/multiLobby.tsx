@@ -120,7 +120,9 @@ function MultiLobbyPage() {
     const [chatScope, setChatScope] = useState<"global" | "room">("global");
     const [chatInput, setChatInput] = useState("");
     const [roomCodeInput, setRoomCodeInput] = useState("");
-    const [aiPolicy, setAiPolicy] = useState<"heuristic" | "placement_v4">("heuristic");
+    const [aiPolicy, setAiPolicy] = useState<NonNullable<Room["aiPolicy"]>>("heuristic");
+    const [preview, setPreview] = useState({enabled: false, cnn: false});
+    const imitation = aiPolicy === "human_imitation" || aiPolicy === "human_imitation_cnn";
     const [aiDifficulty, setAiDifficulty] = useState<"normal" | "hard">("normal");
     const [messages, setMessages] = useState<DisplayMessage[]>([{
         id: 0,
@@ -245,7 +247,9 @@ function MultiLobbyPage() {
                     }
                     appendMessage("system", result.reason === "RATE_LIMITED"
                         ? "요청이 너무 잦습니다. 잠시 후 다시 시도해 주세요."
-                        : result.reason || "ROOM_ERROR");
+                        : result.reason === "HUMAN_IMITATION_UNAVAILABLE"
+                            ? "이 서버에서는 사람 모방 AI 미리보기를 사용할 수 없습니다."
+                            : result.reason || "ROOM_ERROR");
                     return;
                 }
                 if (requestType === "sync") setNeedsRoomSync(false);
@@ -376,7 +380,11 @@ function MultiLobbyPage() {
             primaryText = room.players.length < 2 ? "상대 입장 대기 중" : "게임 준비 중";
         } else {
             primaryDescription = room.mode === "pve"
-                ? room.aiPolicy === "placement_v4"
+                ? room.aiPolicy === "human_imitation_cnn"
+                    ? "CNN P4가 배치를 고르고 사람의 조작과 입력 리듬을 모방합니다."
+                    : room.aiPolicy === "human_imitation"
+                    ? "배치·조작·입력 리듬을 학습한 사람 모방 AI와 게임을 시작할 수 있습니다."
+                    : room.aiPolicy === "placement_v4"
                     ? "내 배치 선택을 학습한 실험 AI와 게임을 시작할 수 있습니다."
                     : "휴리스틱 AI 상대와 게임을 시작할 수 있습니다."
                 : "두 명이 모였습니다. 게임 시작 준비가 가능합니다.";
@@ -527,7 +535,21 @@ function MultiLobbyPage() {
                                     <button id="btnOpenPveCreate" className="btn" type="button"
                                         aria-expanded={view === "pve"} aria-controls="pveCreateControls"
                                         disabled={!sessionReady || !!pendingRequest || needsRoomSync}
-                                        onClick={() => setView(current => current === "pve" ? "join" : "pve")}>AI PVE</button>
+                                        onClick={() => {
+                                            setView(current => current === "pve" ? "join" : "pve");
+                                            if (view !== "pve") {
+                                                void fetch("/_features/human-imitation")
+                                                    .then(response => response.ok ? response.json() : null)
+                                                    .catch(() => null)
+                                                    .then(result => {
+                                                        const enabled = result?.enabled === true;
+                                                        const cnn = enabled && result?.cnn === true;
+                                                        setPreview({enabled, cnn});
+                                                        setAiPolicy(policy => (policy === "human_imitation" && !enabled)
+                                                            || (policy === "human_imitation_cnn" && !cnn) ? "heuristic" : policy);
+                                                    });
+                                            }
+                                        }}>AI PVE</button>
                                 </div>
                                 <div id="pveCreateControls" className="join-group" hidden={view !== "pve"}>
                                     <fieldset id="aiPolicySelector" className="difficulty-selector">
@@ -539,12 +561,15 @@ function MultiLobbyPage() {
                                                     onChange={() => setAiPolicy("heuristic")} />
                                                 <span>휴리스틱 AI (기본)</span>
                                             </label>
-                                            <label className="difficulty-option">
-                                                <input type="radio" name="aiPolicy" value="placement_v4"
-                                                    checked={aiPolicy === "placement_v4"}
-                                                    onChange={() => setAiPolicy("placement_v4")} />
-                                                <span>내 선택 모방 AI (실험)</span>
-                                            </label>
+                                            {preview.cnn && <label className="difficulty-option">
+                                                <input type="radio" name="aiPolicy" value="human_imitation_cnn"
+                                                    checked={aiPolicy === "human_imitation_cnn"}
+                                                    onChange={() => {
+                                                        setAiPolicy("human_imitation_cnn");
+                                                        setAiDifficulty("normal");
+                                                    }} />
+                                                <span>사람 모방 AI</span>
+                                            </label>}
                                         </div>
                                     </fieldset>
                                     <fieldset id="aiDifficultySelector" className="difficulty-selector">
@@ -558,13 +583,18 @@ function MultiLobbyPage() {
                                             </label>
                                             <label className="difficulty-option">
                                                 <input type="radio" name="aiDifficulty" value="hard"
+                                                    disabled={imitation}
                                                     checked={aiDifficulty === "hard"}
                                                     onChange={() => setAiDifficulty("hard")} />
                                                 <span>어려움</span>
                                             </label>
                                         </div>
                                     </fieldset>
-                                    <p role="note">실험 AI는 강한 AI가 아니며, 모델 오류 시 휴리스틱으로 전환됩니다.</p>
+                                    {imitation && <p role="note">
+                                        {aiPolicy === "human_imitation_cnn" && "CNN P4가 배치 위치와 홀드를 결정합니다. "}
+                                        보통 난이도 전용입니다. 좌우 이동이 반복되면 그 조각만 경로 탐색으로 돕습니다.
+                                        다음 조각부터는 모방 AI가 다시 조작합니다. 모델 오류 시 휴리스틱 AI로 전환됩니다.
+                                    </p>}
                                     <button id="btnCreatePveRoom" className="btn" type="button"
                                         disabled={!sessionReady || !!pendingRequest || needsRoomSync}
                                         onClick={() => sendRoomRequest("create", () => requestCreateRoom(

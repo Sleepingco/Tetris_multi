@@ -130,6 +130,8 @@ export function registerSocketHandlers(
         })
     const multiplayerDependencies = {
         ...dependencies,
+        humanImitationEnabled: Boolean(dependencies.localHumanImitation),
+        cnnAvailable: () => dependencies.localHumanImitation?.cnn?.available === true,
         authoritativePlayerMutationQueue,
         authoritativeTickerService,
         disconnectGraceContexts: dependencies.disconnectGraceContexts || new Map(),

@@ -123,6 +123,12 @@ test("40행 PVE의 V4 요청은 사유를 본문에 표시하고 두 보드·재
             configurable: true, get: () => factory,
             set: value => { factory = new Proxy(value, { apply(target, thisArg, args) {
                 const socket = Reflect.apply(target, thisArg, args);
+                // 메뉴에서 사라진 구버전 클라이언트의 요청을 재현한다.
+                const emit = socket.emit.bind(socket);
+                socket.emit = (event, ...args) => {
+                    if (event === "room:create") args[0].aiPolicy = "placement_v4";
+                    return emit(event, ...args);
+                };
                 window.__bufferSocket = socket;
                 window.__bufferJoins = [];
                 window.__bufferPolicies = [];
@@ -134,7 +140,7 @@ test("40행 PVE의 V4 요청은 사유를 본문에 표시하고 두 보드·재
     });
     await page.goto("/pages/multiLobby.html");
     await page.locator("#btnOpenPveCreate").click();
-    await page.locator('#aiPolicySelector input[value="placement_v4"]').check();
+    await expect(page.locator('#aiPolicySelector input[value="placement_v4"]')).toHaveCount(0);
     await page.locator("#btnCreatePveRoom").click();
     await expect(page.locator("#roomStatus")).toBeVisible();
     await page.locator("#btnPrimaryAction").click();

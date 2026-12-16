@@ -11,6 +11,8 @@ export const DEFAULT_AI_DIFFICULTY = AI_DIFFICULTY.NORMAL;
 export const AI_POLICY = Object.freeze({
     HEURISTIC: "heuristic",
     PLACEMENT_V4: "placement_v4",
+    HUMAN_IMITATION: "human_imitation",
+    HUMAN_IMITATION_CNN: "human_imitation_cnn",
 } as const);
 
 export type AiPolicy = typeof AI_POLICY[keyof typeof AI_POLICY];
@@ -31,5 +33,9 @@ export function isValidAiDifficulty(value: unknown): value is AiDifficulty {
 }
 
 export function isValidAiPolicy(value: unknown): value is AiPolicy {
-    return value === AI_POLICY.HEURISTIC || value === AI_POLICY.PLACEMENT_V4;
+    return value === AI_POLICY.HEURISTIC || value === AI_POLICY.PLACEMENT_V4 || isHumanImitation(value);
+}
+
+export function isHumanImitation(value: unknown): value is "human_imitation" | "human_imitation_cnn" {
+    return value === AI_POLICY.HUMAN_IMITATION || value === AI_POLICY.HUMAN_IMITATION_CNN;
 }

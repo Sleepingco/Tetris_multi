@@ -13,6 +13,7 @@ import {
     HUMAN_PLACEMENT_RECEIPT_TTL_MS,
 } from "./matchService.js";
 import { BUFFER_GAMEPLAY_LOG_CONTEXT } from "../../shared/gameplayLogContext.js";
+import { AI_POLICY } from "./aiDifficulty.js";
 
 const PIECE_TYPES = new Set([
     "bar",
@@ -36,7 +37,7 @@ const INPUT_ACTIONS = new Set([
 ]);
 const MODES = new Set(["multi", "multiplayer", "pvp", "pve"]);
 const AI_DIFFICULTIES = new Set(["normal", "hard"]);
-const AI_POLICIES = new Set(["heuristic", "placement_v4"]);
+const AI_POLICIES = new Set<string>(Object.values(AI_POLICY));
 const FINISH_REASONS = new Set([
     "top_out",
     "block_out",

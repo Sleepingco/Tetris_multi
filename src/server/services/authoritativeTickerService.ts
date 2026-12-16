@@ -24,6 +24,9 @@ import { finishAuthoritativeMatch } from "./authoritativeMatchFinish.js";
 import { createPveAiPlayerService } from "./pveAiPlayerService.js";
 import { createLocalHumanImitation, reportLocalHumanImitation } from "./humanImitationLocalPve.js";
 import type { LocalHumanImitationOptions } from "./humanImitationLocalPve.js";
+import { HUMAN_IMITATION_MODEL_SHA256 } from "./humanImitationModel.js";
+import { isHumanImitation } from "./aiDifficulty.js";
+import { P4_SHA256 } from "./humanPlacementCnn.js";
 import { BUFFER_GAMEPLAY_RULES_VERSION } from "../../shared/gameplayLogContext.js";
 import { createAuthoritativePlayerMutationQueue } from "./authoritativePlayerMutationQueue.js";
 import { createCombatEffect } from "./playerGameplayStep.js";
@@ -49,6 +52,14 @@ type GravityTiming = {
     accumulatorMs: number;
     generation: number;
 };
+type LocalImitationState = {
+    gameId: string;
+    gravityMs: number;
+    driver?: ReturnType<typeof createLocalHumanImitation>;
+    resumeAt?: number;
+    wake?: { timer: ReturnType<typeof setTimeout>; at: number };
+    wakeQueued?: boolean;
+};
 type TickerState = {
     intervalId: ReturnType<typeof setInterval>;
     socketServer: AuthoritativeSocketServer;
@@ -56,11 +67,8 @@ type TickerState = {
     aiAccumulatorMs: number;
     isProcessing: boolean;
     countdownFinished: boolean;
-    localImitation?: {
-        gameId: string;
-        gravityMs: number;
-        driver?: ReturnType<typeof createLocalHumanImitation>;
-    };
+    imitationMatchId?: string;
+    localImitation?: LocalImitationState;
 };
 type DuePlayerStepResult = {
     ok: boolean;
@@ -78,6 +86,8 @@ type TickerDependencies = {
     now?: () => number;
     setIntervalFn?: typeof setInterval;
     clearIntervalFn?: typeof clearInterval;
+    setTimeoutFn?: typeof setTimeout;
+    clearTimeoutFn?: typeof clearTimeout;
     tickMs?: number;
     gravityIntervalMs?: number;
     aiActionIntervalMs?: number;
@@ -126,14 +136,13 @@ export const LINE_CLEAR_PRESENTATION_DELAY_MS = 350;
 function updateAiPolicyRuntime(
     match: MatchState,
     playerId: string,
-    decision: AiDecision,
+    decision: Pick<AiDecision, "policyRequested" | "policyUsed" | "fallbackReason" | "modelSha256">,
 ): NonNullable<MatchState["aiPolicyRuntime"]> {
     const policyRequested = decision.policyRequested || "heuristic";
     const policyUsed = decision.policyUsed || "heuristic";
     const fallbackReason = decision.fallbackReason ?? null;
     const previous = match.aiPolicyRuntime;
-    const didFallback = policyRequested === "placement_v4"
-        && policyUsed !== "placement_v4";
+    const didFallback = policyRequested !== policyUsed;
 
     match.aiPolicyRuntime = {
         roomId: match.roomId,
@@ -161,6 +170,8 @@ export function createAuthoritativeTickerService(
 ): AuthoritativeTickerService {
     const setIntervalFn = dependencies.setIntervalFn || setInterval;
     const clearIntervalFn = dependencies.clearIntervalFn || clearInterval;
+    const setTimeoutFn = dependencies.setTimeoutFn || setTimeout;
+    const clearTimeoutFn = dependencies.clearTimeoutFn || clearTimeout;
     const tickMs = dependencies.tickMs || AUTHORITATIVE_TICK_MS;
     const gravityIntervalMs = dependencies.gravityIntervalMs || AUTHORITATIVE_GRAVITY_INTERVAL_MS;
     const aiActionIntervalMs = dependencies.aiActionIntervalMs || AI_ACTION_INTERVAL_MS;
@@ -187,8 +198,46 @@ export function createAuthoritativeTickerService(
     const now = dependencies.now || Date.now;
     const imitationNow = dependencies.now || (() => performance.now());
     const imitation = dependencies.localHumanImitation;
-    // A process can launch one pilot match. Stopping or falling back doesn't claim another.
-    let imitationClaimed = false;
+
+    function stopLocalImitation(ticker: TickerState): void {
+        const local = ticker.localImitation;
+        ticker.localImitation = undefined;
+        if (local?.wake) clearTimeoutFn(local.wake.timer);
+        local?.driver?.stop();
+    }
+
+    function publishImitationPolicy(ticker: TickerState, match: MatchState, playerId: string, reason?: string): void {
+        if (!isHumanImitation(match.aiPolicy)) return;
+        const runtime = updateAiPolicyRuntime(match, playerId, {
+            policyRequested: match.aiPolicy,
+            policyUsed: reason ? "heuristic" : match.aiPolicy,
+            fallbackReason: reason,
+            modelSha256: reason ? null : match.aiPolicy === "human_imitation_cnn" ? P4_SHA256 : HUMAN_IMITATION_MODEL_SHA256,
+        });
+        ticker.socketServer.to(match.roomId).emit("pve:ai-policy", runtime);
+    }
+
+    // A one-shot wake uses the same mutation queue and result path as the physics tick.
+    function wakeLocalImitation(
+        ticker: TickerState, local: LocalImitationState, roomId: string, playerId: string,
+        at: number, step: () => Promise<void>, onFailure: () => void,
+    ): void {
+        if (tickers.get(roomId) !== ticker || ticker.localImitation !== local) return;
+        const dueAt = Math.max(at, local.resumeAt ?? 0);
+        if (local.wake && local.wake.at <= dueAt) return;
+        if (local.wake) clearTimeoutFn(local.wake.timer);
+        const timer = setTimeoutFn(() => {
+            if (local.wake?.timer !== timer) return;
+            local.wake = undefined;
+            if (local.wakeQueued || tickers.get(roomId) !== ticker || ticker.localImitation !== local) return;
+            local.wakeQueued = true;
+            return authoritativePlayerMutationQueue.enqueueAuthoritativePlayerMutation(roomId, playerId, step)
+                .catch(onFailure)
+                .finally(() => { local.wakeQueued = false; });
+        }, Math.max(1, Math.ceil(dueAt - imitationNow())));
+        timer?.unref?.();
+        local.wake = { timer, at: dueAt };
+    }
 
     function startRoomTicker(
         roomId: string,
@@ -247,7 +296,7 @@ export function createAuthoritativeTickerService(
             };
         }
 
-        ticker.localImitation?.driver?.stop();
+        stopLocalImitation(ticker);
         clearIntervalFn(ticker.intervalId);
         tickers.delete(roomId);
 
@@ -330,16 +379,25 @@ export function createAuthoritativeTickerService(
                 : [];
             const match = matchResult.match;
             if (ticker.localImitation && ticker.localImitation.gameId !== match.gameId) {
-                ticker.localImitation.driver?.stop();
-                ticker.localImitation = undefined;
+                stopLocalImitation(ticker);
             }
-            if (imitation && !imitationClaimed && match.status === "playing" && match.mode === "pve"
-                && match.aiPolicy === "heuristic" && match.aiDifficulty === "normal"
-                && match.gameplayRulesVersion === BUFFER_GAMEPLAY_RULES_VERSION
-                && players.filter(player => player.playerType === "heuristic_ai").length === 1) {
-                imitationClaimed = true;
-                ticker.localImitation = { gameId: match.gameId, gravityMs: 0 };
-                reportLocalHumanImitation(imitation, "selected");
+            if (match.status === "playing" && match.mode === "pve" && isHumanImitation(match.aiPolicy)
+                && ticker.imitationMatchId !== match.gameId) {
+                ticker.imitationMatchId = match.gameId;
+                const ai = players.find(player => player.playerType === "heuristic_ai");
+                if (ai) {
+                    if (!imitation || match.aiDifficulty !== "normal"
+                        || (match.aiPolicy === "human_imitation_cnn" && !imitation.cnn?.available)
+                        || match.gameplayRulesVersion !== BUFFER_GAMEPLAY_RULES_VERSION) {
+                        publishImitationPolicy(ticker, match, ai.playerId, "HUMAN_IMITATION_UNAVAILABLE");
+                    } else if ([...tickers.values()].some(other => other.localImitation)) {
+                        // shortcut: one local preview at a time, revisit after concurrent load validation.
+                        publishImitationPolicy(ticker, match, ai.playerId, "HUMAN_IMITATION_BUSY");
+                    } else {
+                        ticker.localImitation = { gameId: match.gameId, gravityMs: 0 };
+                        reportLocalHumanImitation(imitation, "selected");
+                    }
+                }
             }
             if (ticker.localImitation) ticker.localImitation.gravityMs += elapsedMs;
             const humanPlayerIds = new Set(players
@@ -395,7 +453,7 @@ export function createAuthoritativeTickerService(
                     tickerState: ticker,
                 });
 
-                if (player.playerType === "heuristic_ai") {
+                if (player.playerType === "heuristic_ai" && !(imitation?.eventTiming && ticker.localImitation)) {
                     return Promise.resolve().then(processPlayer);
                 }
 
@@ -427,6 +485,7 @@ export function createAuthoritativeTickerService(
         socketServer,
         match,
         tickerState,
+        imitationEvent,
     }: {
         roomId: string;
         player: MatchPlayer;
@@ -436,9 +495,11 @@ export function createAuthoritativeTickerService(
         socketServer: AuthoritativeSocketServer;
         match: MatchState;
         tickerState: TickerState;
+        imitationEvent?: LocalImitationState;
     }): Promise<void> {
         const playerId = player.playerId;
         if (tickers.get(roomId) !== tickerState) return;
+        if (imitationEvent && tickerState.localImitation !== imitationEvent) return;
         const isAiPlayer = player.playerType === "heuristic_ai";
         const ticker = tickers.get(roomId);
         const gravityTiming = !isAiPlayer
@@ -456,19 +517,41 @@ export function createAuthoritativeTickerService(
         if (isAiPlayer) {
             const local = tickerState.localImitation;
             if (imitation && local?.gameId === match.gameId) {
-                if (getMatchState(roomId).match !== match || player.authoritativeState.phase !== "playing") return;
-                local.driver ??= createLocalHumanImitation(match, player, gameCore, imitationNow, imitation, getMatchState);
+                if (getMatchState(roomId).match !== match || match.status !== "playing"
+                    || player.authoritativeState.phase !== "playing") return;
+                const fallbackToHeuristic = (reason: string) => {
+                    if (tickers.get(roomId) !== tickerState || tickerState.localImitation !== local
+                        || getMatchState(roomId).match !== match || match.status !== "playing") return;
+                    stopLocalImitation(tickerState);
+                    player.aiPlan = null;
+                    publishImitationPolicy(tickerState, match, playerId, reason);
+                    reportLocalHumanImitation(imitation, "fallback", reason);
+                };
+                const wakeAt = imitation.eventTiming ? (at: number) => wakeLocalImitation(
+                    tickerState, local, roomId, playerId, at, () => processDuePlayer({
+                        roomId, player, gravityGeneration: null, gravityDue: false, gameCore, socketServer,
+                        match, tickerState, imitationEvent: local,
+                    }), () => fallbackToHeuristic("EVENT_STEP_FAILED"),
+                ) : undefined;
+                if (local.resumeAt !== undefined && local.resumeAt > imitationNow()) {
+                    wakeAt?.(local.resumeAt);
+                    return;
+                }
+                local.driver ??= createLocalHumanImitation(
+                    match, player, gameCore, imitationNow, {
+                        ...imitation,
+                        record(event, reason) {
+                            if (event === "ready") publishImitationPolicy(tickerState, match, playerId);
+                            reportLocalHumanImitation(imitation, event, reason);
+                        },
+                    }, getMatchState, wakeAt,
+                );
                 const gravity = applyGravityStepToMatchPlayerState(roomId, playerId, gameCore, {
                     gravityDue, now: imitationNow(), countPlacementEvent: false,
                 });
                 const action = !gravity.ok || gravity.placementResult ? null : local.driver.step();
                 const fallback = !gravity.ok ? "GRAVITY_FAILED" : action?.fallback;
-                if (fallback) {
-                    local.driver.stop();
-                    tickerState.localImitation = undefined;
-                    player.aiPlan = null;
-                    reportLocalHumanImitation(imitation, "fallback", fallback);
-                }
+                if (fallback) fallbackToHeuristic(fallback);
                 if (action?.stateChanged) {
                     stepResult = action;
                 } else if (gravity.placementResult || gravity.gravityResult?.kind === "move") {
@@ -479,7 +562,9 @@ export function createAuthoritativeTickerService(
                 if ((stepResult.placementResult?.linesCleared ?? 0) > 0) {
                     local.gravityMs = -LINE_CLEAR_PRESENTATION_DELAY_MS;
                     player.lockUpdatedAt = imitationNow() + LINE_CLEAR_PRESENTATION_DELAY_MS;
+                    if (wakeAt) local.resumeAt = player.lockUpdatedAt;
                 }
+                if (gravity.placementResult && !gravity.placementResult.gameOver) wakeAt?.(imitationNow());
             } else {
                 stepResult = await pveAiPlayerService.processAiStep(roomId, playerId, gameCore);
             }
@@ -509,7 +594,8 @@ export function createAuthoritativeTickerService(
             }
             return;
         }
-        if (isAiPlayer && stepResult.reason === "AI_PLAN_CREATED" && stepResult.decision) {
+        if (isAiPlayer && !isHumanImitation(match.aiPolicy)
+            && stepResult.reason === "AI_PLAN_CREATED" && stepResult.decision) {
             const policyRuntime = updateAiPolicyRuntime(match, playerId, stepResult.decision);
             socketServer.to(roomId).emit("pve:ai-policy", policyRuntime);
         }

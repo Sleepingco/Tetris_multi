@@ -9,6 +9,9 @@ import * as path from "node:path";
 import { Server } from "socket.io";
 import { createHttpSecurityHeaders } from "./httpSecurity.js";
 import { createServerShutdown } from "./serverShutdown.js";
+import { startPlacementWorker, type PlacementWorker } from "./services/humanPlacementWorker.js";
+import { loadHumanImitationModel } from "./services/humanImitationModel.js";
+import { BUFFER_GAMEPLAY_RULES_VERSION } from "../shared/gameplayLogContext.js";
 import {
     createRuntimeEventStorage,
     POSTGRES_RUNTIME_DRAIN_TIMEOUT_MS,
@@ -28,7 +31,19 @@ server.prependListener("request", (_request, response) => {
 })
 const PORT = process.env.PORT || 5500
 const STATIC_ROOT = path.join(__dirname, "..", "..", "client")
+const production = process.env.NODE_ENV === "production";
+const productionCnn = production && process.env.PVE_CNN_ENABLED === "1";
+const modelPath = production
+    ? (productionCnn ? "/run/tetris-models/model.json" : undefined)
+    : process.env.PVE_HUMAN_IMITATION_LOCAL_MODEL_PATH?.trim();
+const cnnPath = productionCnn ? "/run/tetris-models/weights.f32" : modelPath && process.env.PVE_HUMAN_IMITATION_CNN_PATH?.trim();
+let cnn: PlacementWorker | undefined;
 
+app.get("/_features/human-imitation", (_request, response) => {
+    response.setHeader("Cache-Control", "no-store");
+    response.setHeader("Content-Type", "application/json; charset=utf-8");
+    response.end(JSON.stringify({ enabled: production ? Boolean(cnn?.available) : Boolean(modelPath), ...(cnn?.available && {cnn: true}) }));
+});
 app.use(express.static(STATIC_ROOT, { redirect: false }))
 app.get("/", (_request, response) => {
     response.sendFile("pages/index.html", { root: STATIC_ROOT })
@@ -61,12 +76,24 @@ async function closeSocketAndHttp(): Promise<void> {
 }
 
 async function startServer(): Promise<void> {
-    const modelPath = process.env.NODE_ENV === "production"
-        ? undefined : process.env.PVE_HUMAN_IMITATION_LOCAL_MODEL_PATH?.trim();
-    const localHumanImitation = modelPath ? { modelPath } : undefined;
-    if (localHumanImitation && resolveGameEventStorageMode(process.env) !== "jsonl") {
+    if (!production && modelPath && resolveGameEventStorageMode(process.env) !== "jsonl") {
         throw new Error("LOCAL_IMITATION_REQUIRES_JSONL");
     }
+    let frozen;
+    if (modelPath && cnnPath) {
+        try {
+            frozen = await loadHumanImitationModel(modelPath, BUFFER_GAMEPLAY_RULES_VERSION);
+            cnn = await startPlacementWorker(cnnPath);
+        } catch (error) {
+            if (!production) throw error;
+            console.error("PVE_CNN_UNAVAILABLE");
+        }
+    }
+    const loaded = frozen;
+    const localHumanImitation = modelPath && (!production || cnn) ? {
+        modelPath, cnn, eventTiming: true, recoverNoOpsByTurn: true, loopRecovery: true,
+        loadModel: loaded ? async () => loaded : undefined,
+    } : undefined;
     const eventStorage = await createRuntimeEventStorage()
     const disposeSocketHandlers = registerSocketHandlers(socketServer, {
         localHumanImitation,
@@ -75,7 +102,10 @@ async function startServer(): Promise<void> {
     })
     const shutdown = createServerShutdown({
         rejectNewWrites: eventStorage.rejectNewWrites,
-        stopEventProducers: disposeSocketHandlers,
+        stopEventProducers: () => {
+            disposeSocketHandlers();
+            void cnn?.close();
+        },
         drainWrites: () => eventStorage.drain(POSTGRES_RUNTIME_DRAIN_TIMEOUT_MS),
         closePool: eventStorage.close,
         closeSocketAndHttp,
@@ -91,8 +121,9 @@ async function startServer(): Promise<void> {
             })
     })
 
-    if (localHumanImitation) {
-        server.listen(Number(PORT), "127.0.0.1", () => console.log(`server is running 127.0.0.1:${PORT} (local AI pilot)`));
+    if (!production && localHumanImitation) {
+        if (cnn) console.log("CNN P4 ready · http://127.0.0.1:" + PORT + "/pages/multiLobby.html");
+        server.listen(Number(PORT), "127.0.0.1", () => console.log(`server is running 127.0.0.1:${PORT} (local AI preview)`));
     } else {
         server.listen(PORT, () => console.log(`server is running ${PORT}`));
     }

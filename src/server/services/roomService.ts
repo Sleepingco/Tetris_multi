@@ -35,7 +35,7 @@ export type RoomPlayer = {
     playerType: "human";
 } | {
     playerId: string;
-    nickname: "Heuristic AI" | "My Imitation AI (Experimental)";
+    nickname: "Heuristic AI" | "My Imitation AI (Experimental)" | "Human Imitation AI (Preview)" | "CNN P4 AI";
     playerType: "heuristic_ai";
 };
 export type RoomState = {
@@ -144,9 +144,9 @@ function createHumanPlayer(player: PlayerIdentity): RoomPlayer {
 function createHeuristicAiPlayer(roomId: string, aiPolicy: AiPolicy): RoomPlayer {
     return {
         playerId: `heuristic-ai-${roomId}`,
-        nickname: aiPolicy === AI_POLICY.PLACEMENT_V4
-            ? "My Imitation AI (Experimental)"
-            : "Heuristic AI",
+        nickname: aiPolicy === AI_POLICY.HUMAN_IMITATION_CNN ? "CNN P4 AI"
+            : aiPolicy === AI_POLICY.HUMAN_IMITATION ? "Human Imitation AI (Preview)"
+            : aiPolicy === AI_POLICY.PLACEMENT_V4 ? "My Imitation AI (Experimental)" : "Heuristic AI",
         playerType: PLAYER_TYPE.HEURISTIC_AI,
     }
 }

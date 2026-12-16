@@ -41,6 +41,7 @@ async function fixture(roomId, options = {}) {
         gameId: match.gameId,
         now: () => now,
         timingMode: options.timingMode,
+        recoverNoOpsByTurn: options.recoverNoOpsByTurn,
         observe() {
             const live = getMatchState(roomId).match;
             const livePlayer = live?.players.find(({ playerId }) => playerId === "ai");
@@ -212,6 +213,33 @@ test("0ms도 예약과 같은 tick에서 실행하지 않고, 불법 입력 반�
     }
     assert.deepEqual(f.tick(), { kind: "failed", reason: "NO_OP_BUDGET" });
     assert.equal(f.dispatched.length, 1);
+});
+
+test("턴 복구는 8회에서 그 조각의 입력을 멈추고 자연 고정 뒤 추론을 재개한다", async () => {
+    const f = await fixture("park-and-resume", {delayMs: 0, recoverNoOpsByTurn: true});
+    f.state.activePiece.col = 0;
+    f.state.pendingPiece = {...f.state.activePiece};
+    for (let i=0; i<8; i++) {
+        await f.schedule();
+        assert.equal(f.tick().kind, "blocked");
+    }
+    assert.deepEqual(f.tick(), {kind:"parked",newlyParked:true});
+    assert.equal(f.controller.nextWakeAt(),null);
+    assert.deepEqual(f.tick(), {kind:"parked",newlyParked:false});
+    assert.equal(f.requests.length,8);
+    assert.equal(f.dispatched.length,0);
+    const row = f.core.getHardDropRow(f.state.activePiece,
+        target => f.core.canPlacePiece(f.state.board,{...f.state.activePiece,row:target},f.core.BLOCKS));
+    const index = f.state.pieceIndex;
+    f.state.activePiece.row = f.state.pendingPiece.row = row;
+    f.state.lockDelay = {...f.core.createLockDelay(row),hasTouchedGround:true};
+    const lock = advanceAuthoritativeLockDelay(f.state, f.core, 500);
+    assert.ok(lock.placementResult);
+    assert.equal(f.state.pieceIndex,index+1);
+    await f.schedule();
+    assert.equal(f.tick().kind, "dispatched");
+    assert.equal(f.dispatched[0].pieceIndex,index+1);
+    assert.equal(f.requests.length,9);
 });
 
 test("같은 pieceIndex와 조각 종류여도 실제 Hold 교체 후 이전 입력 취소", async () => {

@@ -29,6 +29,7 @@ type Disposer = () => void;
 type RequestType = "create" | "join" | "leave" | "start" | "sync" | null;
 type PlayerIdentity = { playerId: string | null; nickname: string };
 type ActiveSession = ServerToClientParsedPayload<"session:ready">;
+type CreateRoomPayload = ClientToServerWirePayload<"room:create">;
 type StoredCredential = Pick<ActiveSession, "version" | "playerId" | "token" | "nickname" | "expiresAt">;
 type MalformedSession = { malformed: true };
 export type PlayerSession = Pick<ActiveSession, "playerId" | "nickname">;
@@ -443,13 +444,9 @@ export function requestCreateRoom(
     _player: PlayerIdentity,
     mode: "pvp" | "pve" = "pvp",
     aiDifficulty: "normal" | "hard" | null = null,
-    aiPolicy: "heuristic" | "placement_v4" | null = null,
+    aiPolicy: NonNullable<CreateRoomPayload["aiPolicy"]> | null = null,
 ): boolean {
-    const payload: {
-        mode: "pvp" | "pve";
-        aiDifficulty?: "normal" | "hard";
-        aiPolicy?: "heuristic" | "placement_v4";
-    } = { mode }
+    const payload: CreateRoomPayload = { mode }
     if (mode === "pve" && aiDifficulty !== null) {
         payload.aiDifficulty = aiDifficulty
     }

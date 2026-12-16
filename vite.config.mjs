@@ -1,7 +1,7 @@
 /**
  * 네 HTML entry를 각각 번들링하는 client 개발·production build 설정이다.
  *
- * 개발 시에는 5173의 Vite가 page와 HMR을 제공하고 `/socket.io`만 5500 backend로 전달한다.
+ * 개발 시에는 5173의 Vite가 page와 HMR을 제공하고 Socket.IO와 기능 상태 요청은 5500 backend로 전달한다.
  * production build는 같은 entry들을 `dist/client`에 만들며 server bundle은 건드리지 않는다.
  */
 import { resolve } from "node:path";
@@ -32,6 +32,7 @@ export default defineConfig({
         port: 5173,
         strictPort: true,
         proxy: {
+            "/_features/human-imitation": serverTarget,
             "/socket.io": {
                 // HTTP handshake와 이후 WebSocket upgrade를 같은 backend로 전달한다.
                 target: serverTarget,

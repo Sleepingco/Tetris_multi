@@ -17,6 +17,7 @@ const safeNonNegativeIntegerSchema = z.number().int().min(0).max(Number.MAX_SAFE
 const safePositiveIntegerSchema = z.number().int().min(1).max(Number.MAX_SAFE_INTEGER);
 const timestampSchema = safeNonNegativeIntegerSchema;
 const reasonSchema = z.string().min(1).max(256);
+const aiPolicySchema = z.enum(["heuristic", "placement_v4", "human_imitation", "human_imitation_cnn"]);
 
 export const humanPlayerIdSchema = z.string().regex(UUID_V4_PATTERN);
 export const roomIdSchema = z.string().regex(ROOM_ID_PATTERN);
@@ -40,7 +41,7 @@ const humanPublicPlayerSchema = z.strictObject({
 });
 const heuristicPublicPlayerSchema = z.strictObject({
     playerId: heuristicPlayerIdSchema,
-    nickname: z.enum(["Heuristic AI", "My Imitation AI (Experimental)"]),
+    nickname: z.enum(["Heuristic AI", "My Imitation AI (Experimental)", "Human Imitation AI (Preview)", "CNN P4 AI"]),
     playerType: z.literal("heuristic_ai"),
 });
 export const publicPlayerSchema = z.union([
@@ -52,7 +53,7 @@ export const roomPublicSchema = z.strictObject({
     roomId: roomIdSchema,
     mode: z.enum(["pvp", "pve"]),
     aiDifficulty: z.enum(["normal", "hard"]).nullable(),
-    aiPolicy: z.enum(["heuristic", "placement_v4"]).nullable(),
+    aiPolicy: aiPolicySchema.nullable(),
     hostPlayerId: humanPlayerIdSchema,
     status: z.enum(["waiting", "playing", "finished"]),
     createdAt: timestampSchema,
@@ -127,8 +128,8 @@ const combatEffectSchema = z.strictObject({
 const aiPolicyRuntimeSchema = z.strictObject({
     roomId: roomIdSchema,
     playerId: heuristicPlayerIdSchema,
-    policyRequested: z.enum(["heuristic", "placement_v4"]),
-    policyUsed: z.enum(["heuristic", "placement_v4"]),
+    policyRequested: aiPolicySchema,
+    policyUsed: aiPolicySchema,
     fallbackReason: reasonSchema.nullable(),
     modelSha256: z.string().regex(SHA256_PATTERN).nullable(),
     fallbackCount: safeNonNegativeIntegerSchema,
@@ -144,7 +145,7 @@ const matchSchema = z.strictObject({
     gameId: z.string().regex(UUID_V4_PATTERN).optional(),
     roomId: roomIdSchema,
     mode: z.enum(["pvp", "pve"]),
-    aiPolicy: z.enum(["heuristic", "placement_v4"]).nullable(),
+    aiPolicy: aiPolicySchema.nullable(),
     aiPolicyRuntime: aiPolicyRuntimeSchema.nullable(),
     status: z.enum(["waiting", "playing", "finished"]),
     createdAt: timestampSchema,
@@ -205,7 +206,7 @@ export const clientToServerSchemas = Object.freeze({
     "room:create": z.strictObject({
         mode: z.enum(["pvp", "pve"]).optional(),
         aiDifficulty: z.enum(["normal", "hard"]).optional(),
-        aiPolicy: z.enum(["heuristic", "placement_v4"]).optional(),
+        aiPolicy: aiPolicySchema.optional(),
     }),
     "room:join": roomIdRequestSchema,
     "room:leave": roomIdRequestSchema,

@@ -29,7 +29,9 @@ type Prediction = {
 type Dependencies = {
     gameId: string;
     now: () => number;
-    timingMode?: "dispatchDeadline";
+    timingMode?: "dispatchDeadline" | "eventDeadline";
+    onPredictionReady?: () => void;
+    recoverNoOpsByTurn?: boolean;
     observe: () => Observation | null;
     predict: (state: AuthoritativePlayerState, goalKey: string | null) => Proposal | Promise<Proposal>;
     canDispatch: (state: AuthoritativePlayerState, action: Action, dueAt: number) => boolean;
@@ -55,6 +57,7 @@ export function createHumanImitationPendingInputPreflight(deps: Dependencies) {
     let pieceIndex: number | null = null;
     let dispatches = 0;
     let noOps = 0;
+    let parked = false;
     let replans = 0;
     let lastDispatchAt: number | null = null;
 
@@ -104,7 +107,9 @@ export function createHumanImitationPendingInputPreflight(deps: Dependencies) {
                 dispatches = noOps = replans = 0;
                 goalKey = null;
                 lastDispatchAt = null;
+                parked = false;
             }
+            if (parked) return { kind: "parked" as const, newlyParked: false };
 
             if ((pending && pending.key !== key)
                 || (prediction && !prediction.discarded && prediction.key !== key)) {
@@ -130,20 +135,30 @@ export function createHumanImitationPendingInputPreflight(deps: Dependencies) {
                     return fail("INVALID_PROPOSAL");
                 }
                 goalKey = proposal.goalKey;
-                const anchor = deps.timingMode === "dispatchDeadline" ? lastDispatchAt : null;
+                const anchor = deps.timingMode ? lastDispatchAt : null;
                 pending = { ...proposal, key, dueAt: (anchor ?? now) + proposal.delayMs };
-                if (anchor === null || now < pending.dueAt) {
+                if ((anchor === null && deps.timingMode !== "eventDeadline") || now < pending.dueAt) {
                     return { kind: "scheduled" as const, dueAt: pending.dueAt };
                 }
                 // The deadline passed while predicting. Use the same guard path, only once on this tick.
             } else if (!pending) {
                 if (dispatches >= MAX_DISPATCHES) return fail("DISPATCH_BUDGET");
-                if (noOps >= MAX_NO_OPS) return fail("NO_OP_BUDGET");
+                if (noOps >= MAX_NO_OPS) {
+                    if (!deps.recoverNoOpsByTurn) return fail("NO_OP_BUDGET");
+                    goalKey = null;
+                    parked = true;
+                    return { kind: "parked" as const, newlyParked: true };
+                }
                 const request: Prediction = { key, deadline: now + PREDICTION_TIMEOUT_MS, discarded: false };
                 prediction = request;
+                function complete(outcome: NonNullable<Prediction["outcome"]>) {
+                    if (prediction !== request) return;
+                    request.outcome = outcome;
+                    deps.onPredictionReady?.();
+                }
                 void Promise.resolve(deps.predict(structuredClone(state), goalKey)).then(
-                    proposal => { if (prediction === request) request.outcome = { proposal }; },
-                    () => { if (prediction === request) request.outcome = { error: true }; },
+                    proposal => complete({ proposal }),
+                    () => complete({ error: true }),
                 );
                 return { kind: "predicting" as const };
             }
@@ -175,5 +190,12 @@ export function createHumanImitationPendingInputPreflight(deps: Dependencies) {
         }
     }
 
-    return { tick, stop };
+    return {
+        tick, stop,
+        nextWakeAt(): number | null {
+            if (stopped || parked) return null;
+            if (prediction && !prediction.outcome) return prediction.deadline;
+            return pending?.dueAt ?? deps.now();
+        },
+    };
 }

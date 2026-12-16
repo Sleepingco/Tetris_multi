@@ -1,3 +1,7 @@
+## 2026-12-16 — 사람 모방 AI 메뉴 통합
+
+- 기존 실험 두 항목을 로비에서 숨겼다. CNN P4와 동결 조작·타이밍 모델을 서버에서 실행하며 운영에서는 [읽기 전용 모델 설정](docs/operations/deployment/cnn-pve.md)이 필요하다. 모델이 준비되지 않으면 기본 휴리스틱을 유지한다.
+
 ## 2026-12-01 — 동결 Human 모방 AI를 로컬 PVE에 연결
 
 - [실행·롤백 절차](docs/ai-ml/contracts/human-imitation-serving-artifact.md#a-연결-2단계--로컬-pve-한-경기). 동결 P/A/T를 100ms 확인 방식으로 로컬 첫 PVE 보통 한 경기에 연결했다. 새로운 모델·UI·Socket 정책은 없으며 모방 AI 고정은 학습 로그에서 제외했다.
