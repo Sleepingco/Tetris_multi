@@ -46,11 +46,10 @@ Placement ranking과 Human 조작 ML 실험의 공통 계약이다. 과제별 �
 
 ## 4. Notebook 계약
 
-- 사용자 명시적 `Full-only` 요청(2026-11-03의 정보 분리 실험처럼)은 아래 Smoke/Full 분리 기본값의 예외다. 별도 Smoke 학습/성능 report를 생략하고 짧은 내부 assert·필수 회귀·승인된 전체 cohort 평가를 수행한다. 과거 Smoke 코드/증거를 일괄 삭제하지 않으며, Full 기본 비활성과 실행 승인·출력 보호는 유지한다.
+- 2026-11-27 사용자 결정: 신규 실험은 **Full-only**, 기본 `RUN_FULL=True`다. 별도 Smoke 셀·실행·report를 추가하지 않되 짧은 내부 assert와 필수 회귀를 유지한다. 과거 Smoke 코드와 증거에는 소급하지 않는다.
 - `왜 → 무엇 → 어떻게 → 결과 → 한계 → 다음 gate` 흐름을 갖는다.
 - 사용자가 손으로 따라갈 수 있는 작은 worked example을 포함한다.
-- 앞으로 작성하는 Notebook은 공통 정의 셀 뒤에 **smoke 실행 섹션**과 **full 실행 섹션**을 따로 둔다. 각 섹션에서 설정·실행·결과 표/그래프를 확인할 수 있게 하고, 계산 함수는 공유해 복제하지 않는다. 기존 Notebook에 소급 적용하지 않는다.
-- Full 섹션은 실행 여부를 명시적으로 선택하도록 기본 비활성화한다. 모두 실행만으로 full이 자동 시작되지 않아야 한다. Smoke/full 결과 변수·출력 경로를 구분하고 기존 산출물을 덮어쓰지 않는다.
+- 공통 정의 뒤에 **Full 실행**과 **저장 결과 읽기**를 분리한다. 기본 설정에서 모두 실행하면 Full이 시작된다는 점과, 읽기만 할 때 `RUN_FULL=False`로 바꿔야 한다는 점을 명시한다. 기존 산출물 덮어쓰기를 금지한다.
 - 결과 요약·비교는 pandas 표, 분포·차이는 Matplotlib 그래프로 보여준다. 각 표·축의 분모와 smoke/full 범위를 표시하고 실제로 보존한 값만 시각화한다.
 - 새 Git용 source Notebook output과 execution count는 비워 둔다. 기존 사용자 실행본은 허락 없이 비우거나 RUN_FULL을 바꾸지 않는다.
 - Notebook 설정 셀에서 dataset/report 경로와 Full 여부를 정할 수 있게 하고 환경변수는 선택적 보조 경로로 제공한다.
@@ -62,8 +61,8 @@ Placement ranking과 Human 조작 ML 실험의 공통 계약이다. 과제별 �
 
 ## 5. 실행 분리
 
-- `implement-smoke`는 정적 계약, targeted test와 작은 smoke까지만 수행한다.
-- Smoke는 full과 같은 함수·변환 경로를 사용한다.
+- `implement-smoke`는 신규 Full-only 실험에서 정적 계약·내부 assert·targeted test·필수 회귀만 수행한다. 실제 Full 실행은 별도 승인이다.
+- 기존 Smoke는 해당 Full과 같은 함수·변환 경로를 사용한다.
 - Smoke report는 `runMode: smoke`, `fullCohortCovered: false`, `policyDecisionEligible: false`, `canonicalResultEligible: false`다.
 - Smoke metric으로 모델 성능을 결론 내리지 않는다.
 - Full 실행은 Notebook의 해당 섹션에서 진행하는 안내를 기본으로 하고, 명령어는 선택 가능한 보조 방법으로 제공한다. Python 테스트를 먼저 실행해야 Notebook이 동작하는 구조로 만들지 않는다.

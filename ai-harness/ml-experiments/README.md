@@ -30,7 +30,7 @@
 | `analyze-result` | 저장 report 검증·해석 | 다음 질문/결정 제안 |
 | `freeze-audit` | 명시된 후보의 재현·추론 계약 감사 | 개발 동결 판단; 제품 승격은 별도 |
 
-구현 기본 MODE 이름은 `implement-smoke`를 유지한다. 작은 실제 Human 학습을 의무화하는 뜻은 아니다. Full-only 명세는 내부 assert만 선행하고 별도 Smoke fit을 만들지 않는다. MODE·환경변수·RUN_FULL=True 자체는 에이전트의 Full 실행 권한이 아니다.
+구현 기본 MODE 이름은 `implement-smoke`를 유지한다. **신규 ML 실험 Notebook은 Full-only이며 `RUN_FULL=True`를 기본으로 한다**(2026-11-27 사용자 결정). 별도 Smoke 셀·실행을 만들지 않되 내부 assert와 필수 회귀 검증은 유지한다. 기존 Notebook과 증거에는 소급하지 않는다. MODE·환경변수·`RUN_FULL=True` 자체는 에이전트의 Full 실행 권한이 아니다.
 
 Offline core bridge/runner는 규칙 재사용이다. 실제 PVE service·ticker·UI 변경은 [implementation](../tasks/implementation.md)과 AI 분석의 별도 승인 범위이며 실험 MODE에 슬쩍 포함하지 않는다.
 

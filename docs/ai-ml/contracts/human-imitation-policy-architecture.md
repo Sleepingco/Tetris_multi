@@ -166,7 +166,7 @@ NEED_GOAL → READY → WAIT_UNTIL_DUE → APPLY → READY
 - 예상 밖 piece 교체·board occupancy 변화/authoritative correction·종료는 낡은 goal/pending action을 무효화한다. 새 턴과 불명확한 연결은 prefix를 초기화한다. 실패한 Hold는 성공 phase로 바꾸지 않고 no-op/budget으로 기록한다. 재계획으로 같은 턴의 실패 budget을 초기화하지 않는다.
 - 모델이 잘못된 위치에 hard drop해도 Human 목표를 아는 것처럼 정답 위치로 고치지 않는다. 실제 고정 결과를 측정한다.
 - 직접 board 수정 금지. 긴 sleep·event loop를 막는 추론·DB/evidence await 금지. dueAt 이전 호출은 skip하고 재추론하지 않는다.
-- 초기 개발 budget 제안: piece당 dispatch128, 연속 no-op8, 같은 piece의 재계획3, 단일 예약 최대2,000ms, tick당 dispatch 최대1. 상한 적용·clamp·자동 취소를 모두 개입으로 기록한다. 이 값은 생물학적 Human 범위가 아니라 시스템 경계이며 단계 명세에서 결과 전에 확정한다.
+- 초기 개발 budget 제안: piece당 dispatch128, 연속 no-op8, 같은 piece의 재계획3, tick당 dispatch 최대1. [예약 검증](human-imitation-pve-safety-preflight.md#예약취소-계약)은 추론 응답 2,000ms와 단일 예약 3,437ms를 분리한다. 상한 적용·clamp·자동 취소를 모두 개입으로 기록한다. 이 값은 사람의 행동 범위가 아니라 검증 코드의 시스템 경계다.
 - 0ms도 다음 가능한 scheduler 기회에 실행한다. 현재 처리 call에서 무제한 burst를 허용하지 않는다. 예측0ms와 실제 간격은 다를 수 있다.
 - Budget 초과는 강제 hard drop으로 순수 성공 처리하지 않고 정책 실패로 남긴다. 비상 heuristic fallback은 제품 안정화용이며 모방 성공에서 제외한다.
 - 일반 game-over/다른 목표 도달/no-op는 모델 성능 결과이고, stale dispatch·원본 state mutation·무한 loop·처리되지 않은 오류는 hard safety 실패다.

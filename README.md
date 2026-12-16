@@ -90,6 +90,12 @@ npm run dev
 
 브라우저에서 `http://127.0.0.1:5173`으로 접속한다. Vite는 `/socket.io`를 기본 server인 `http://127.0.0.1:5500`으로 proxy한다.
 
+### 로컬 하이브리드 PVE
+
+CNN P4를 테스트하려면 로컬 가중치를 준비하고 `nvm use`, `npm run start:cnn`을 실행한다. [로컬 로비](http://127.0.0.1:5500/pages/multiLobby.html)에서 **AI PVE → 사람 모방 AI · CNN P4 → PVE 방 생성 → 게임 시작**을 선택한다. 경기 중 **CNN P4 · 동작 중**을 확인한다. [가중치 준비와 실행 조건](docs/ai-ml/contracts/human-imitation-serving-artifact.md#cnn-p4-미리보기)
+
+동결 모델을 갖춘 개발 환경에서 `npm run start:hybrid`를 실행한다. [로컬 로비](http://127.0.0.1:5500/pages/multiLobby.html)에서 **AI PVE → 사람 모방 AI (실험 미리보기) → PVE 방 생성 → 게임 시작**을 선택한다. 보통 난이도에서 한 경기씩 체험할 수 있다. 서버는 루프백에만 열리고 경기 기록은 별도 임시 디렉터리에 쌓인다. [모델 준비와 보조 조건](docs/ai-ml/contracts/human-imitation-serving-artifact.md#로컬-하이브리드-pve)
+
 ### 로컬 production artifact
 
 ```bash

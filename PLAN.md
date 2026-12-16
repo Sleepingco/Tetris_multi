@@ -6,6 +6,10 @@
 
 ## Current Project Status
 
+### CNN PVE 공유 Worker (2026-12-17)
+
+- CNN 경기의 단일 슬롯을 없애고 작업자 한 개에 실행 포함 32개까지 순차 처리한다. 종료된 경기 취소, 응답 시한과 재시작 대기를 적용했다. [로컬 부하 검사](docs/operations/deployment/cnn-worker-load.md)에서 앱 320MiB와 CPU 0.25개 조건을 사용했다. 초기 운영은 소수 경기에서 지연을 관측하고 OCI에서 다시 검증한다. 이전 로컬 미리보기의 한 경기 제한은 구형 P에만 남는다.
+
 ### PostgreSQL 기동 검증 (2026-12-17)
 
 - 운영 Docker 검증은 DB를 일시 정지한 상태에서 PVE 진행과 첫 시도 이후의 저장 실패 로그를 확인한다. 쓰기 시간 예산에 따라 종료되는 동작을 검사한다.
@@ -16,14 +20,84 @@
 
 - AI PVE 메뉴는 휴리스틱과 CNN P4 기반 사람 모방 AI만 표시한다. 운영 이미지에 가중치 두 개를 포함하고 CNN을 기본 활성화한다. [활성화 및 복구 절차](docs/operations/deployment/cnn-pve.md)를 따른다. 실제 운영 VM 부하와 PostgreSQL 연동은 미검증이다.
 
+### Human 모방 AI — 로컬 실험 미리보기 (2026-12-02)
+
+- [P4 하드드롭 패턴 진단(12-16)](docs/ai-ml/experiments/human-placement-cnn-drop-pattern-2026-12-16.md)에서 같은 목표 870턴 중 두 번 조작 후 하드드롭은 사람 79턴, 보조를 켜거나 끈 P4 모두 131턴이었다. A0의 첫 소프트드롭 선택은 별도 진단에서 0/15턴이었다. 현재 보조를 유지했다.
+- [CNN P4 로컬 연결(12-16)](docs/ai-ml/contracts/human-imitation-serving-artifact.md#cnn-p4-미리보기) 완료. `npm run start:cnn`에서 **AI PVE → 사람 모방 AI · CNN P4**를 고른다. Node.js 작업 스레드가 목표를 정하고 기존 A0·T 및 조건부 BFS가 조작한다. 검증 1,378턴에서 PyTorch 선택과 일치했다. 기존 로컬 정책도 선택할 수 있고 운영은 비활성이다.
+- [63% 정체 원인과 중단 기준(12-16)](docs/ai-ml/experiments/human-placement-cnn-plateau-2026-12-16.md)에서 P4 오답 508턴 중 417턴은 다섯 CNN이 모두 놓쳤다. 같은 입력의 반복 튜닝은 종료를 권고하며 P4 8 epoch를 오프라인 기준으로 유지한다. 63%가 예측 상한이라는 근거는 없다.
+- [P7 과거 배치 GRU 대조(12-16)](docs/ai-ml/experiments/human-placement-cnn-history-2026-12-16.md)에서 1,378턴 중 P4는 870턴, 길이 대조는 874턴, P7은 872턴을 맞혔다. 이력이 있는 1,088턴에서는 P7이 두 대조보다 2턴 적게 맞혔다. 오프라인 P4 8 epoch와 기존 로컬 하이브리드를 유지한다.
+- [P4·P5·P6 순위 학습 결과(12-15)](docs/ai-ml/experiments/human-placement-cnn-hard-negative-2026-12-15.md)에서 1,378턴 중 기존 P4는 870턴, 무작위 P5는 875턴, 상위 오답 P6은 876턴을 맞혔다. P6의 두 정확도 차이 구간이 0을 포함하고 Hold F1도 하락했다. 오프라인 기준 P4와 기존 로컬 하이브리드를 유지한다.
+- [P4 상위 후보 오류 분석(12-15)](ai-harness/runs/human-placement-cnn-top3-analyze-result-2026-12-15.md)에서 2·3위 오답 350건 중 257건은 Hold가 같았다. 다음 실험으로 같은 Hold 분기 안의 후보 순위 학습을 제안했다. 새 학습과 Node.js 이식은 미실행이다.
+- [P4 학습 곡선과 서버 자원(12-15)](docs/ai-ml/experiments/human-placement-cnn-learning-curve-2026-12-15.md)에서 92경기 8·16·32 epoch의 검증 Acc는 63.13%·62.26%·60.96%였다. 1,632회 갱신에서 69→92경기는 +0.29%p로 불확실했다. 오프라인 기준 P4 8 epoch와 기존 로컬 하이브리드를 유지한다. 운영 앱에 PyTorch를 상주시키는 방식은 메모리 여유가 작아 보류한다.
+- [CNN 배치 판단 비교(12-15)](docs/ai-ml/experiments/human-placement-cnn-2026-12-15.md)에서 같은 입력 MLP 618건, CNN 866건, CNN과 보드 변화량 870건을 맞혔다. 개발 검증 1,378턴에서 P4 Acc 63.13%, 셀 F1 0.6711, Hold F1 0.4000, CE 1.2110이다. P4는 후속 검증 기준을 충족했다. 두 CNN 간 우열은 불확실하며 현재 로컬 하이브리드는 그대로다.
+- [배치 전후 보드 변화로 위치·방향 재평가(12-14)](docs/ai-ml/experiments/human-placement-board-change-2026-12-14.md)에서 P의 Hold 결정을 고정하고 5개 계수만 추정했다. 40행 개발 검증 1,378턴의 정확 배치는 603→794건, 23경기 중 21경기 개선·2경기 동률이었다. Hold 후 정확 배치 12→11건으로 사전 보존 기준을 충족하지 못해 채택을 보류했다. 로컬 하이브리드는 그대로다.
+- [하이브리드 로컬 PVE 연결(12-14)](docs/ai-ml/contracts/human-imitation-serving-artifact.md#로컬-하이브리드-pve) 완료. `npm run start:hybrid`로 시작해 보통 난이도 사람 모방 AI를 선택한다. 좌우 반복과 목표 밖 하드드롭 제외가 겹치고 Hold 분기가 맞을 때만 해당 조각에 최대 24제안 동안 BFS를 사용한다. 다음 조각은 A로 시작한다. 라이브 서버와 GitHub Actions는 변경하지 않았다.
+- [상시 BFS와 하이브리드 대조(12-14)](docs/ai-ml/experiments/human-imitation-bfs-vs-hybrid-2026-12-14.md)에서 새 24경기·최대 120고정 기준으로 상시 BFS가 경기당 8.63개 더 놓았다. 사람과 P가 같은 배치를 고른 603턴의 버튼 순서 유사도는 하이브리드가 4.84%p 높았다. 두 후보 모두 오프라인에 두고 로컬 G와 동결 P·A0·T를 유지한다.
+- [좌우 반복 시 조각 마무리 실험(12-14)](docs/ai-ml/experiments/human-imitation-loop-recovery-2026-12-14.md)으로 조작 개선 조사를 마감했다. 새 24경기 중 첫 발동 13쌍에서 11건 구제·손상 0건, 전체 목표율 96.66%→99.92%였다. 빠른 입력과 버튼 분포 기준을 넘겨 동결 P·A0·T 및 기존 G를 유지한다.
+- [조작 A 사람 전용 500회 대조(12-08)](docs/ai-ml/experiments/human-imitation-human-only-control-2026-12-08.md): 새 48경기의 같은 어려운 상태는 동결 A0/사람 전용/A1이 31/27/27회 성공(73상태). A1은 전체 경기 실행에서 앞섰으나 같은 상태 순구제는 0, 40행 Hold 손실은 사람 전용에서도 일부 나타났고 A1에서 더 컸다. 동결 A0와 서비스 정책을 유지한다.
+- [동결 P·T 아래 조작 A 지도학습(12-08)](docs/ai-ml/experiments/human-imitation-supervised-action-2026-12-08.md): 독립 48경기의 같은 어려운 80상태에서 A1 구제 3·손상 1, A2 구제 4·손상 1. A2의 추가 구제는 한 경기뿐이고, 두 후보 모두 Monitor에서 개선하지 못했다. A1은 오프라인 개발 후보로 보존하고 동결 A0/P/T/G와 서비스 정책을 유지한다.
+- [K3 반환 상태의 목표 도달성(12-07)](docs/ai-ml/experiments/human-imitation-k3-return-reachability-2026-12-07.md): K2/K3가 모두 실패한 18상태·10조각 모두에서 같은 반환 상태·동결 T·기존 중력으로 목표 고정 경로를 재현했다. 원래 G는 18/18 목표 밖 고정. 조작 순서에 개선 여지는 있으나 A 단독 결함이나 학습 효과로 판정하지 않는다.
+- [2·3버튼 제어 반환 실험(12-07)](docs/ai-ml/experiments/human-imitation-bounded-handoff-2026-12-07.md): 단일 버튼으로 구제되지 않았던 12개 조각에서 K2/K3가 반환 뒤 각각 1개/2개를 구제했다. 기존 성공 13상태에서는 각각 3개/4개를 잃었고, 이른·늦은 8쌍은 양쪽 모두 실패했다. 일괄 보조는 적용하지 않고 동결 G와 서비스 정책을 유지한다.
+- [하드드롭 제외 직후 대조(12-04)](docs/ai-ml/experiments/human-imitation-after-hard-drop-exclusion-2026-12-04.md): 새 24경기의 기준 실패 25상태 중 4경기·5상태에서 버튼 하나로 구제했고, 5상태 모두 해당 버튼의 T로도 구제할 수 있었다. 20상태는 한 번의 개입으로 구제되지 않아 동결 G와 서비스 정책을 유지한다.
+- [동결 P·A·T 학습 원인 조사(12-03)](docs/ai-ml/experiments/human-imitation-frozen-model-cause-audit-2026-12-03.md): 사람 Train 14,075턴의 연속 좌우 최장은 26회였다. 기존 독립 8경기의 동결 G에서 연속 좌우 20회 이상인 13턴을 추적하니 683개 제안 중 431개에서 목표 밖 하드드롭 대신 좌우가 선택됐다. 배치 생존 한계와 조작의 관측·학습 한계를 각각 기록했다.
+- [세 단계 제한 비교(12-03)](ai-harness/ml-experiments/experiments/human-imitation-sequential-improvements.md): 만기까지 기다리기는 공통 목표 501→481/536이라 현재 G 유지. A 잔차는 효과가 한 시드에 집중되고 빠른 입력 및 버튼 분포 기준을 넘겨 미채택. P 위험 모델은 Monitor의 비교 가능 상태가 2개이고 단순 기준을 이기지 못해 생존 정책 적용 미실행. 동결 가중치·서비스 기본 정책은 유지한다.
+- [로컬 G](docs/ai-ml/contracts/human-imitation-serving-artifact.md#현재-로컬-실행--g): 개발 서버 플래그를 켠 뒤 로비에서 명시적으로 고른 보통 PVE 한 경기만 동결 모델로 실행한다. 다음 입력은 모델 만기에 보내며 기본 휴리스틱·V4·운영 서비스는 그대로다.
+- [조기 종료 진단](docs/ai-ml/contracts/human-imitation-serving-artifact.md#조기-종료-진단--같은-배치-목표-다른-실행): 상대 공격 없는 10개 고정 시드에서 P 목표를 정확히 실행해도 양쪽 모두 10/10 자체 게임오버. 생존 턴 중앙값은 83.5→86이었다. 실행 경로를 강제하거나 배치를 보조하지 않는다.
+- [첫 오배치 수정 리뷰와 학습안](docs/ai-ml/experiments/human-imitation-first-miss-review-2026-12-03.md): 각 경기 첫 50고정에서도 목표 일치 572→596/600. 로컬 보정을 유지하되 원래 버튼의 만기에 길이 열리는 사례를 먼저 검증하고, 생존용 배치 위험 학습은 별도 후보로 제안했다.
+- [첫 오배치 원인 분해](ai-harness/ml-experiments/experiments/human-imitation-local-first-miss-audit.md): 계속 막힌 좌우 버튼만 재선택하게 수정했다. 독립 12경기 공통 턴 목표 일치 812→863/873, 조각 내 간격 중앙값 179ms 유지. 정확 실행에서 보드 악화를 줄이는 한 번의 대체는 7경기를 연장하고 3경기를 단축했다. 배치 규칙과 동결 모델은 그대로다.
+- [조기 전환 개선](docs/ai-ml/contracts/human-imitation-serving-artifact.md#g-개선-계획--조기-전환과-i자-공격-기회): 8회 한도는 해당 조각에만 적용하고 다음 조각에서 모방을 재개한다. I자 4줄 우선 규칙은 제거했으며, 도달 가능한 후보 중 배치 목표는 동결 P가 선택한다.
+
 ### Human 모방 AI — A 연결 2단계 (2026-12-01)
 
 - [로컬 PVE 연결](docs/ai-ml/contracts/human-imitation-serving-artifact.md#a-연결-2단계--로컬-pve-한-경기): 동결 `human-imitation-frozen-v1`을 실행 방식 A(100ms 확인)로 루프백의 첫 PVE 보통 한 경기에 연결했다. 예약 취소·휴리스틱 복귀와 학습 로그 제외를 검증했다. 기본 휴리스틱·V4·공개 UI·배포는 변경하지 않았다.
 
+### Human 입력 직전 상태 부분 재현 (2026-12-01)
+
+- [경기 단위 연결 복원 결과(12-14)](docs/ai-ml/experiments/human-input-state-linked-replay-2026-12-14.md): 6경기 645턴 중 610턴을 2턴 이상 구간으로 연결했지만 입력 전 높이(47/4,995)·직전 거부(3,699/4,350) 신규 합의는 모두 0건이다. 추정 리플레이만 보존하고 학습용 확대는 보류한다.
+- [비학습 파일럿](ai-harness/ml-experiments/experiments/human-input-state-partial-replay.md) 완료: 엔진 fixture 오확정 0, 고정 6경기·24턴·209입력에서 열 103·회전 156·직전 차단 106건만 조건부 복원, 행 0건. 끝점이 일치 가능한 20턴 모두 중간 행이 모호했다. 결과는 `specific_fields_only`이며 동결 모델·서비스·학습은 변경하지 않았다.
+
+### Human 턴 시작 Hold 직접 예측 (2026-12-01)
+
+- [직접 Hold 실험](ai-harness/ml-experiments/experiments/human-imitation-direct-hold-head.md): 공유 인코더 run1의 `detach`를 그대로 두고 턴 시작 정보에서 `holdDuringTurn`을 예측하는 출력 하나만 준비했다. 같은 Train 오탐 상한과 전체 Validation을 쓰며, 앞서 놓친 67턴 중 고정 분기 순위에서 추가 정확 배치가 가능한 56턴의 회수도 따로 본다. Full 학습은 미실행이다.
+
+### Human Hold 분기 확률합 비교 (2026-11-30)
+
+- [공유 인코더 설계 리뷰](ai-harness/runs/human-imitation-shared-encoder-design-review-2026-12-01.md)에서 후보의 정확 배치 증가 32건 중 비홀드가 31건임을 확인했다. 동결 A까지 포함한 비교와 경기별 변동을 검토한 뒤 동결 P/A/T 유지 판정을 지지한다.
+- [P·A 공유 인코더 Full 결과](ai-harness/runs/human-imitation-shared-encoder-run-full-2026-12-01.md): 새 폴더의 Notebook에서 두 조건 각 1,632회 업데이트를 완료했다. `detach → joint`의 Hold 적중 `17→15`, 오탐 `37→38`, 정확 배치 `640→635`로 `keep_frozen_baseline`. 후속 코어·서비스 작업은 시작하지 않았다.
+- [1A 실행 결과](ai-harness/ml-experiments/experiments/human-hold-branch-mass.md)와 [노트북](scripts/ml/notebooks/human_hold_branch_mass.ipynb). 동결 P와 도달성 필터를 고정하고 40행 Train 92경기에서 임계값을 정했다. 검증 23경기에서 최고점→확률합의 Hold 적중 15→8, 오탐 36→33, 정확 배치 603→590으로 후보를 기각했다. 기존 P를 유지하며 새 시드 실행으로 넘어가지 않는다.
+
+### Human 모방 AI — A 연결 1단계 (2026-11-30)
+
+- [서버용 모델 계약](docs/ai-ml/contracts/human-imitation-serving-artifact.md): 동결 P/A/T를 단일 ignored JSON으로 포장하고 분리한 서버 빌드에서 기존 오프라인 참조와 보드 3개·후보 120개·조작/시간 21건을 일치시켰다. `serving_artifact_verified_local`이며 PVE와 실행 방식 A는 아직 연결하지 않았다. 다음은 별도 요청 후 기능 플래그 뒤의 로컬 PVE 한 방이다.
+- [인간 모방 AI 개발 회고](docs/ai-ml/experiments/human-imitation-development-retrospective.md): 배치 V4부터 P/A/T 학습, 코어·실행 방식 평가, 서버 독립 로드까지의 근거와 한계·개선 우선순위를 정리했다. 새 실험이나 수집을 시작하지 않는다.
+- [후속 연구 검토](docs/ai-ml/experiments/human-imitation-research-review-2026-11-30.md)에서 사람 배치 일치와 자체 목표 실행을 구분하고, 저장된 실행 보정 개입률을 확인했다. Hold 분기 확률 진단, 로컬 PVE 시간 순서 대조, 동일 상태의 사람 평가는 후속 제안이다.
+
 ### Human 모방 AI 개발 후보 로컬 동결 (2026-11-20)
 
 - [동결 감사 기록](ai-harness/runs/human-imitation-freeze-audit-2026-11-20.md): 무보정 P·최종 A(6,224 updates)와 기존 세 실행 보정·기존 T를 개발 기준선으로 고정했다. 30쌍 저장 결과를 확인하고 홀드/보정이 있는 두 짧은 구간을 두 번 독립 로드해 정확히 재현했다.
-- `development_checkpoint_frozen_local`. [PVE 체험 전 합성 검증](docs/ai-ml/contracts/human-imitation-pve-safety-preflight.md)에서 예약 취소·격리·시간/입력 한도를 확인했다. 실제 모델 추론·새 clone 복구·제품 PVE 안전성은 미검증이다. 다음은 별도 요청 후 Python↔TypeScript 오프라인 추론 parity. 휴리스틱 기본값과 V4 유지.
+- `development_checkpoint_frozen_local`. [PVE 체험 전 합성 검증](docs/ai-ml/contracts/human-imitation-pve-safety-preflight.md)에서 예약 취소·격리·시간/입력 한도를 확인했다. [Python↔TypeScript 오프라인 비교](ai-harness/ml-experiments/experiments/human-imitation-offline-inference-parity.md)에서 고정 소표본의 배치·조작·대기 선택이 일치했다. 새 clone 복구·실시간 PVE는 미검증이고 휴리스틱 기본값과 V4는 유지한다.
+- [동결 모델 PVE 서버 스모크](docs/ai-ml/contracts/human-imitation-pve-safety-preflight.md#동결-모델-pve-서버-스모크-2026-11-24): 빈 보드 목표 고정, 3,437ms 대기 실행과 중간 고정 시 취소를 확인했다. 추론 제한 2,000ms는 유지했다. 다음은 별도 요청 후 실행 보정과 실패 후 경기 진행 검증이다.
+- [여러 턴 조작 추적](docs/ai-ml/contracts/human-imitation-pve-safety-preflight.md#여러-턴-조작-추적)과 [실행 보정 대조](docs/ai-ml/contracts/human-imitation-pve-safety-preflight.md#실행-보정-대조): 012 반복 종료는 해소됐으나 015에서는 잘못된 고정이 중력 고정으로 남았다. [015 진단](docs/ai-ml/contracts/human-imitation-pve-safety-preflight.md#015-여섯째-턴-진단)에서 고정 전까지 기하학적 경로는 있었으나 선택한 오른쪽 입력은 불가했다.
+- [015 단일 조작 교체](docs/ai-ml/contracts/human-imitation-pve-safety-preflight.md#015-단일-조작-교체): 첫 차단 입력 한 건을 바꾸더라도 후속 회전 때문에 목표를 회복하지 못했다. 10×30과 제품 연결은 보류한다.
+- [015 경로·대기 비교](ai-harness/ml-experiments/experiments/human-imitation-pve-path-timing-015.md): 사용자 Full에서 추가 대기 0ms로 입력이 3→4개 적용됐지만 두 조건이 같은 칸에 자동 고정돼 목표를 놓쳤다.
+- [015 소프트드롭 생략 결과](ai-harness/ml-experiments/experiments/human-imitation-pve-gravity-path-015.md): 추가 대기 0ms에서 소프트드롭 1회만 정확한 목표 고정에 성공했다.
+- [015 짧은 경로 T 대기 결과](ai-harness/ml-experiments/experiments/human-imitation-pve-short-path-timing-015.md): 동일 5입력은 0ms에서 목표에 닿았지만 기존 T 대기 전체에서는 마지막 회전 전에 자동 고정됐다.
+- [015 대기 단독 비교 결과](ai-harness/ml-experiments/experiments/human-imitation-pve-isolated-wait-015.md): 첫 회전 289ms 또는 소프트드롭 367ms만 적용한 두 조건과 0ms 대조 모두 목표에 도달했다. 조합 효과 미검증, 학습·제품 통합·시드 확장 없음.
+- [동결 기준선의 새 시드 평가](ai-harness/ml-experiments/experiments/human-imitation-pve-frozen-new-seeds.md) (2026-11-27): 사용자 Full 목표 일치 268/300, 완료 배치 중 268/271. 004·010에서 벽 방향 반복 종료.
+- [004·010 재검사 비교](ai-harness/ml-experiments/experiments/human-imitation-pve-retry-recheck.md): 사용자 Full 목표 일치 31/60→55/60. [100시드 평가](ai-harness/ml-experiments/experiments/human-imitation-pve-retry-recheck-100.md) 신규 90개는 2,520/2,700→2,577/2,700.
+- [사람 플레이 분포 비교](ai-harness/ml-experiments/experiments/human-imitation-pve-retry-human-comparison.md): 보정 전후 실제 입력 간격 p50은 400ms, 사람은 166ms. [실행 리듬 비교](ai-harness/ml-experiments/experiments/human-imitation-pve-timing-deadline.md) 90개 시드에서 목표 도달은 기존 2,577/2,700, 만기 기준 변경 A(100ms) 2,645/2,700, 같은 기준의 B(50ms) 2,570/2,700이었다.
+- [단일 입력 A/E 비교](ai-harness/ml-experiments/experiments/human-imitation-pve-single-input-event.md): 064 차단 8건 중 만기 이벤트에서 1건이 살아났고 7건은 계속 차단됐다. 만기 전에 굳었거나 같은 시각에 굳은 사례는 양쪽 모두 안전하게 취소됐다.
+- [여러 턴 A/E 비교](ai-harness/ml-experiments/experiments/human-imitation-pve-event-rollout.md): E는 조각 내 입력 간격 p50을 200→179ms로 줄였지만 목표 고정은 2,645→2,263/2,700, 연속 차단 종료는 1→19였다.
+- [차단 재시도·빠른 입력 검증](ai-harness/ml-experiments/experiments/human-imitation-pve-event-retry-gate.md): 상태 변경까지 기다리는 G는 연속 차단 종료 0/90, 목표 고정 2,623/2,700, 100ms 미만 실제 전송 17.58%였다. E보다 잘 마쳤으나 A보다 오배치가 많아 기준선을 교체하지 않으며 모델·제품은 그대로다.
+- [067·073 중력 고정 진단](ai-harness/ml-experiments/experiments/human-imitation-pve-gravity-lock-audit.md): 오배치 28건 중 26건은 마지막 기록에도 경로가 있었고, 그중 21건은 막힌 이동 후 상태 변경 대기 중이었다. 다음 후보는 같은 막힌 이동만 제외하고 다른 유효 입력 재선택을 허용하는 대조다. 기준선·제품은 유지한다.
+- [유효 입력 한 번 재선택](ai-harness/ml-experiments/experiments/human-imitation-pve-single-reselection.md): R 목표 2,602/2,700으로 G 2,623과 A 2,645보다 낮았다. `073` 개선에도 `048`·`067`은 조기 게임오버였고 같은 두 열을 왕복하는 추적이 있었다. R을 채택하지 않으며 정상적인 반복을 보존한 채 같은 자세 왕복만 제한하는 대조는 별도 실행이다.
+- [새 시드 A/G 비교](ai-harness/ml-experiments/experiments/human-imitation-pve-fresh-ag-comparison.md): A 목표 2,614, G 2,437/2,700으로 차이 `−6.56%p`(단측 95% 하한 `−10.48%p`), 조기 종료 1→8. G는 실제 100ms 미만 21.50%·안전 0을 충족했으나 배치·종료 기준에 미달해 실서버 검증을 보류한다. 모델·제품은 그대로다.
+- [게임오버 전 회복 진단](ai-harness/ml-experiments/experiments/human-imitation-pve-topout-recovery-audit.md): G가 종료된 8개 시드에서 A/G 모두 2번째 조각의 같은 목표를 놓쳤으나, 이후 종료 전 회복은 A 8/8·G 4/8. 100ms 미만 조작은 보존할 목표로 두고 첫 오배치 직후 회복을 다음 진단으로 분리한다.
+- [같은 오배치 직후 한 번의 복구 선택](ai-harness/ml-experiments/experiments/human-imitation-pve-recovery-once.md): 8개 중 대안이 적용된 5개에서 `035`만 개선(목표 1→29, 완료 15→30). 기존 타이밍을 유지한 채 회복이 가능함을 한 사례에서 확인했으나 일반화나 제품 승격은 보류한다.
+- [복구 경로와 남은 시간 비교](ai-harness/ml-experiments/experiments/human-imitation-pve-recovery-timed-path.md): 기존 T 대기에서도 고정 경로 5/5가 목표 도달했다(추가 대기 없음도 5/5). 실패한 기존 S의 네 건은 실제 적용 입력이 좌우 이동뿐이어서, 다음 진단은 일괄 타이밍 단축이 아닌 복구 이후 후속 조작 판단에 둔다.
+- [조작 강화학습 계획](ai-harness/ml-experiments/experiments/human-imitation-recovery-rl-finetune.md): 기존 시드의 반복 보정은 마감하고, 새 사람 로그 없이 동결 P/T를 유지한 채 조작 A만 강화학습으로 보정하는 별도 후보를 계획했다. 첫 게이트는 학습 없는 재현성 확인이고, 실행·제품 변경은 시작하지 않았다.
+- [마지막 좌우 왕복 복구 보조 비교](ai-harness/ml-experiments/experiments/human-imitation-pve-bounded-cycle-assist.md): 새 90개에서 G→H 목표 2,481→2,482/2,700, 조기 종료 4→6. 100ms 미만 입력과 낮은 개입률은 유지했으나 H는 미채택이다. 실행 보조 실험을 마감하고 동결 기준선·제품을 유지한다. RL은 별도 승인 전 실행하지 않는다.
+- [현재 조각 관측 비교](ai-harness/ml-experiments/experiments/human-action-live-state-observation.md)·[S0 Notebook](scripts/ml/notebooks/human_action_live_state_observation.ipynb): 사람 자료의 관측 범위와 기존 코어 사례 5개의 상태 차이를 분리하는 비학습 진단을 구현했다. 사용자 Full 대기이며 새 수집·학습·제품 변경은 없다. 적격 사람 표본이 확인되기 전 조작 A 비교를 시작하지 않는다.
 
 ### 고정 직전 홀드의 시간 효과 비교 준비 (2026-11-20)
 
@@ -1364,6 +1438,58 @@ worker pool이나 추가 abstraction을 만들지 않는다.
    runtime log 길이를 함께 기록한다.
 3. 먼저 1-room 기준선과 증가 기울기를 문서화하고 목표치를 정한다. 목표치를
    넘는 항목만 별도 branch에서 수정하며 최적화 전후 같은 fixture를 비교한다.
+
+#### OCI 부하 테스트 환경 구성 계획
+
+첫 목표는 OCI의 단일 인스턴스에서 실제 PVP 입력을 처리하고, 부하 단계별 입력
+응답 시간과 서버 자원 사용량을 같은 시간축에서 확인하는 것이다.
+
+| 위치 | 구성과 역할 |
+| --- | --- |
+| OCI 게임 실험 VM | 별도 Compose 프로젝트에서 Caddy·게임 서버·테스트 PostgreSQL을 실행한다. 첫 기준선은 [운영 Compose](compose.production.yml)의 앱 `320m`, DB `256m`, Caddy `96m` 제한을 사용한다. VM shape과 실제 CPU·RAM은 실행 기록에 남긴다. |
+| OCI 도구 VM | `socket.io-client` 러너는 터미널에서 필요할 때 실행한다. Prometheus와 Grafana는 Compose로 실행한다. Prometheus는 게임 서버의 지표를 수집하고, Grafana는 Prometheus에서 읽는다. |
+| Mac | SSH로 러너를 시작하고 SSH 터널을 통해 브라우저에서 Grafana를 본다. 같은 리전의 OCI 러너가 측정한 왕복 시간은 해당 네트워크 경로의 결과로 기록한다. |
+
+게임 트래픽은 실험 도메인의 Caddy HTTPS를 거친다. 게임 실험 VM의 OCI 네트워크
+보안 그룹에서 부하 발생기와 필요한 관리 접속만 허용한다. Prometheus scrape는
+별도 비공개 포트를 통해 도구 VM에서만 접근하게 하고, Grafana 포트는 도구 VM의
+loopback에 게시한다. PostgreSQL은 Compose 내부 네트워크에 두고, 테스트 DB·볼륨·
+인증 정보와 가상 플레이어 이벤트는 운영 및 사람 학습 데이터와 분리한다.
+[OCI 네트워크 보안 그룹](https://docs.oracle.com/en-us/iaas/Content/Network/Concepts/networksecuritygroups.htm) ·
+[Docker 포트 게시](https://docs.docker.com/engine/network/port-publishing/).
+
+| 단계 | 작업 | 완료 기준 |
+| --- | --- | --- |
+| 1. 실험 환경 | 별도 Compose 설정과 환경변수 예제를 준비한다. 앱 이미지 digest를 고정하고 테스트 DB에 기존 migration을 적용한다. Prometheus 설정과 Grafana 데이터 소스·대시보드를 파일로 관리한다. | Compose 설정 검증, DB readiness, 실험 URL의 HTTPS·Socket.IO 연결, Prometheus target `UP`, Grafana의 시계열 표시와 접근 경계를 확인한다. |
+| 2. 서버 계측 | Node `perf_hooks`와 Prometheus 계측으로 입력 결과, 큐 대기, tick 간격·건너뜀·실제 경과 시간 대비 오차, 이벤트 루프 지연, 활성 경기, snapshot 수와 payload bytes를 기록한다. 앱과 도구 VM의 CPU·RSS, 컨테이너 재시작 및 실제 네트워크 송수신량도 수집한다. | 입력과 경기 수를 바꾸면 지표가 따라 변한다. snapshot payload bytes와 실제 네트워크 bytes를 구분하고, 지표 라벨은 mode·결과처럼 값의 종류가 제한된 필드로 둔다. |
+| 3. PVP 러너 | 실제 세션·방 생성·참가·시작 흐름을 사용한다. 현재 snapshot과 공용 게임 규칙에 맞춰 `pieceIndex`, `clientSequence`, `expectedTransform`을 채우고, 경기 종료 후 재시작한다. | 한 방에서 시작부터 종료·정리까지 확인한다. 보낸 입력과 응답을 연결하고, timeout·규칙 거부·rate limit·실제 조작 적용·입력 직전 자동 고정을 구분한다. 입력 처리 후 선택한 상태 체크포인트에서 서버와 가상 클라이언트가 수렴하는지 확인한다. |
+| 4. OCI 기준선 | 아래 부하표대로 각 단계 3회 이상 실행한다. 예열 2분, 집계 5분, 종료 후 정리 확인을 초기 조건으로 사용한다. | 실행별 JSON과 시간축이 맞는 Grafana 그래프를 남긴다. 목표 부하와 실제 발생 부하를 대조하고, 미달 원인을 분류한다. |
+
+| 동시 PVP 방 | 가상 플레이어 | 목표 입력 시도/s |
+| ---: | ---: | ---: |
+| 1 | 2 | 10 |
+| 10 | 20 | 100 |
+| 50 | 100 | 500 |
+
+플레이어당 초당 5회는 첫 실험의 가정이다. 응답 속도 때문에 목표 송신률이
+가려지지 않도록 예약 시도·실제 송신·응답 완료·조작 적용을 따로 집계한다.
+[세션 제한](src/server/services/socketRateLimitService.ts)의 신규 세션은 IP당
+분당 20회다. 측정 전에 정상 제한 안에서 세션을 나눠 준비하고, 이후 반복에서는
+허용되는 기존 자격 증명으로 세션을 재개한다. 경기 교체 시간과 실제 활성 경기 수도
+함께 기록한다. 애플리케이션 왕복 지연은 러너에서 `game:input` 송신부터 대응하는
+`game:input:result` 수신까지, 큐 대기와 게임 처리 시간은 서버 내부에서 잰다.
+[Socket.IO 부하 테스트](https://socket.io/docs/v4/load-testing/) ·
+[Prometheus 계측 가이드](https://prometheus.io/docs/practices/instrumentation/) ·
+[Grafana 프로비저닝](https://grafana.com/docs/grafana/latest/administration/provisioning/).
+
+- **실행 기록**은 Git SHA·이미지 digest·VM shape·리전·입력 시드·전송 방식·
+  측정 구간, 입력 p50/p95/p99, 응답 누락·거부 사유, 실제 적용률, 자원 추이를 포함한다.
+- **판정**은 먼저 1방 기준선으로 초기 목표를 정하고, 10·50방 측정 전에 고정한다.
+  러너의 CPU나 송신 지연으로 목표 부하가 미달된 실행은 서버 수용량 산정에서 제외한다.
+  결과는 측정한 조건에서 기준을 만족한 최대 관측 방 수로 보고한다.
+- **중단과 정리**는 앱 재시작·OOM·DB readiness 실패가 발생하면 러너를 먼저 멈추고
+  마지막 지표와 로그를 보존하는 순서로 한다. 실험 Compose만 정지한다. 별도 VM의
+  OCI shape 가용성과 요금은 리소스를 만들기 전에 확인한다.
 
 ### 2. Ticker 시간 정확성
 

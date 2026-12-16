@@ -1,8 +1,44 @@
 # Human 행동 모방 AI — 실행 계획
 
-- 서비스 연결 현황(2026-12-01): [A 연결 2단계](../contracts/human-imitation-serving-artifact.md#a-연결-2단계--로컬-pve-한-경기)에서 동결 P/A/T를 루프백 개발 서버의 PVE 보통 한 경기에 연결했다. 실행 방식 A(100ms 확인)를 사용하며 기본 정책·V4·공개 UI는 기존 그대로다. 이 증거로 P3 성능 게이트·P4 공개 체험·제품 승격을 통과 처리하지 않는다.
+현재 단계(2026-12-16) · [CNN P4 조작 진단](../experiments/human-placement-cnn-drop-pattern-2026-12-16.md)에서 짧은 하드드롭 패턴은 조건부 BFS를 꺼도 동일했다. A0가 소프트드롭을 새로 시작하는 시점은 연속 입력과 분리해 평가한다. 현재 정책을 유지한다.
 
-갱신: 2026-11-22. **현재 단계: 개발 후보 로컬 동결 및 [PVE 체험 전 합성 안전 검증](../contracts/human-imitation-pve-safety-preflight.md) 완료. 다음은 별도 요청 후 동결 모델의 Python↔TypeScript 오프라인 추론 parity.**
+- 2026-12-16 [CNN P4 로컬 미리보기](../contracts/human-imitation-serving-artifact.md#cnn-p4-미리보기)에 Node.js 직접 추론을 연결했다. 기존 하이브리드와 P4를 로비에서 각각 선택할 수 있다. 운영 배포와 OCI 부하 평가는 진행하지 않았다.
+
+- 2026-12-16 [사람 배치 정확도 63% 정체 진단](../experiments/human-placement-cnn-plateau-2026-12-16.md)에서 다섯 CNN의 공통 오답 417턴을 확인했다. 현재 관측과 같은 검증에서의 반복 튜닝은 종료를 권고한다. 경기 안의 Hold 빈도 차이는 미검증 가설이다.
+
+- 2026-12-16 [P7 이력 실험](../experiments/human-placement-cnn-history-2026-12-16.md)에서 과거 배치를 포함한 P7은 개발 검증 63.28%, 길이 대조군은 63.43%, P4는 63.13%였다. 이력이 연결된 턴에서는 P7의 추가 이득을 확인하지 못했다. Node.js 직접 추론은 향후 설계 기준이다.
+
+- 2026-12-15 [P4·P5·P6 순위 학습 비교](../experiments/human-placement-cnn-hard-negative-2026-12-15.md)에서 점수가 높은 오답을 선택한 P6은 P4보다 6턴, 무작위 P5보다 1턴 더 맞혔다. 두 차이 모두 불확실하고 Hold F1이 하락해 P4 8 epoch를 오프라인 기준으로 유지했다.
+
+- 2026-12-15 [P4 상위 후보 분석](../../../ai-harness/runs/human-placement-cnn-top3-analyze-result-2026-12-15.md)에서 사람이 고른 배치가 2·3위였던 350건 중 257건은 Hold가 같았다. 같은 Hold 분기의 점수가 높은 오답과 정답을 비교하는 학습을 제안했다.
+
+- 2026-12-15 [P4 학습 곡선과 서버 자원](../experiments/human-placement-cnn-learning-curve-2026-12-15.md)에서 92경기 8 epoch를 오프라인 기준으로 유지했다. 16·32 epoch에서는 과적합 징후가 나타났다. 69→92경기의 추가 효과는 불확실하다. 경량 추론의 선택 일치·운영 자원 검증은 미실행이다.
+
+- 2026-12-15 [배치 모델 CNN 실험](../experiments/human-placement-cnn-2026-12-15.md)에서 같은 입력 MLP 44.85%, CNN 62.84%, CNN과 다섯 변화량 63.13%였다. P4는 후속 검증 기준을 충족했다. 같은 조각열의 목표 실행·생존 비교는 미실행이며 로컬 하이브리드와 동결 P·A·T는 그대로다.
+
+- 2026-12-14 [사람 배치 판단 실험](../experiments/human-placement-board-change-2026-12-14.md)에서 동결 P의 Hold 여부를 유지하고 같은 조각의 위치·방향만 보정했다. 개발 검증 1,378턴의 정확 배치가 603→794건으로 개선됐다. Hold 후 정확 배치가 12→11건으로 줄어 사전 기준에 따라 채택을 보류했다.
+
+- 2026-12-14 사용자 요청에 따라 [로컬 하이브리드 PVE](../contracts/human-imitation-serving-artifact.md#로컬-하이브리드-pve)를 연결했다. 동결 A0와 G가 조작하다가 좌우 반복 조건을 만족한 조각에서만 BFS가 보조한다. 로컬 체험 단계이며 운영 적용과 배포는 진행하지 않았다.
+
+- 2026-12-14 [상시 BFS와 하이브리드 비교](../experiments/human-imitation-bfs-vs-hybrid-2026-12-14.md)를 마쳤다. 최대 120고정으로 평가한 24쌍에서 상시 BFS의 경기당 고정 수는 97.71개, 하이브리드는 89.08개였다. 사람과 P가 같은 배치를 고른 603턴의 버튼 순서 유사도는 하이브리드가 4.84%p 높았다. 사람 모방에는 동결 A0를 유지하고 상시 BFS는 실행 성능 비교에 활용한다.
+
+- 2026-12-14 [조작 개선 최종 조사](../experiments/human-imitation-loop-recovery-2026-12-14.md)를 마감했다. 동결 A0에서 좌우 반복 중 해당 조각을 탐색기로 마무리하면 첫 발동의 목표 일치가 2/13→13/13으로 올랐다. 입력 리듬과 버튼 분포 기준 미달로 동결 P·A0·T 및 로컬 G를 유지한다. 아래에는 당시의 결정과 순서를 보존한다.
+
+- 2026-11-30 [Hold 확률합 진단 1A](../../../ai-harness/ml-experiments/experiments/human-hold-branch-mass.md) Full을 마감했다. 개발 검증 1,378턴에서 Hold 적중 15→8, 오탐 36→33, 분기와 칸 적중 603→590으로 후보를 기각했다. 동결 P의 기존 최고점 선택을 유지한다.
+
+갱신: 2026-11-29. **현재 단계: [마지막 좌우 왕복 복구 보조](../../../ai-harness/ml-experiments/experiments/human-imitation-pve-bounded-cycle-assist.md) Full 마감. 새 90개에서 목표 2,481→2,482/2,700, 조기 종료 4→6으로 H를 채택하지 않는다. 빠른 정상 입력은 모방 목표로 유지하며 동결 모델·A 기준선·제품은 그대로다. [조작 강화학습](../../../ai-harness/ml-experiments/experiments/human-imitation-recovery-rl-finetune.md)은 계획만 보존하고 별도 승인 전 시작하지 않는다.**
+
+- 서비스 연결 현황(2026-12-02): [조기 종료 진단](../contracts/human-imitation-serving-artifact.md#조기-종료-진단--같은-배치-목표-다른-실행)에서 P 목표를 정확히 실행해도 10/10 자체 게임오버였다. I자 공격 우선이나 강제 경로는 사용하지 않는다. 동결 G는 [로컬 실험 미리보기](../contracts/human-imitation-serving-artifact.md#직접-체험되돌리기)에서만 명시적으로 선택하며, 기본 정책·V4·운영 서비스는 그대로다.
+
+- 다음 게이트: [현재 조각 관측 비교](../../../ai-harness/ml-experiments/experiments/human-action-live-state-observation.md) `S0` [Notebook](../../../scripts/ml/notebooks/human_action_live_state_observation.ipynb)을 구현했다. 사용자 Full은 대기 중이다. 기존 로그의 활용 범위와 코어에서 확인 가능한 관측 차이를 학습 없이 진단하며, 적격 표본이 있을 때만 P/T를 고정한 다음 비교를 검토한다. 새 Human 수집·재학습·제품 변경은 없다.
+
+- [동결 모델 PVE 서버 스모크](../contracts/human-imitation-pve-safety-preflight.md#동결-모델-pve-서버-스모크-2026-11-24): 기존 ticker와 core에서 입력 3개·목표 고정 1개를 검증했다. 예약 상한 3,437ms와 추론 응답 기한 2,000ms를 분리했으며, 대기 후 입력 한 번과 중간 고정 시 예약 폐기를 확인했다.
+- [여러 턴 조작 추적](../contracts/human-imitation-pve-safety-preflight.md#여러-턴-조작-추적): 무보정 목표 고정 26/27, 벽 방향 반복 차단 8회와 이른 하드드롭 1회를 확인했다. [실행 보정 대조](../contracts/human-imitation-pve-safety-preflight.md#실행-보정-대조)에서 012 반복 종료는 해소됐으나 015에서 중력 고정 실패가 남아 10×30을 보류했다. [015 진단](../contracts/human-imitation-pve-safety-preflight.md#015-여섯째-턴-진단)에서 고정 전까지 기하학적 경로는 있었고 오른쪽 이동은 선택 때부터 불가했다.
+- [015 단일 조작 교체](../contracts/human-imitation-pve-safety-preflight.md#015-단일-조작-교체): 같은 289ms의 반시계 회전 한 건으로 한 행 더 내려갔지만 이후 회전이 반복돼 여전히 목표를 놓쳤다. 한 건 개입은 정책 후보로 채택하지 않는다.
+- [015 경로·대기 비교](../../../ai-harness/ml-experiments/experiments/human-imitation-pve-path-timing-015.md): 사용자 Full에서 T 대기와 추가 대기 0ms 모두 같은 칸에 자동 고정됐다. 0ms도 마지막 회전 예약 전에 고정됐다.
+- [015 소프트드롭 생략 결과](../../../ai-harness/ml-experiments/experiments/human-imitation-pve-gravity-path-015.md): 추가 대기 0ms에서 소프트드롭 1회만 목표에 도달했다.
+- [015 짧은 경로 T 대기 결과](../../../ai-harness/ml-experiments/experiments/human-imitation-pve-short-path-timing-015.md): 0ms는 5입력으로 목표에 닿았지만 기존 T를 전부 적용하면 마지막 회전 전에 자동 고정됐다.
+- [015 대기 단독 비교 결과](../../../ai-harness/ml-experiments/experiments/human-imitation-pve-isolated-wait-015.md): 289ms 또는 367ms를 한 건만 적용한 조건은 모두 목표에 닿았다. 두 대기의 결합은 미검증이며, 시드 확장·학습·제품 연결은 보류한다.
 
 - [동결 감사 기록](../../../ai-harness/runs/human-imitation-freeze-audit-2026-11-20.md): 무보정 P + 6,224 A 및 기존 세 실행 보정 + 기존 T. 30쌍 저장 집계 대조와 두 짧은 구간의 두 번 재로드 재현 완료. 로컬 개발 기준선이며 새 clone 복구나 제품 승격 증거가 아니다.
 - [시간 효과 명세](../../../ai-harness/ml-experiments/experiments/hold-lock-timing-probe.md)·[Notebook](../../../scripts/ml/notebooks/hold_lock_timing_probe.ipynb): 사용자 Full 19쌍을 완료했다. 성공 Hold에서 모의 시간이 늘었으나 사람의 의도는 미관측이며 모델에 반영하지 않는다.
@@ -264,6 +300,12 @@ P3를 통과하고 별도 제품 구현 요청을 받은 뒤 진행한다.
 완료 보고는 Hold 선택·실행 시점·교체 후 배치의 지원 여부와 첫 시간/공격 반응의 한계를 각각 표시한다. `experimental_no_hold_imitation_ready`는 제한 checkpoint에만 쓸 수 있으며 Hold 포함 목표의 완료 상태로 쓰지 않는다. 지금은 어느 체험 gate도 통과한 것이 아니다.
 
 ## 9. 더 강한 모델·통합 신경망은 언제 하는가
+
+[1A 이후 통합 설계 검토](../experiments/human-imitation-shared-encoder-review.md)는 같은 40행 자료에서 조작 학습 신호가 배치의 보드 표현에 미치는 효과를 분리하는 비교안이다. Hold 전용 출력과 시간 공동 학습은 별도 가설로 남긴다.
+
+[공유 인코더 구현 설계](../../../ai-harness/ml-experiments/experiments/human-imitation-shared-encoder.md)와 [Full 결과](../../../ai-harness/runs/human-imitation-shared-encoder-run-full-2026-12-01.md): 별도 폴더의 Notebook에서 `detach`와 `joint`를 비교했다. 조작 macro F1은 소폭 상승했지만 Hold·정확 배치·조작 보존 기준 미달로 `keep_frozen_baseline`이다. 이 후보의 후속 코어 비교나 서비스 반영은 시작하지 않는다.
+
+다음 우선순위는 [턴 시작 Hold 직접 예측](../../../ai-harness/ml-experiments/experiments/human-imitation-direct-hold-head.md)이다. `detach`의 공통 인코더와 분기별 1위는 고정하고 Hold 점수만 추가한다. 기존의 놓친 67턴과 전체 검증을 함께 보되 어느 쪽으로도 사후 임계값을 조정하지 않는다. Notebook 준비 완료·Full 미실행이다.
 
 | 관측된 병목 | 다음 비교 후보 | 하지 않을 것 |
 | --- | --- | --- |

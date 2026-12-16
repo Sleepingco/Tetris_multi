@@ -1,5 +1,7 @@
 # AI/ML 문서와 파일 안내
 
+처음 읽는다면 [인간 모방 AI 개발 회고](experiments/human-imitation-development-retrospective.md)에서 V4부터 현재 서버 로드 단계까지의 개발 순서, 주요 실패와 개선 계획을 먼저 확인한다.
+
 현재 [개발 후보 동결 감사](../../ai-harness/runs/human-imitation-freeze-audit-2026-11-20.md)에서 재현 방법·모델 지문·미검증 범위를 확인할 수 있다. [사람/AI 조작 비교](../../ai-harness/ml-experiments/experiments/human-ai-playback-comparison.md)와 [미사용 코어 시드 비교](../../ai-harness/ml-experiments/experiments/human-action-unseen-core-seeds.md)는 완료한 개발 근거이며, 아래 “현재/최신” 안내는 당시 이력이다.
 
 현재 비교는 [최종 하드드롭 검사](../../ai-harness/ml-experiments/experiments/human-action-final-hard-drop-check.md)다. 두 보정 사이 누락만 수정해 30개 개발 시드를 비교한다. 아래 진단은 완료한 이력이다.

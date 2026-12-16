@@ -1,3 +1,8 @@
+## 2026-12-17 — CNN PVE 작업자 공유와 장애 복구
+
+- 여러 방의 CNN 배치 요청을 순서대로 처리하고 경기 종료 시 취소한다. 추론 무응답·스레드 오류 이후 기존 작업자를 종료하고 자동 교체한다. 모델과 조작 규칙은 유지했다.
+- 초기 추론 지연을 줄이기 위해 서버에서 요청을 받기 전에 모의 보드로 8번 예열한다. [Socket.IO 부하 검사 및 복구 기록](docs/operations/deployment/cnn-worker-load.md)에 실행 조건과 한계를 남겼다. 전체 회귀는 862개 통과, 기존 1개 건너뜀이다.
+
 ## 2026-12-17 — PostgreSQL 기동 검증 시간 연장
 
 - 운영 Docker 검증은 일시 정지된 DB에서 첫 쓰기 시도 후 실패가 기록되고 PVE가 계속되는지 확인한다.
@@ -8,9 +13,295 @@
 
 - 기존 실험 두 항목을 로비에서 숨겼다. CNN P4와 동결 조작·타이밍 모델을 서버에서 실행하며 운영 이미지에 [검증된 가중치 두 개](docs/operations/deployment/cnn-pve.md)를 포함해 자동 활성화한다. 모델이 준비되지 않으면 기본 휴리스틱을 유지한다.
 
+## 2026-12-16 — OCI 게임 서버 부하 테스트 환경 계획
+
+- [성능 계획](PLAN.md#oci-부하-테스트-환경-구성-계획)에 게임 실험 VM과 도구 VM의 배치, Compose·Prometheus·Grafana 검증, Socket.IO PVP 1·10·50방 기준선의 실행 및 판정 조건을 추가했다. 현재 단계는 문서 설계다.
+
+## 2026-12-16 — CNN P4 버튼 패턴 진단
+
+- [재현 Notebook](scripts/ml/notebooks/human_placement_cnn_drop_pattern.ipynb)과 [분석 결과](docs/ai-ml/experiments/human-placement-cnn-drop-pattern-2026-12-16.md)에 조건부 보조의 영향과 A0의 원래 버튼 제안을 구분해 기록했다. 보조를 꺼도 2회 조작 후 하드드롭은 동일했다. 실행 중인 서버와 서비스 정책은 변경하지 않았다.
+
+## 2026-12-16 — Node.js CNN P4 로컬 PVE
+
+- [가중치 내보내기와 검증](scripts/ml/notebooks/human_placement_cnn_node_export.ipynb), [경량 점수 계산](src/server/services/humanPlacementCnn.ts), [전용 작업 스레드](src/server/services/humanPlacementWorker.ts)를 연결했다. 후보 63,196개를 대조했고 1,378턴 전부 같은 배치를 선택했다.
+- [로컬 미리보기](docs/ai-ml/contracts/human-imitation-serving-artifact.md#cnn-p4-미리보기)에 P4 정책과 상태 표시를 추가했다. 두 모방 정책의 Chromium 경기·종료, 모바일 메뉴, 비활성 서버, 작업자 실패·종료 후 응답을 검사했다. 서비스용 Python 의존성, 새 패키지, DB 변경이나 운영 배포는 없다.
+
+## 2026-12-16 — 사람 배치 정확도 정체 진단
+
+- [분석 Notebook](scripts/ml/notebooks/human_placement_cnn_plateau.ipynb)과 [조사 보고서](docs/ai-ml/experiments/human-placement-cnn-plateau-2026-12-16.md)에 반복 상태의 사람 선택, P4 배치 직후 결과, 경기 안의 성향 차이, 공개 Next까지의 단기 유사성을 기록했다. 같은 조건의 반복 튜닝을 멈출 기준을 제안했다. 재학습·서비스 변경은 없다.
+
+## 2026-12-16 — P7 과거 배치와 이력 길이 대조
+
+- [실험 Notebook](scripts/ml/notebooks/human_placement_cnn_history.ipynb)에서 같은 플레이어의 연속된 배치 최대 8개를 CNN에 결합했다. [검증 결과](docs/ai-ml/experiments/human-placement-cnn-history-2026-12-16.md)에 이력 유무별 정답, Hold F1, 최근 4개만 주거나 순서를 뒤집은 경우의 변화와 한계를 기록했다. P4 대비 순증 2턴은 이력 없는 구간에서 얻은 4턴과 이력 있는 구간에서 잃은 2턴의 합이다. 기존 모델과 서비스를 유지한다.
+
+## 2026-12-15 — CNN 순위 손실과 오답 선택 대조
+
+- [학습 Notebook](scripts/ml/notebooks/human_placement_cnn_hard_negative.ipynb)에서 P4·P5·P6 세 조건을 같은 초기화와 순서로 학습하고 [결과](docs/ai-ml/experiments/human-placement-cnn-hard-negative-2026-12-15.md)를 기록했다. P6은 P4 대비 47건을 새로 맞히고 41건을 잃었다. 무작위 대조와의 차이는 1턴이었다. 기존 모델과 서비스는 그대로다.
+
+## 2026-12-15 — P4 상위 후보의 오류 유형 재집계
+
+- [저장된 검증 결과 분석](ai-harness/runs/human-placement-cnn-top3-analyze-result-2026-12-15.md)에서 사람 배치가 2·3위인 350턴을 위치 차이 129건, 방향 차이 128건, Hold 불일치 93건으로 분류했다. 다음 학습 대조만 제안했다.
+
+## 2026-12-15 — P4 데이터 규모·학습 횟수와 추론 자원
+
+- [학습 곡선 Notebook](scripts/ml/notebooks/human_placement_cnn_learning_curve.ipynb)에서 9개 조건의 점수와 가중치를 검증하고 [결과와 서버 자원 조사](docs/ai-ml/experiments/human-placement-cnn-learning-curve-2026-12-15.md)를 기록했다. 기존 P4 8 epoch를 정확히 재현했다. 32 epoch에서는 훈련 정확도가 올랐지만 개발 검증 정답이 30건 줄었다. 로컬 CPU에서 1,378턴의 선택을 재현하고 사용자가 제공한 OCI 자원 현황과 대조했다. 예약 Test와 서비스·배포 설정은 그대로다.
+
+## 2026-12-15 — 배치 모델 CNN 구조 비교
+
+- [실험 보고서](docs/ai-ml/experiments/human-placement-cnn-2026-12-15.md)와 [학습 Notebook](scripts/ml/notebooks/human_placement_cnn.ipynb)을 추가했다. 같은 3채널 입력에서 CNN이 MLP보다 23경기 모두 정확한 배치를 더 많이 골랐다. 보드 변화량을 더한 P4는 개발 검증에서 870/1,378턴을 맞혔다. 모델 3개와 예측 점수를 재로드해 집계하고 서비스·기존 가중치·예약 Test는 유지했다.
+
+## 2026-12-14 — 사람 배치 판단의 보드 변화 대조
+
+- [실험 결과](docs/ai-ml/experiments/human-placement-board-change-2026-12-14.md)와 [Notebook](scripts/ml/notebooks/human_placement_board_change.ipynb)을 추가했다. 동결 P가 선택한 조각으로 각 후보를 놓아 본 뒤 다섯 변화량으로 점수를 보정했다. 기존 정답 32건을 잃고 오답 223건을 새로 맞혀 43.76%→57.62%로 개선됐다. Hold 후 정확 배치 한 건 손실로 채택을 보류했다. 서비스·동결 모델·데이터 분할은 변경하지 않았다.
+
+## 2026-12-14 — 기존 로그의 경기 단위 연결 복원 실험
+
+- [복원 비교 명세](ai-harness/ml-experiments/experiments/human-input-state-linked-replay.md)와 [Notebook](scripts/ml/shared-encoder/notebooks/human_input_state_linked_replay.ipynb)을 작성하고 고정된 6경기를 한 번 재생했다. [결과 보고서](docs/ai-ml/experiments/human-input-state-linked-replay-2026-12-14.md): 645턴 중 630턴은 최종 배치와 보드에 맞는 경로가 있었으나, 턴 연결로 높이와 직전 거부를 추가로 확인한 입력은 없었다. 저장본 재집계·ML·저장소 검증 완료. 학습·제품 변경 없음.
+
+## 2026-12-14 — 로컬 사람 모방 PVE에 조건부 BFS 연결
+
+- [로컬 실행 방법과 보조 조건](docs/ai-ml/contracts/human-imitation-serving-artifact.md#로컬-하이브리드-pve)을 추가했다. 로비에서 직접 고른 보통 난이도 사람 모방 AI에만 적용한다. 기존 모델의 목표와 대기, 서버의 입력 예약과 중력 처리를 유지한다. 한 조각이 끝나면 A가 다시 조작한다.
+- 동결 모델로 과거 실험 14번의 두 번째 조각을 재현했다. 조각당 24제안 상한·복귀 및 브라우저의 메뉴 표시·실제 경기 시작과 종료를 확인했다. 전체 851개 통과·기존 조건부 1개 생략, ML 255개 통과, Chromium PVE 6개 통과. 원본 가중치·운영 설정·배포 절차는 유지했다.
+
+## 2026-12-14 — 상시 BFS와 조건부 BFS 보조의 경기·모방 비교
+
+- [실험 결과](docs/ai-ml/experiments/human-imitation-bfs-vs-hybrid-2026-12-14.md)에 새 24쌍의 경기와 40행 사람 검증 1,378턴 대조를 기록했다. 동결 P·T에서 A를 뺀 상시 BFS의 목표 일치율은 99.79%, 하이브리드는 97.33%였다. 사람과 P가 같은 배치를 고른 603턴의 버튼 순서 유사도는 각각 57.34%, 62.17%였다. 두 원장 수집 후 pandas 집계 입력을 수정하고 저장본에서 재검증했다. 학습·서비스·DB 변경은 없다.
+
+## 2026-12-14 — 좌우 반복 중 조각 마무리 대조
+
+- [마지막 조작 개선 조사](docs/ai-ml/experiments/human-imitation-loop-recovery-2026-12-14.md)에 이전 96경기 원장 재집계와 새 24쌍의 오프라인 실험을 기록했다. 처음 조건이 맞은 13경기에서 11건을 구제하고 기존 성공 2건을 보존했다. 입력 분포 보존 기준에 미달해 기존 G를 유지한다.
+
+## 2026-12-08 — 조작 A 사람 전용 500회 대조
+
+- [비교 결과](docs/ai-ml/experiments/human-imitation-human-only-control-2026-12-08.md): A1의 사람 배치를 맞추고 나머지 엔진 시범을 사람 행으로 바꿔 후보 하나를 학습했다. 새 48경기의 어려운 같은 상태에서 사람 전용과 A1은 각각 27/73, 동결 A0는 31/73이었다. 전체 경기와 Hold의 차이를 분리해 기록했고 서비스 정책은 그대로다.
+
+## 2026-12-08 — 사람·엔진 시범을 섞은 조작 A 지도학습
+
+- [Final 및 사람 개발 Validation 결과](docs/ai-ml/experiments/human-imitation-supervised-action-2026-12-08.md): 동결 P/T/G에서 A1/A2를 각각 500회 지도학습했다. 같은 어려운 80상태에서 A0 대비 구제 3/4건·손상 각 1건. 자세 추가의 별도 근거는 부족했고 A1은 개발 후보로만 보존한다. 서비스 모델 교체 없음.
+
+## 2026-12-07 — K3 반환 상태에서 실제 목표 도달 가능성 확인
+
+- [오프라인 결과](docs/ai-ml/experiments/human-imitation-k3-return-reachability-2026-12-07.md): 기존 양쪽 실패 18상태·10조각에서 반환 상태를 재현하고, 기존 중력과 동결 T에서도 원래 목표에 닿는 대안 입력열을 18/18상태에서 확인했다. 학습·새 시드·서비스 변경 없이 저장본 재집계 완료.
+
+## 2026-12-07 — 2·3버튼 보조 뒤 동결 G 제어 반환 비교
+
+- [오프라인 결과](docs/ai-ml/experiments/human-imitation-bounded-handoff-2026-12-07.md): 단일 버튼으로 구제되지 않던 20상태·12조각을 재분기해 K2/K3가 반환 뒤 각각 1개/2개 조각을 구제했다. 원래 성공한 13상태에서 3개/4개를 잃었다. 원장 재집계 완료, 가중치·서비스 변경 없음.
+
+## 2026-12-04 — 하드드롭 제외 직후 버튼·시간 분리 대조
+
+- [오프라인 결과](docs/ai-ml/experiments/human-imitation-after-hard-drop-exclusion-2026-12-04.md): 새 24경기의 분기에서 버튼만 교체한 조건과 버튼마다 동결 대기를 복원한 조건을 비교했다. 4경기에서 5상태가 구제됐지만, 배치·조작 가중치나 서비스 정책은 변경하지 않았다.
+
+## 2026-12-03 — 동결 모델 학습 원인 조사
+
+- [원인 조사 보고서](docs/ai-ml/experiments/human-imitation-frozen-model-cause-audit-2026-12-03.md)에 P/A/T 원 학습과 서빙 구성을 대조하고 사람 Train·개발 검증과 기존 G 실행을 재집계했다. 과거 3개 시드의 연속 좌우 13턴을 재생해 하드드롭 제외 이후의 버튼 선택을 확인했다. 재생 명령과 원인별 대조 방법을 수록했다.
+
+## 2026-12-03 — 로컬 G 보정 검토와 후속 학습안
+
+- [첫 오배치 수정 리뷰](docs/ai-ml/experiments/human-imitation-first-miss-review-2026-12-03.md)에 저장된 경기별 재집계, 버튼 선택·만기와 스폰 진단의 반례, 조작·배치 학습 후보의 비교 기준을 기록했다.
+
+## 2026-12-03 — 사람 모방 G·조작 A·배치 P의 세 단계 오프라인 비교
+
+- [비교 기록](ai-harness/ml-experiments/experiments/human-imitation-sequential-improvements.md): 만기 기다리기, 학습 조작 잔차, 근접 배치 종료 위험을 서로 분리해 평가했다. 현재 G와 동결 P/A/T를 유지한다. 후보는 로컬 revision에만 보존하며, 새 데이터를 수집하거나 서비스에 연결하지 않았다.
+
+## 2026-12-02 — 사람 모방 G의 차단 버튼 반복 수정
+
+- [첫 오배치·생존 원인 분해](ai-harness/ml-experiments/experiments/human-imitation-local-first-miss-audit.md): 자세가 바뀐 뒤에도 막힌 직전 좌우 버튼만 재선택한다. 독립 12경기 목표 일치 834/901→1,003/1,038, 중위 간격 179ms 유지 및 실제 루프백에서 재선택 입력 적용·종료 정리 확인. 정확 실행에서도 남은 생존 문제는 배치를 강제하지 않고 별도로 기록했다.
+
+## 2026-12-02 — 사람 모방 G를 선택형 로컬 미리보기로 연결
+
+- [조기 종료 진단과 실행 방법](docs/ai-ml/contracts/human-imitation-serving-artifact.md#조기-종료-진단--같은-배치-목표-다른-실행): 같은 10개 조각열에서 배치 목표를 모두 맞춰도 자체 게임오버 10/10이라 동결 모델을 유지했다. 자동 휴리스틱 대체를 없애고 루프백 개발 서버에서 사용자가 보통 PVE의 미리보기를 직접 선택하도록 했다. 기본 정책·V4·운영 배포는 그대로다.
+
+## 2026-12-01 — 사람 모방 PVE에서 I자 배치 우선 규칙 제거
+
+- [결정 기록](docs/ai-ml/contracts/human-imitation-serving-artifact.md#g-개선-계획--조기-전환과-i자-공격-기회): 공격 점수로 학습된 목표를 덮어쓰지 않는다. 기존 G 만기·차단 안전·다음 조각 복구는 보존한다.
+
+## 2026-12-01 — 로컬 G의 조기 전환과 I자 배치 대조
+
+- [개선 계획과 대조 결과](docs/ai-ml/contracts/human-imitation-serving-artifact.md#g-개선-계획--조기-전환과-i자-공격-기회): 막힌 입력을 같은 자세에서 되풀이하지 않고, 한도에 걸린 조각 뒤에는 모방을 재개한다. 도달 가능한 즉시 I자 4줄에 한정한 전술 보조는 오른쪽 홈에서 0→4줄·공격 0→4로 확인했다. 동결 모델과 공개 정책은 유지한다.
+
+## 2026-12-01 — 로컬 사람 모방 PVE의 입력 확인을 G로 변경
+
+- [로컬 실행](docs/ai-ml/contracts/human-imitation-serving-artifact.md#현재-로컬-실행--g)에서 모든 버튼에 만기 이벤트를 적용했다. 막힌 좌우 이동은 문맥이 달라질 때까지 보류하고, 한 경기 범위·기존 중력·실패 전환·기본 휴리스틱을 유지한다. 동결 가중치와 공개 UI는 변경하지 않았다.
+
 ## 2026-12-01 — 동결 Human 모방 AI를 로컬 PVE에 연결
 
 - [실행·롤백 절차](docs/ai-ml/contracts/human-imitation-serving-artifact.md#a-연결-2단계--로컬-pve-한-경기). 동결 P/A/T를 100ms 확인 방식으로 로컬 첫 PVE 보통 한 경기에 연결했다. 새로운 모델·UI·Socket 정책은 없으며 모방 AI 고정은 학습 로그에서 제외했다.
+
+## 2026-12-01 — 기존 Human 입력 직전 상태 부분 재현
+
+- [비학습 파일럿](ai-harness/ml-experiments/experiments/human-input-state-partial-replay.md)의 독립 Notebook을 구현하고 엔진 fixture·고정 24턴을 실행했다. 저장 209개 입력에서 행은 0건, 회전은 156건, 직전 차단 여부는 106건만 가정 내에서 일치했다. 최종 배치·보드와 양립한 20턴의 중간 행은 모두 모호했다. 원본·모델·서비스 변경 없음.
+
+## 2026-12-01 — 턴 시작 Hold 직접 예측 비교 준비
+
+- [실험 명세](ai-harness/ml-experiments/experiments/human-imitation-direct-hold-head.md)와 [새 Notebook](scripts/ml/shared-encoder/notebooks/human_imitation_direct_hold_head.ipynb)에 동결 `detach`의 분기 순위를 그대로 둔 직접 Hold 비교와 67턴 회수 분석을 준비했다. 실제 학습·코어·서비스 변경은 없다.
+
+## 2026-12-01 — 공유 인코더 run1 설계 리뷰
+
+- [설계 리뷰](ai-harness/runs/human-imitation-shared-encoder-design-review-2026-12-01.md)에 Hold 분기별 배치 성적, 동결 A 기준선, 경기 재표집 결과와 저장 보고서 읽기 검사의 결함을 기록했다. 기존 run1을 읽어 분석했다.
+
+## 2026-12-01 — P·A 공유 인코더 별도 Notebook과 Full
+
+- [Full 실행 기록](ai-harness/runs/human-imitation-shared-encoder-run-full-2026-12-01.md): 별도 폴더의 Notebook에서 두 조건 각 8 epoch를 실행했다. 비교 결과 Hold 적중 `17→15`, 오탐 `37→38`, 정확 배치 `640→635`로 공동 학습을 미채택했다. 후속 코어·서비스·동결 모델 변경은 없다.
+
+## 2026-12-01 — P·A 공유 인코더 Notebook 구현 설계
+
+- [공유 인코더 명세](ai-harness/ml-experiments/experiments/human-imitation-shared-encoder.md)에 입력 텐서와 GRU prefix, 턴별 손실, `detach()` 차단 검증과 Train 전용 Hold 임계값을 구체화했다. 문서만 변경했으며 Notebook·학습·서버 동작은 변경하지 않았다.
+
+## 2026-11-30 — P·A 공유 인코더 실험 설계 계획
+
+- [설계 계획](ai-harness/ml-experiments/experiments/human-imitation-shared-encoder.md)에 조작 오차의 역전파 경로만 다른 두 조건과 40행 데이터, 첫 학습 예산, 개발 검증 판정 기준을 명시했다. 이번 변경은 문서 작성이다.
+
+## 2026-11-30 — 인간 모방 통합 신경망 설계 조사
+
+- [통합 신경망 설계 검토](docs/ai-ml/experiments/human-imitation-shared-encoder-review.md)에 1A와 구별되는 공동 학습 가설, 보드 표현의 공유 범위, 데이터·실행 비교 기준을 정리했다. 문서 조사로 마감했다.
+
+## 2026-11-30 — 동결 P의 Hold 확률합 비교
+
+- [1A 실험](ai-harness/ml-experiments/experiments/human-hold-branch-mass.md)에서 기존 도달 가능 배치의 최고점과 Hold 후보 확률합을 비교했다. 40행 Train·개발 검증 7,888턴을 한 번 점수화했다. 확률합은 검증에서 기존에 놓친 Hold를 추가로 맞히지 못했고 정확 배치가 13건 줄어 기각했다.
+
+## 2026-11-30 — 인간 모방 AI 회고에 대한 연구 검토
+
+- [연구 검토](docs/ai-ml/experiments/human-imitation-research-review-2026-11-30.md)에 저장된 실행 제안과 모델의 1순위가 달랐던 비율, Hold 선택과 목표 실행의 평가 분모, 로컬 서버 검증 및 사람 비교 연구안을 기록했다. 기존 보고서와 원 논문을 검토한 문서 변경이다.
+
+## 2026-11-30 — 인간 모방 AI 개발 회고
+
+- [개발 회고](docs/ai-ml/experiments/human-imitation-development-retrospective.md)에 개발 순서, 데이터·모델·서버 실행의 병목, 미채택 실험, 다음 개선 우선순위와 포트폴리오 설명을 정리했다. 제품·모델·데이터는 수정하지 않았다.
+
+## 2026-11-30 — Human 모방 AI A 연결 1단계
+
+- [서빙 모델 계약](docs/ai-ml/contracts/human-imitation-serving-artifact.md): 동결 P/A/T에서 사용 가중치만 하나의 로컬 JSON으로 포장했다. 분리한 서버 빌드의 배치·Hold·조작·시간 결과가 오프라인 참조와 일치했다. 기본 빌드에 가중치를 포함하지 않으며, PVE 정책·UI·ticker·휴리스틱·V4는 변경하지 않았다.
+
+## 2026-11-29 — 현재 조각 관측 S0 진단 준비
+
+- [Notebook](scripts/ml/notebooks/human_action_live_state_observation.ipynb)에서 사람 입력별 관측 근거와 코어의 차단 상태 5개를 따로 확인한다. 같은 모델 입력에 중력만 진행한 대조를 만들고 즉시 허용 조작과 제한된 기존 T 경로를 비교한다. 사용자 Full 대기; 구현 중 새 수집·fit·제품 변경 없음.
+
+## 2026-11-29 — 현재 조각 상태를 보는 조작 모델 실험 계획
+
+- [실험 명세](ai-harness/ml-experiments/experiments/human-action-live-state-observation.md): 기존 자료로 검증 가능한 관측 범위를 먼저 확인하고, 적격 표본이 있을 때만 동일한 P/T·실행 조건에서 조작 A의 상태 입력 유무를 비교하도록 설계했다. 계획만 작성했으며 신규 수집·구현·Full·재학습·제품 변경은 없다.
+
+## 2026-11-29 — 마지막 좌우 왕복 복구 보조 비교
+
+- [실험 결과](ai-harness/ml-experiments/experiments/human-imitation-pve-bounded-cycle-assist.md)·[Notebook](scripts/ml/notebooks/human_imitation_pve_bounded_cycle_assist.ipynb): 새 90개에서 실제로 왕복할 때만 시간 검증 후 첫 입력을 골랐다. 보조 35건(0.20%), 목표 2,481→2,482/2,700, 조기 종료 4→6으로 미채택했다. 기존 모델·제품을 유지하고 이 실험을 마감했다.
+
+## 2026-11-29 — 사람 모방 모델에서 시작하는 조작 강화학습 계획
+
+- [RL 실험 계획](ai-harness/ml-experiments/experiments/human-imitation-recovery-rl-finetune.md): 기존 모방 모델·P/T·G를 고정한 조작 A 단독 보정, 회복 보상, 새 시드 평가와 사람 조작 리듬 보호 기준을 정의했다. 계획만 작성했고 코드·학습·제품을 바꾸지 않았다.
+
+## 2026-11-29 — 복구 경로에 기존 모델 대기를 적용한 진단
+
+- [실험 명세](ai-harness/ml-experiments/experiments/human-imitation-pve-recovery-timed-path.md)·[Notebook](scripts/ml/notebooks/human_imitation_pve_recovery_timed_path.ipynb): 같은 차단 스냅샷 5개에서 고정 경로를 비교했다. 추가 대기 없음과 기존 T 대기 모두 5/5 목표 도달했다. 이전 네 실패는 실제 후속 조작이 좌우 이동에 머물렀다. 모델·제품은 바꾸지 않았다.
+
+## 2026-11-27 — 같은 오배치 직후 한 번의 복구 선택
+
+- [실험 명세](ai-harness/ml-experiments/experiments/human-imitation-pve-recovery-once.md)·[Notebook](scripts/ml/notebooks/human_imitation_pve_recovery_once.ipynb): 8개의 같은 상태에서 시작해, 막힌 이동 뒤 목표 경로를 줄이는 유효한 대안을 한 번만 허용했다. `035`만 회복해 목표 1→29가 됐고 타이밍 설정·모델·제품은 유지했다.
+
+## 2026-11-27 — 새 게임오버 시드의 첫 오배치와 회복 진단
+
+- [실험 명세](ai-harness/ml-experiments/experiments/human-imitation-pve-topout-recovery-audit.md)·[Notebook](scripts/ml/notebooks/human_imitation_pve_topout_recovery_audit.ipynb): G가 종료된 8개에서 A/G 16개 추적을 재현했다. 두 번째 조각에서 공통 오배치 후 종료 전 회복은 A 8/8·G 4/8. 실행 방식이나 모델·제품은 바꾸지 않았다.
+
+## 2026-11-27 — 새 90개 시드의 A/G 비교 완료
+
+- [Full 결과](ai-harness/ml-experiments/experiments/human-imitation-pve-fresh-ag-comparison.md): 동일 동결 모델로 새 조각 순서 90개를 재생했다. G는 100ms 미만 전송 21.50%, 안전 위반 0이었으나 목표 배치 2,614→2,437/2,700, 조기 종료 1→8로 사전 기준에 미달했다. 모델·제품은 그대로다.
+
+## 2026-11-27 — 새 시드에서 A/G 비교 계획
+
+- [실험 명세](ai-harness/ml-experiments/experiments/human-imitation-pve-fresh-ag-comparison.md): 미사용 90개 조각 순서 선정, 목표 배치·조기 종료·빠른 입력과 안전 기준을 사전 정의했다. 동결 모델은 공유하며 계획만 작성했다.
+
+## 2026-11-27 — 가로 차단 뒤 유효 입력 한 번 재선택 비교
+
+- [실험 명세](ai-harness/ml-experiments/experiments/human-imitation-pve-single-reselection.md)·[Notebook](scripts/ml/notebooks/human_imitation_pve_single_reselection.ipynb): 실제 코어가 허용한 대안 중 모델이 한 번 재선택했다. 빠른 입력은 보존했지만 목표 고정 G 2,623→R 2,602/2,700, 조기 종료 0→3. 일부 시드의 합법적인 좌우 왕복을 확인했고 기준선·모델·제품은 유지했다.
+
+## 2026-11-27 — 067·073 중력 고정의 경로 진단
+
+- [실험 명세](ai-harness/ml-experiments/experiments/human-imitation-pve-gravity-lock-audit.md)·[Notebook](scripts/ml/notebooks/human_imitation_pve_gravity_lock_audit.ipynb): A/G 추적 4건을 재현했다. G 오배치 28건 중 26건은 고정 직전까지 경로가 남았고, 21건은 막힌 이동 뒤 상태 변화 대기, 5건은 예약 만기 대기였다. 나머지 2건은 중력 이동으로 마지막 경로가 사라졌다. 모델·런타임·기준선은 바꾸지 않았다.
+
+## 2026-11-27 — 막힌 입력의 재시도와 100ms 미만 입력 검증
+
+- [실험 명세](ai-harness/ml-experiments/experiments/human-imitation-pve-event-retry-gate.md)·[Notebook](scripts/ml/notebooks/human_imitation_pve_event_retry_gate.ipynb): 상태가 변한 뒤에만 막힌 이동을 재시도해 E 대비 조기 종료 19→0, 목표 고정 2,263→2,623/2,700. 100ms 미만 실제 전송 17.58%를 보존했으나 A보다 오배치가 35건 늘어 기준선 교체·제품 반영은 보류했다.
+
+## 2026-11-27 — 여러 턴의 100ms 확인과 만기 실행 비교
+
+- [실험 명세](ai-harness/ml-experiments/experiments/human-imitation-pve-event-rollout.md)·[Notebook](scripts/ml/notebooks/human_imitation_pve_event_rollout.ipynb): 90개 시드에서 A 추적을 그대로 재현하고 E를 새로 실행했다. E의 입력 간격 중앙값은 200→179ms로 줄었지만 목표 고정은 2,645→2,263/2,700, 연속 차단 종료는 1→19였다. E 채택 보류, 동결 모델과 제품은 그대로 유지했다.
+
+## 2026-11-27 — 단일 입력의 100ms 확인과 만기 실행 비교
+
+- [실험 명세](ai-harness/ml-experiments/experiments/human-imitation-pve-single-input-event.md)·[Notebook](scripts/ml/notebooks/human_imitation_pve_single_input_event.ipynb): 064의 차단 8건을 당시 상태에서 각각 비교했다. 확인 대기를 없애자 1건이 적용됐고 나머지 7건은 여전히 차단됐다. 합성 경계 4건에서 이미 굳은 조각의 예약 취소와 늦게 준비된 입력의 안전 경계를 확인했다. 가상 시각의 단일 입력 증거로, 여러 턴 성능·제품 반영·재학습은 범위 밖이다.
+
+## 2026-11-27 — 타이밍 비교의 088번 가상시간 오차 수정
+
+- [비교 명세](ai-harness/ml-experiments/experiments/human-imitation-pve-timing-deadline.md): 가상 시계 소수점 잔여 때문에 미전송 취소 입력의 예약 표기가 달랐다. 정수 시계를 사용하며, 실제 전송·고정과 나머지 필드의 정확 대조는 유지한다. 기존 보고서와 제품은 변경하지 않았다.
+
+## 2026-11-27 — AI 입력 예약 기준과 확인 주기 비교 준비
+
+- [명세](ai-harness/ml-experiments/experiments/human-imitation-pve-timing-deadline.md)와 [Notebook](scripts/ml/notebooks/human_imitation_pve_timing_deadline.ipynb)은 예약 시점 대신 직전 전송부터 대기를 계산하는 A와, 같은 방식에서 확인을 50ms로 바꾼 B를 동일 90개에서 비교한다. Full 미실행, 새 스케줄은 오프라인에서만 사용한다.
+
+## 2026-11-27 — 재검사 보정의 사람 기록 비교 준비
+
+- [100시드 Full](ai-harness/ml-experiments/experiments/human-imitation-pve-retry-recheck-100.md)에서 새로운 90개 시드의 목표 도달은 2,520→2,577/2,700이었다. [비교 Notebook](scripts/ml/notebooks/human_imitation_pve_retry_human_comparison.ipynb)은 그 저장 기록을 실제 Human의 조작·리듬·Hold·배치 분포와 별도로 대조한다. 동일 보드에서의 모방 정확도는 미지원. 분석 Full 미실행, 모델·제품 변경 없음.
+
+## 2026-11-27 — 사람 모방 AI 재검사 보정의 100시드 비교 준비
+
+- 004·010은 둘 다 반복 종료를 회복했다(목표 도달 31/60→55/60). [100시드 명세](ai-harness/ml-experiments/experiments/human-imitation-pve-retry-recheck-100.md)는 기존 10개와 새로운 90개에서 동일 조각 순서로 보정 전후를 비교한다. Full-only 준비, 미실행. 모델과 제품 정책은 변경하지 않았다.
+
+## 2026-11-27 — 벽 반복 비교의 결과 검증 오탐 수정
+
+- [004·010 Notebook](scripts/ml/notebooks/human_imitation_pve_retry_recheck.ipynb)에서 하드드롭 제외 뒤 좌우 재시도도 제외하는 정상 순서를 검사에 반영했다. 막힘 재확인과 대조군 재현 검사는 유지한다. 러너·모델 변경 없음, Full 재실행 대기.
+
+## 2026-11-27 — 사람 모방 AI 벽 반복 비교와 Full-only 기본값
+
+- 동결 평가에서 004·010이 벽 방향 반복으로 멈췄다. [비교 명세](ai-harness/ml-experiments/experiments/human-imitation-pve-retry-recheck.md)는 막힌 방향을 현재 자세에서 다시 검사한다. 새 Full은 미실행이다. 신규 ML Notebook은 Smoke 없이 `RUN_FULL=True`로 두고 기존 실행본은 보존한다.
+
+## 2026-11-27 — 사람 모방 AI 로컬 실행 동결과 새 시드 평가 준비
+
+- [명세·동결 지문](ai-harness/ml-experiments/experiments/human-imitation-pve-frozen-new-seeds.md)과 [Notebook](scripts/ml/notebooks/human_imitation_pve_frozen_new_seeds.ipynb): P/A/T와 기존 보정·코어의 현재 실행을 고정했다. 별도 시드의 스모크가 2회 일치했고 새 시드 10개 × 30개의 목표 도달·미고정을 볼 Full은 대기다. 재학습과 제품 변경은 없다.
+
+## 2026-11-24 — 사람 모방 AI 015 대기 단독 효과 확인
+
+- [명세·결과](ai-harness/ml-experiments/experiments/human-imitation-pve-isolated-wait-015.md)와 [Notebook](scripts/ml/notebooks/human_imitation_pve_isolated_wait_015.ipynb): 승인 Full에서 추가 대기 0ms, 첫 회전 289ms만, 소프트드롭 367ms만 모두 목표에 고정됐다. 단독으로는 기존 T 전체의 실패를 설명하지 못했고, 두 대기의 조합은 미검증이다. 모델과 제품 정책은 변경하지 않았다.
+
+## 2026-11-24 — 사람 모방 AI 015 짧은 경로의 T 대기 복원 준비
+
+- 직전 Full은 소프트드롭 1회 경로만 추가 대기 0ms에서 목표에 고정했다. [명세](ai-harness/ml-experiments/experiments/human-imitation-pve-short-path-timing-015.md)와 [Notebook](scripts/ml/notebooks/human_imitation_pve_short_path_timing_015.ipynb)은 같은 5개 입력에 기존 T 대기를 다시 적용한다. 새 Full은 사용자 대기다. 모델과 제품 정책은 변경하지 않았다.
+
+## 2026-11-24 — 사람 모방 AI 015 소프트드롭 생략 비교 준비
+
+- 직전 사용자 Full에서 추가 대기 0ms도 목표 밖 같은 칸에 자동 고정됐다. [명세](ai-harness/ml-experiments/experiments/human-imitation-pve-gravity-path-015.md)와 [Notebook](scripts/ml/notebooks/human_imitation_pve_gravity_path_015.ipynb)에 같은 서버 규칙으로 소프트드롭 2·1·0회 경로 비교를 추가했다. 새 Full은 사용자 실행 대기다. 모델과 제품 정책은 변경하지 않았다.
+
+## 2026-11-24 — 사람 모방 AI 015 고정 경로·대기시간 비교 준비
+
+- [명세](ai-harness/ml-experiments/experiments/human-imitation-pve-path-timing-015.md)와 [Notebook](scripts/ml/notebooks/human_imitation_pve_path_timing_015.ipynb)에 같은 경로의 T 대기와 추가 대기 0ms 비교를 추가했다. 기존 ticker에서 첫 회전만 적용하는 스모크가 통과했다. 여섯째 조각의 고정 결과는 사용자 Full 대기다. 모델·제품 정책은 변경하지 않았다.
+
+## 2026-11-24 — 사람 모방 AI 015 단일 조작 교체 비교
+
+- [단일 교체 대조](docs/ai-ml/contracts/human-imitation-pve-safety-preflight.md#015-단일-조작-교체): 289ms를 그대로 두고 오른쪽 입력 한 건만 반시계 회전으로 바꿨다. 한 행 더 내려갔지만 목표는 회복하지 못했다. 모델·실행 보정·제품은 변경하지 않았다.
+
+## 2026-11-24 — 사람 모방 AI 015 턴 고정 실패 추적
+
+- [015 진단](docs/ai-ml/contracts/human-imitation-pve-safety-preflight.md#015-여섯째-턴-진단): 고정 직전까지 경로는 남았고, 마지막 오른쪽 제안 두 번은 선택 때부터 막혀 있었다. 모델 대기와 서버 tick 지연을 분리했다. 가중치와 실행 정책은 변경하지 않았다.
+
+## 2026-11-24 — 사람 모방 AI 실행 보정 짝 비교
+
+- [실행 보정 대조](docs/ai-ml/contracts/human-imitation-pve-safety-preflight.md#실행-보정-대조): 같은 가중치·조각 순서에서 세 보정을 비교했다. 반복 종료는 해소됐으나 잘못된 고정은 중력 고정으로 남아 10×30 확장을 실행하지 않았다. 보정 뒤 조작을 조건으로 T를 다시 계산했다.
+
+## 2026-11-24 — 사람 모방 AI 여러 턴 조작 추적
+
+- [로컬 서버 추적](docs/ai-ml/contracts/human-imitation-pve-safety-preflight.md#여러-턴-조작-추적): 조작 제안·서버 적용·최종 고정을 나누고, 벽 방향 반복 차단과 목표보다 이른 하드드롭을 확인했다. 제품 정책이나 가중치는 변경하지 않았다.
+
+## 2026-11-24 — 사람 모방 AI 긴 대기 예약 허용
+
+- [스모크 결과](docs/ai-ml/contracts/human-imitation-pve-safety-preflight.md#동결-모델-pve-서버-스모크-2026-11-24): 예약은 동결 모델의 최대 출력 3,437ms까지 허용하고 추론 응답 기한 2,000ms는 유지한다. 대기 후 입력 한 번과 대기 중 고정 시 취소를 확인했다. 실제 PVE 정책은 변경하지 않았다.
+
+## 2026-11-24 — Human 모방 동결 모델 PVE 서버 스모크
+
+- [스모크 결과](docs/ai-ml/contracts/human-imitation-pve-safety-preflight.md#동결-모델-pve-서버-스모크-2026-11-24): 실제 모델을 테스트 ticker에 주입해 목표 고정과 3,437ms 대기 제안 차단을 확인했다. 학습·가중치·제품 정책은 변경하지 않았다.
+
+## 2026-11-24 — Human 모방 모델 오프라인 추론 대조
+
+- [검증 결과](ai-harness/ml-experiments/experiments/human-imitation-offline-inference-parity.md): 기존 가중치로 Python↔TypeScript의 배치·행동·타이밍 선택을 고정 소표본에서 대조했다. 0ms와 3,437ms 선택도 일치했다. 학습·가중치·PVE 제품 경로는 그대로다.
+
+## 2026-11-24 — 사람 모방 AI 예약 검증 파일 이름 명확화
+
+- 예약 검증 코드와 테스트 이름을 `HumanImitationPendingInputPreflight` 계열로 맞췄다. `PVE` 전체가 아니라 사람 모방 정책 전용 검증이며 기존 동작·서비스 연결은 그대로다.
 
 ## 2026-11-22 — Human 모방 AI PVE 예약 안전성 합성 검증
 

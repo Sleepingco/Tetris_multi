@@ -12,7 +12,7 @@
 | 변경 | 필요한 검사 | 불필요한 반복 |
 | --- | --- | --- |
 | 문서·하네스만 | 변경 링크/fragment·fence·공백·git diff --check, 문서를 직접 읽는 기존 테스트가 있으면 해당 검사 | 전체 학습·제품 suite |
-| 새/수정 Notebook | 내부 assert·기본 Full 차단·syntax/nbformat·새 source output/count·해당 회귀 | 같은 최종 상태의 개별 테스트와 suite 중복 |
+| 새/수정 Notebook | 내부 assert·Full 설정과 결과 읽기 분리·syntax/nbformat·새 source output/count·해당 회귀 | 같은 최종 상태의 개별 테스트와 suite 중복 |
 | ML 계산/테스트 | 위 검사 + npm run verify:ml + bash scripts/verify.sh | 관계없는 과거 Full 재실행 |
 | Runtime/빌드/제품 실행 | bash scripts/verify.sh + 관련 core/service/browser 검사 | ML 계산이 안 바뀌었는데 모든 모델 재학습 |
 | 저장 report 해석 | schema·입력 fingerprint·분할·집계·경고/예산·한계 | 모델 fit·raw 재정제 |
@@ -23,8 +23,8 @@ Notebook 변경도 최종적으로 ML/제품 검증을 수행한다. 정확한 �
 
 - 실제 구현된 경로만 실행 가능. 미래 비교 placeholder 없음.
 - 내부 assert가 입력 경계·label 누수·shape/weight·출력 보호·모델 로드를 과제에 맞게 검사.
-- Full 기본 False, 결과 읽기는 fit하지 않음. 새 Notebook의 output/count는 비어 있음.
-- 가상/합성 Smoke는 성능 주장의 근거가 아님. Full-only이면 Smoke fit 0을 명시.
+- 신규 Full-only는 `RUN_FULL=True`, 별도 Smoke 없음. 준비 단계에서 Full 미실행, 결과 읽기에서 fit 없음. 새 Notebook의 output/count는 비어 있음.
+- 기존 가상/합성 Smoke는 성능 주장의 근거가 아니다.
 - 필요한 회귀 통과. 미실행 필수 검증을 완료로 표시하지 않음.
 
 ## `run-full` gate

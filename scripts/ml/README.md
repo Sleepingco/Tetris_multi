@@ -1,5 +1,7 @@
 # ML 코드 안내
 
+새 P·A 공유 인코더 비교는 기존 목록에 섞지 않고 [별도 실험 Notebook](shared-encoder/notebooks/human_imitation_shared_encoder.ipynb)에서 진행한다. 기존 Notebook은 참조 정의와 비교 근거로만 사용한다.
+
 현재 [개발 후보 동결 감사](../../ai-harness/runs/human-imitation-freeze-audit-2026-11-20.md)를 먼저 본다. [새 코어 시드 Notebook](notebooks/human_action_unseen_core_seeds.ipynb)으로 저장 결과와 짧은 적용 사례를 재현하고, [사람/AI 조작 비교](notebooks/human_ai_playback_comparison.ipynb)로 관측 한계를 확인한다. 아래 “현재/최신” 안내는 당시 개발 이력이다.
 
 현재 [최종 하드드롭 검사 Notebook](notebooks/human_action_final_hard_drop_check.ipynb)·[명세](../../ai-harness/ml-experiments/experiments/human-action-final-hard-drop-check.md)는 기존 두 보정에서 새로 1순위가 된 하드드롭의 착지만 확인한다. 4절 fixture / 5절 사용자 Full / 6절 비교표와 그래프다.
