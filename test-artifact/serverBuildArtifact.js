@@ -65,6 +65,7 @@ test("clean build는 허용된 production artifact와 실행 가능한 shared co
             || file === "client/package.json"
             || file === "shared/socketContracts.mjs"
             || file === "shared/gameplayLogContext.js"
+            || file === "server/assets/first-input-t2.json"
             || file === "server/assets/placement-v4-125g-experimental-model.json"
             || /^server\/db\/.+\.js$/.test(file)
             || GAME_EVENTS_MIGRATION_PATHS.includes(file)
@@ -149,6 +150,8 @@ test("clean build는 허용된 production artifact와 실행 가능한 shared co
     );
     assert.equal(outputManifest, sourceManifest);
 
+    const timing = await readFile(path.join(SERVER_ROOT, "server/assets/first-input-t2.json"));
+    assert.equal(createHash("sha256").update(timing).digest("hex"), "d11e859dcbfa070c0e28389c6d75db04c5a6cdf06ec174e04547778c441d5993");
     const sourceModel = await readFile(path.join(ROOT, "src", "server", "assets", path.basename(PLACEMENT_V4_MODEL_PATH)));
     const outputModel = await readFile(path.join(SERVER_ROOT, PLACEMENT_V4_MODEL_PATH));
     assert.equal(outputModel.equals(sourceModel), true);

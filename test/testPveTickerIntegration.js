@@ -719,6 +719,62 @@ test("CNN 응답 전에 경기 종료 시 버튼이나 동작 중 알림을 만�
     assert.deepEqual(pilot.policyEvents, [["selected", undefined]]);
 });
 
+test("CNN T2는 첫 조각을 즉시 시작하고 다음 조각의 첫 버튼만 지연한다", async t => {
+    resetMatches();
+    const room = "cnn-t2";
+    const ai = pilotMatch(room, "human_imitation_cnn");
+    getMatchState(room).match.gameId = "t2";
+    const cnn = {available: true, select: () => ({key: "fixture"})};
+    const pilot = localPilot(async () => ({
+        predict(_context, _goal, history, _seed, episode) {
+            if (episode === 1 && !history.length) return {action: "move_right", delayMs: null};
+            return {action: "hard_drop", delayMs: history.length ? 80 : null};
+        },
+    }), {}, true, {cnn});
+    t.after(() => pilot.ticker.stopAllRoomTickers());
+    pilot.start(room);
+    await pilot.step(room);
+    await pilot.advance(1);
+    assert.equal(ai.authoritativeState.pieceIndex, 2);
+    const col = ai.authoritativeState.activePiece.col;
+    await pilot.advance(49);
+    assert.equal(ai.authoritativeState.activePiece.col, col);
+    await pilot.advance(1);
+    assert.equal(ai.authoritativeState.activePiece.col, col + 1);
+    await pilot.advance(79);
+    assert.equal(ai.authoritativeState.pieceIndex, 2);
+    await pilot.advance(1);
+    assert.equal(ai.authoritativeState.pieceIndex, 3);
+    await pilot.advance(1215);
+    assert.equal(ai.authoritativeState.pieceIndex, 3);
+    await pilot.advance(1);
+    assert.equal(ai.authoritativeState.pieceIndex, 4);
+    assert.deepEqual(pilot.defaultCalls, []);
+});
+
+test("CNN T2는 줄 삭제 연출을 한 번만 기다린 뒤 삭제 조건의 잔여 시간을 적용한다", async t => {
+    resetMatches();
+    const room = "cnn-clear";
+    const ai = pilotMatch(room, "human_imitation_cnn");
+    getMatchState(room).match.gameId = "t2";
+    const row = ai.authoritativeState.board.at(-1);
+    row.fill("bar");
+    row[4] = row[5] = null;
+    const cnn = {available: true, select: () => ({key: "fixture"})};
+    const pilot = localPilot(async () => ({
+        predict: () => ({action: "hard_drop", delayMs: null}),
+    }), {}, true, {cnn});
+    t.after(() => pilot.ticker.stopAllRoomTickers());
+    pilot.start(room);
+    await pilot.step(room);
+    await pilot.advance(1);
+    assert.equal(ai.authoritativeState.lines, 1);
+    await pilot.advance(350 + 34);
+    assert.equal(ai.authoritativeState.pieceIndex, 2);
+    await pilot.advance(1);
+    assert.equal(ai.authoritativeState.pieceIndex, 3);
+});
+
 test("CNN 두 방은 독립적으로 요청하고 종료한 방의 신호만 취소한다", async t => {
     resetMatches();
     const signals = [];

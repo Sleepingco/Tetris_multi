@@ -560,10 +560,15 @@ export function createAuthoritativeTickerService(
                 } else {
                     return;
                 }
-                if ((stepResult.placementResult?.linesCleared ?? 0) > 0) {
-                    local.gravityMs = -LINE_CLEAR_PRESENTATION_DELAY_MS;
-                    player.lockUpdatedAt = imitationNow() + LINE_CLEAR_PRESENTATION_DELAY_MS;
-                    if (wakeAt) local.resumeAt = player.lockUpdatedAt;
+                if (stepResult.placementResult) {
+                    const cleared = stepResult.placementResult.linesCleared > 0;
+                    const startAt = imitationNow() + (cleared ? LINE_CLEAR_PRESENTATION_DELAY_MS : 0);
+                    if (cleared) {
+                        local.gravityMs = -LINE_CLEAR_PRESENTATION_DELAY_MS;
+                        player.lockUpdatedAt = startAt;
+                        if (wakeAt) local.resumeAt = startAt;
+                    }
+                    if (match.aiPolicy === "human_imitation_cnn") local.driver.onPlacement(startAt, cleared);
                 }
                 if (gravity.placementResult && !gravity.placementResult.gameOver) wakeAt?.(imitationNow());
             } else {

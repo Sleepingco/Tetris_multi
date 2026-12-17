@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { generateReachablePlacements } from "../../client/game/ai/heuristic/reachablePlacementPlanner.js";
 import { physicalGoal } from "./humanImitationGoal.js";
 import { HUMAN_IMITATION_ACTIONS, loadHumanImitationModel } from "./humanImitationModel.js";
@@ -29,6 +30,16 @@ export type LocalHumanImitationOptions = {
     compareBlockedRetry?: (original: Action, replacement: Action) => boolean;
 };
 
+// T2 uses 1,024 quantiles per action and clear condition. Identical distributions share a row.
+const firstInput: { lookup: Record<Action, [number, number]>; tables: number[][] } =
+    require("../assets/first-input-t2.json");
+
+/** Sample once per piece using the experiment's counter, independently of the follow-up T model. */
+export function firstInputDelay(gameId: string, pieceIndex: number, action: Action, cleared: boolean): number {
+    const bucket = createHash("sha256").update(`${gameId}|first|${pieceIndex - 1}`).digest().readUInt32BE(0) >>> 22;
+    return firstInput.tables[firstInput.lookup[action][Number(cleared)]][bucket];
+}
+
 function reachable(state: AuthoritativePlayerState, useHold: boolean) {
     return generateReachablePlacements(state.board, state.activePiece)
         .flatMap(({placement}) => {
@@ -51,6 +62,7 @@ export function createLocalHumanImitation(
     let context: HumanImitationContext | null = null;
     let history: HumanImitationAttempt[] = [];
     let lastDispatch: number | null = null;
+    let previous: {startAt: number; cleared: boolean} | undefined;
     let currentPieceIndex: number | null = null;
     let rejected: {action: Action; pose: string} | null = null;
     // A stopped assist cannot be armed again before the next piece, even after a replan.
@@ -227,7 +239,12 @@ export function createLocalHumanImitation(
                 const original = HUMAN_IMITATION_ACTIONS[top()];
                 return loopRecovery ? selectWithLoopRecovery(state, selected, original, repeated, excludedTopDrop) : original;
             });
-            return {action: prediction.action, delayMs: prediction.delayMs ?? 0, goalKey: selected.key};
+            let delayMs = prediction.delayMs ?? 0;
+            if (useCnn && previous && !history.length) {
+                const due = previous.startAt + firstInputDelay(gameId, state.pieceIndex, prediction.action, previous.cleared);
+                delayMs = Math.max(0, due - now());
+            }
+            return {action: prediction.action, delayMs, goalKey: selected.key};
         },
         canDispatch(state, action) {
             const before = pose(state);
@@ -268,6 +285,9 @@ export function createLocalHumanImitation(
     });
 
     return {
+        onPlacement(startAt: number, cleared: boolean) {
+            previous = {startAt, cleared};
+        },
         step(): PveAiStepResult & {fallback?: string} {
             stepResult = null;
             if (stopped) return {ok: true, skipped: true, reason: null};

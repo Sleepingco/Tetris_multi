@@ -6,6 +6,23 @@
 
 ## Current Project Status
 
+### CNN PVE 첫 조작 T2 적용 (2026-12-17)
+
+- [첫 조작 대기](docs/operations/deployment/cnn-pve.md)에 버튼과 줄 삭제 여부에 따른 T2 분포를 적용했다. 550ms 제한을 제거했다. 로컬에서 `npm run start:cnn` 실행 후 AI PVE → 사람 모방 AI를 선택한다. 실제 운영 반영은 별도다.
+
+### 2026-12-17 — CNN 첫 입력 대기 비교
+
+- [T0~T3 결과](docs/ai-ml/experiments/human-first-input-timing-2026-12-17.md)에서 사람 PVE 검증 11경기의 PPS와 배치 간격 분포에 T2가 가장 가까웠다. 24시드에서 목표 성공은 모두 959/960이다. T2도 빠른 연속 고정이 많아 서비스 변경은 보류했다.
+
+### 사람 배치 시간 조사 (2026-12-17)
+
+- [운영 DB 백업 분석](docs/ai-ml/experiments/human-first-input-pps-audit-2026-12-17.md)에서 40행 9,917쌍의 직전 고정부터 다음 입력 시도까지 측정했다. 조작 가능 시각은 미관측이다. PVE의 배치 간격 중앙값은 1,121ms, 경기별 PPS 중앙값은 0.807이다. 모델과 서비스 설정은 유지했다.
+
+### Socket.IO 보안 패치와 CNN 하드드롭 간격 (2026-12-17)
+
+- Socket.IO 4.8.3을 유지하고 배포 잠금 파일의 engine.io 6.6.13, socket.io-adapter 2.5.9, ws 8.23.3을 검증했다. 변경된 이미지 배포 전에는 운영 반영 여부를 확인할 수 없다.
+- [CNN 실행 정책](src/server/services/authoritativeTickerService.ts)의 초기 550ms 하한은 T2 도입 시 제거했다.
+
 ### CNN PVE 공유 Worker (2026-12-17)
 
 - CNN 경기의 단일 슬롯을 없애고 작업자 한 개에 실행 포함 32개까지 순차 처리한다. 종료된 경기 취소, 응답 시한과 재시작 대기를 적용했다. [로컬 부하 검사](docs/operations/deployment/cnn-worker-load.md)에서 앱 320MiB와 CPU 0.25개 조건을 사용했다. 초기 운영은 소수 경기에서 지연을 관측하고 OCI에서 다시 검증한다. 이전 로컬 미리보기의 한 경기 제한은 구형 P에만 남는다.

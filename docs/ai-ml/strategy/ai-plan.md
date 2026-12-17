@@ -1,5 +1,12 @@
 # Human 행동 모방 AI — 실행 계획
 
+현재 단계(2026-12-17) · [T2 첫 조작 대기](../../operations/deployment/cnn-pve.md)를 로컬 CNN PVE에 연결했다. 첫 입력 이후의 T는 유지하고 하드드롭 최소 간격을 제거했다. 운영 배포는 진행하지 않았다.
+
+
+### 2026-12-17 — CNN 첫 입력 대기 비교
+
+- [T0~T3 결과](../experiments/human-first-input-timing-2026-12-17.md)에서 사람 PVE 검증 11경기의 PPS와 배치 간격 분포에 T2가 가장 가까웠다. 24시드에서 목표 성공은 모두 959/960이다. T2도 빠른 연속 고정이 많아 서비스 변경은 보류했다.
+
 현재 단계(2026-12-16) · [CNN P4 조작 진단](../experiments/human-placement-cnn-drop-pattern-2026-12-16.md)에서 짧은 하드드롭 패턴은 조건부 BFS를 꺼도 동일했다. A0가 소프트드롭을 새로 시작하는 시점은 연속 입력과 분리해 평가한다. 현재 정책을 유지한다.
 
 - 2026-12-16 [CNN P4 로컬 미리보기](../contracts/human-imitation-serving-artifact.md#cnn-p4-미리보기)에 Node.js 직접 추론을 연결했다. 기존 하이브리드와 P4를 로비에서 각각 선택할 수 있다. 운영 배포와 OCI 부하 평가는 진행하지 않았다.
