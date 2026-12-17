@@ -307,6 +307,8 @@ export function createTetrisRuntime({
     }
 
     const displayBridge = createRuntimeDisplayBridge(() => ({
+        board: mode === "single" ? null : gameState.board,
+        holdUsedThisDrop: gameState.holdUsedThisDrop,
         score: gameState.score,
         lines: gameState.lines,
         holdPieceType: gameState.holdPieceType,

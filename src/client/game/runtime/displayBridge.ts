@@ -25,6 +25,8 @@ export function createRuntimeDisplayBridge(
             score: values.score,
             lines: values.lines,
             holdPieceType: values.holdPieceType ?? null,
+            holdUsedThisDrop: values.holdUsedThisDrop ?? false,
+            stackRisk: stackRisk(values.board),
             nextPieceTypes: [
                 values.nextPieceTypes?.[0] ?? null,
                 values.nextPieceTypes?.[1] ?? null,
@@ -40,6 +42,8 @@ export function createRuntimeDisplayBridge(
         return snapshot.score === next.score
             && snapshot.lines === next.lines
             && snapshot.holdPieceType === next.holdPieceType
+            && snapshot.holdUsedThisDrop === next.holdUsedThisDrop
+            && snapshot.stackRisk === next.stackRisk
             && snapshot.nextPieceTypes[0] === next.nextPieceTypes[0]
             && snapshot.nextPieceTypes[1] === next.nextPieceTypes[1]
             && snapshot.nextPieceTypes[2] === next.nextPieceTypes[2]
@@ -95,7 +99,23 @@ export function createRuntimeDisplayBridge(
 import type { GamePhase } from "../state/stateFactory.ts";
 import type { PieceType } from "../state/blocks.ts";
 
+import type { Board } from "../core/board.ts";
+import { VISIBLE_ROWS } from "../state/config.ts";
+
+/** 고정 블록이 가시 영역 상단 4행이나 8행에 도달했는지 요약한다. 승패 판정과 독립적이다. */
+function stackRisk(board?: Board | null) {
+    if (board) {
+        const top = board.length - VISIBLE_ROWS;
+        for (let row = 0; row < top + 8; row++) {
+            if (board[row].some(cell => cell !== null)) return row < top + 4 ? "위험" : "주의";
+        }
+    }
+    return "안정";
+}
+
 export type RuntimeDisplayValues = {
+    board?: Board | null;
+    holdUsedThisDrop?: boolean;
     score: number;
     lines: number;
     holdPieceType?: PieceType | null;
@@ -104,6 +124,8 @@ export type RuntimeDisplayValues = {
     phase: GamePhase;
 };
 export type RuntimeDisplaySnapshot = {
+    holdUsedThisDrop: boolean;
+    stackRisk: ReturnType<typeof stackRisk>;
     score: number;
     lines: number;
     holdPieceType: PieceType | null;

@@ -17,7 +17,7 @@ export function PiecePreview({ pieceType, shapeOnly = false }: { pieceType: Piec
 
     return (
         <ul className={shapeOnly ? "next-grid piece-shape" : "next-grid"}
-            style={shapeOnly ? { gridTemplateColumns: `repeat(${columns}, 20px)` } : undefined}>
+            style={shapeOnly ? { gridTemplateColumns: `repeat(${columns}, var(--preview-cell, 20px))` } : undefined}>
             {Array.from({ length: 16 }, (_, index) => {
                 const active = occupied.has(`${Math.floor(index / 4)}:${index % 4}`);
                 const className = active && pieceType

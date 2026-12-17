@@ -1,5 +1,5 @@
 import { BrandLogo } from "../game/ui/brandLogo.tsx";
-import { TouchControls } from "../game/ui/touchControls.tsx";
+import { TouchControls, useTouchMode } from "../game/ui/touchControls.tsx";
 import type { InputController } from "../game/runtime/input.ts";
 import {
     StrictMode,
@@ -231,15 +231,17 @@ function PlayerHud({
 }
 
 /** 상대 runtime의 표시 snapshot을 구독하며 별도의 경기 상태를 저장하지 않는다. */
-function OpponentSummary({ handle, name, status }: { handle: DisplayHandle; name: string; status?: string }) {
+function OpponentSummary({ handle, name, status, badge }: { handle: DisplayHandle; name: string; status?: string; badge: Badge }) {
     const snapshot = useSyncExternalStore(handle.subscribeDisplay, handle.getDisplaySnapshot);
     return <aside className="opponent-summary" aria-label="상대 요약">
-        <strong>{name}</strong>
-        <span data-opponent-stat="status">{status || (snapshot.phase === "gameOver" ? "종료" : "플레이 중")}</span>
+        <strong>상대 · {name}</strong>
+        <span data-opponent-stat="status" className="stack-risk" data-risk={snapshot.stackRisk}>
+            {status || (snapshot.phase === "gameOver" ? "종료" : snapshot.stackRisk)}
+        </span>
+        {badge.title && <span className="mobile-fallback" role="status">{badge.text} · {badge.title}</span>}
         <div className="opponent-summary-stats">
             <span>점수 <b data-opponent-stat="score">{snapshot.score}</b></span>
             <span>줄 <b data-opponent-stat="lines">{snapshot.lines}</b></span>
-            <span>상대 대기 공격 <b data-opponent-stat="incoming">{snapshot.pendingGarbageLines}</b></span>
         </div>
     </aside>;
 }
@@ -392,6 +394,7 @@ function PlayerColumn({
 function MultiplayerGamePage() {
     const player1CanvasRef = useRef<HTMLCanvasElement>(null);
     const player2CanvasRef = useRef<HTMLCanvasElement>(null);
+    const { touch, mode, picker, layout } = useTouchMode();
     const soundToggleRef = useRef<HTMLButtonElement>(null);
     const themeToggleRef = useRef<HTMLButtonElement>(null);
     const homeButtonRef = useRef<HTMLAnchorElement>(null);
@@ -586,7 +589,7 @@ function MultiplayerGamePage() {
             if (!layer || window.innerWidth < 900) return;
             const from = source.getBoundingClientRect();
             const to = target.getBoundingClientRect();
-            if (Math.abs(from.top - to.top) > 30) return;
+            if (!from.width || !to.width || Math.abs(from.top - to.top) > 30) return;
             const bounds = layer.getBoundingClientRect();
             const direction = to.left > from.left ? 1 : -1;
             const startX = (direction === 1 ? from.right + 10 : from.left - 10) - bounds.left;
@@ -968,6 +971,7 @@ function MultiplayerGamePage() {
         };
     }, []);
 
+    const ownCanvas = pageInfo.mine === 1 ? player1CanvasRef.current : player2CanvasRef.current;
     const returnToLobby = () => window.location.replace("./multiLobby.html");
 
     function reportCollectionFailure(reason: string): void {
@@ -983,7 +987,7 @@ function MultiplayerGamePage() {
                     <div
                         className="room-info-badge"
                         id="multiRoomBadge"
-                        style={{ display: pageInfo.roomId ? "inline-flex" : "none" }}
+                        hidden={!pageInfo.roomId}
                     >
                         <span className="room-dot" />
                         <span id="roomCodeText">방 코드: {pageInfo.roomId ?? "-"}</span>
@@ -993,6 +997,7 @@ function MultiplayerGamePage() {
                     </p>}
                 </div>
                 <div className="multi-actions">
+                    {picker}
                     <button
                         ref={soundToggleRef}
                         id="soundToggle"
@@ -1025,6 +1030,7 @@ function MultiplayerGamePage() {
             {pageInfo.mine && displayHandles && <OpponentSummary
                 handle={pageInfo.mine === 1 ? displayHandles.player2 : displayHandles.player1}
                 name={pageInfo.mine === 1 ? pageInfo.player2Name : pageInfo.player1Name}
+                badge={pageInfo.mine === 1 ? pageInfo.player2Badge : pageInfo.player1Badge}
                 status={overlays[pageInfo.mine === 1 ? 1 : 0]?.text}
             />}
             <main className="multi-grid">
@@ -1055,7 +1061,10 @@ function MultiplayerGamePage() {
                     retryPending={retryPending}
                 />
             </main>
-            <TouchControls controller={inputController} />
+            {touch && pageInfo.mine && displayHandles && ownCanvas &&
+                <TouchControls key={layout} mode={mode} board={ownCanvas}
+                    controller={overlays[pageInfo.mine - 1] ? null : inputController}
+                    display={pageInfo.mine === 1 ? displayHandles.player1 : displayHandles.player2} />}
             <div ref={combatLayerRef} className="combat-layer" aria-hidden="true" />
         </div>
     );

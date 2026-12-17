@@ -573,6 +573,7 @@ body.home-page {
         padding: 0;
 }
 
+#multiLobbyRoot .main { padding-top: 10px; }
 #multiLobbyRoot .lobby-grid {
         display: grid;
         grid-template-columns: minmax(0, 1.35fr) minmax(300px, 1fr);
@@ -1109,6 +1110,16 @@ body.home-page {
     .input-box,
     .input-wrapper .input-box { font-size: max(16px, 1rem); }
 }
+@media (pointer: coarse) and (max-width: 520px) {
+    .container.home-page { padding-block: 8px; }
+    .home-page .main.home-main { padding-top: 20px; gap: 8px; }
+    .home-heading { margin-bottom: 16px; }
+    .home-page .hero-title { font-size: min(11vw, 2.7rem); }
+    .home-eyebrow, .home-intro { display: none; }
+    .mode-grid { gap: 12px; }
+    .mode-option { min-height: 0; gap: 12px; padding: 14px; }
+    .mode-caption { margin-bottom: 4px; }
+}
 @media (max-width: 768px) {
     #multiLobbyRoot .container { padding: 16px; }
     #multiLobbyRoot .header { padding: 0 0 12px; }
@@ -1118,4 +1129,107 @@ body.home-page {
         box-sizing: border-box;
         height: max(380px, calc(100dvh - 300px));
     }
+}
+
+@media (pointer: coarse) and (orientation: landscape) {
+    body.home-page { padding: 0; }
+    .container.home-page, #multiLobbyRoot .container {
+        margin: 0 auto;
+        padding: max(4px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
+            max(4px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+    }
+    .home-page .header, #multiLobbyRoot .header { padding: 0 0 6px; }
+    .home-page .main.home-main {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        align-items: center;
+        gap: 0 8px;
+        padding: 8px 0 0;
+        max-width: 700px;
+        margin: auto;
+    }
+    .home-modes { display: contents; }
+    .home-heading { grid-column: 1/-1; margin: 0 0 8px; }
+    .home-page .hero-title { font-size: clamp(30px, 9dvh, 46px); }
+    .home-eyebrow, .home-intro { display: none; }
+    .mode-grid { grid-column: 1/-1; width: 100%; max-width: none; gap: 12px; grid-template-columns: 1fr 1fr; }
+    .mode-option { min-height: 0; min-width: 0; gap: 8px; padding: clamp(10px, 3dvh, 20px); }
+    .mode-caption { margin-bottom: 4px; }
+    .mode-option h3 { font-size: 20px; margin-bottom: 2px; }
+    .mode-option .mode-button { min-height: 44px; }
+    .mode-option form { gap: 6px; }
+    .home-data-note { margin: 0; text-align: left; }
+    .home-guide { font-size: 13px; }
+    .home-guide:has(details[open]) { grid-column: 1/-1; }
+    .home-page .footer { margin: 0; padding: 4px 0; font-size: 12px; }
+
+}
+
+/* 높이가 낮은 가로 화면에서는 대기실과 채팅을 탭으로 전환한다. */
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 700px) {
+    #multiLobbyRoot .main {
+        display: grid;
+        grid-template-columns: minmax(190px, 34%) 1fr;
+        gap: 6px 12px;
+        align-items: center;
+        padding: 6px 0 0;
+    }
+    #multiLobbyRoot .lobby-grid { grid-column: 1/-1; grid-template-columns: minmax(0, 1fr); margin: 0; }
+    #multiLobbyRoot .lobby-feedback { font-size: 13px; }
+    #multiLobbyRoot .action-box { padding: 6px 10px; gap: 6px; }
+    #multiLobbyRoot .action-box[data-idle="true"] { display: none; }
+    #multiLobbyRoot .action-box h2, #multiLobbyRoot .action-box h3 { font-size: 17px; }
+    #multiLobbyRoot .action-box p { font-size: 13px; line-height: 1.35; }
+    #multiLobbyRoot .main :is(.btn, .input-box, .room-copy-btn) {
+        min-height: 44px;
+        box-sizing: border-box;
+        padding: 6px 10px;
+    }
+    #multiLobbyRoot .join-group { margin: 0; gap: 6px; }
+    #multiLobbyRoot .room-join-box:has(#pveCreateControls:not([hidden])) {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        align-items: center;
+        column-gap: 12px;
+    }
+    #createRoomControls:not([hidden]) { display: contents; }
+    #pveCreateControls { grid-area: 1/2/5/3; }
+    .difficulty-selector { min-width: 0; }
+    .difficulty-selector legend { line-height: 14px; margin-bottom: 2px; }
+    .difficulty-options { padding: 2px; }
+    .difficulty-option:only-child { grid-column: 1/-1; }
+    .room-join-box:has([role="note"]) > :is(h3, p) { display: none; }
+    #pveCreateControls:has([role="note"]) { display: contents; }
+    #aiPolicySelector { grid-area: 1/2; }
+    #aiDifficultySelector { grid-area: 2/2; }
+    #btnCreatePveRoom { grid-area: 3/2; }
+    #multiLobbyRoot #pveCreateControls [role="note"] { grid-area: 1/1; font-size: 12px; line-height: 1.25; text-wrap: pretty; }
+    .difficulty-option span { padding: 0; display: grid; place-items: center; min-height: 38px; }
+
+    #multiLobbyRoot .action-box:has(.room-status:not([hidden])) {
+        display: grid;
+        grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+        column-gap: 16px;
+        align-items: center;
+    }
+    .room-status { grid-area: 1/1/5/2; min-width: 0; gap: 6px; }
+    .room-status-row { gap: 4px; }
+    .room-players { gap: 4px; }
+    .room-players li { padding: 4px; gap: 6px; font-size: 13px; }
+    .room-players strong { text-overflow: ellipsis; overflow: hidden; white-space: nowrap; }
+    .room-players li > span { flex-shrink: 0; }
+    #multiLobbyRoot .chat-panel {
+        box-sizing: border-box;
+        height: max(164px, calc(100dvh - 126px));
+        padding: 6px 12px;
+    }
+    .chat-panel .card-title { display: none; }
+    .chat-messages { margin-bottom: 4px; padding: 4px 0; }
+    .chat-msg { margin-bottom: 4px; }
+    .chat-bubble { padding: 4px 8px; }
+}
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 389px) {
+    .home-heading, .mode-caption { display: none; }
+    .mode-option { padding: 8px; }
+    .mode-option p { font-size: 13px; }
 }

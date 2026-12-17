@@ -1,5 +1,5 @@
 import { BrandLogo } from "../game/ui/brandLogo.tsx";
-import { TouchControls } from "../game/ui/touchControls.tsx";
+import { TouchControls, useTouchMode } from "../game/ui/touchControls.tsx";
 import type { InputController } from "../game/runtime/input.ts";
 import { StrictMode, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
@@ -87,6 +87,7 @@ function SingleGamePage() {
     const nextRootRef = useRef<HTMLDivElement>(null);
     const holdRootRef = useRef<HTMLDivElement>(null);
     const gameOverRootRef = useRef<HTMLDivElement>(null);
+    const { touch, mode, picker, layout } = useTouchMode();
     const soundToggleRef = useRef<HTMLButtonElement>(null);
     const themeToggleRef = useRef<HTMLButtonElement>(null);
     const runtimeRef = useRef<TetrisRuntime | null>(null);
@@ -157,6 +158,7 @@ function SingleGamePage() {
                     <span ref={scoreRootRef} className="score" />
                 </div>
                 <div className="header-actions">
+                    {picker}
                     <button ref={soundToggleRef} id="soundToggle" className="sound-toggle"
                         type="button" aria-pressed="false">사운드 켜기</button>
                     <button ref={themeToggleRef} id="themeToggle" className="sound-toggle"
@@ -198,7 +200,9 @@ function SingleGamePage() {
                 </aside>
             </main>
 
-            <TouchControls controller={inputController} />
+            {touch && displayHandle && boardCanvasRef.current &&
+                <TouchControls key={layout} mode={mode} controller={inputController}
+                    display={displayHandle} board={boardCanvasRef.current} />}
             {hudRoots && (
                 <SingleHud
                     handle={displayHandle}

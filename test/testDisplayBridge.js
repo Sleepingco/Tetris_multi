@@ -91,3 +91,19 @@ test("display bridge는 pending garbage가 바뀔 때만 한 번 알린다", asy
     assert.equal(bridge.publishDisplay(), false);
     assert.equal(calls, 1);
 });
+
+test("상대 위험도는 고정 블록 높이 구간이 바뀔 때만 갱신한다", async () => {
+    const { createRuntimeDisplayBridge } = await import("../src/client/game/runtime/displayBridge.ts");
+    const board = Array.from({ length: 40 }, () => Array(10).fill(null));
+    const bridge = createRuntimeDisplayBridge(() => ({ board, score: 0, lines: 0, phase: "playing" }));
+    board[28][0] = "bar";
+    assert.equal(bridge.publishDisplay(), false);
+    board[27][0] = "bar";
+    assert.equal(bridge.publishDisplay(), true);
+    assert.equal(bridge.getDisplaySnapshot().stackRisk, "주의");
+    board[24][0] = "bar";
+    assert.equal(bridge.publishDisplay(), false);
+    board[23][0] = "bar";
+    bridge.publishDisplay();
+    assert.equal(bridge.getDisplaySnapshot().stackRisk, "위험");
+});

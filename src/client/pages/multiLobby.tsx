@@ -45,6 +45,7 @@ type ChatResult = ServerToClientParsedPayload<"chat:result">;
 type Session = PlayerSession;
 type RequestType = "create" | "join" | "leave" | "start" | "sync" | null;
 type View = "join" | "pve" | "room";
+const tabbedLobby = "(max-width: 768px), (pointer: coarse) and (orientation: landscape) and (max-height: 700px)";
 type DisplayMessage = {
     id: number;
     sender: string;
@@ -111,7 +112,7 @@ function MultiLobbyPage() {
     const [nickname, setNickname] = useState(initialNickname);
     const [room, setRoom] = useState<Room | null>(null);
     const [view, setView] = useState<View>("join");
-    const [mobileLayout, setMobileLayout] = useState(() => window.matchMedia("(max-width: 768px)").matches);
+    const [mobileLayout, setMobileLayout] = useState(() => window.matchMedia(tabbedLobby).matches);
     const [lobbyTab, setLobbyTab] = useState<"room" | "chat">("room");
     const [sessionReady, setSessionReady] = useState(false);
     const [pendingRequest, setPendingRequest] = useState<RequestType>(null);
@@ -179,7 +180,7 @@ function MultiLobbyPage() {
     }, []);
 
     useEffect(() => {
-        const query = window.matchMedia("(max-width: 768px)");
+        const query = window.matchMedia(tabbedLobby);
         const update = () => setMobileLayout(query.matches);
         query.addEventListener("change", update);
         return () => query.removeEventListener("change", update);
@@ -431,7 +432,7 @@ function MultiLobbyPage() {
                 </nav>
             </header>
 
-            <main className="main" style={{ paddingTop: 10 }}>
+            <main className="main">
                 <div className="lobby-tabs" role="tablist" aria-label="로비 화면" hidden={!mobileLayout}
                     onKeyDown={event => {
                         if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
@@ -453,7 +454,7 @@ function MultiLobbyPage() {
                 <div className="lobby-grid">
                     <section className="action-panel" id="lobby-room-panel" hidden={mobileLayout && lobbyTab !== "room"}
                         role={mobileLayout ? "tabpanel" : undefined} aria-labelledby={mobileLayout ? "lobby-tab-room" : undefined}>
-                        <div className="action-box">
+                        <div className="action-box" data-idle={!room && sessionReady && !pendingRequest && !needsRoomSync}>
                             <h2>{room ? "대기실" : "친구와 대전"}</h2>
                             <p id="primaryActionDesc">{primaryDescription}</p>
                             <div id="roomStatus" className="room-status" hidden={view !== "room" || !room}>

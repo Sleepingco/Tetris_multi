@@ -907,6 +907,7 @@ kbd {
 /* -----------------------------
   * Multiplayer Room Info Badge
   * ----------------------------- */
+.room-info-badge[hidden] { display: none; }
 .room-info-badge {
     display: inline-flex;
     align-items: center;
@@ -984,9 +985,7 @@ kbd {
         margin-top: calc(max(0px, min(var(--board-width), 100vw - 256px)) * 0.4);
     }
 
-    .single-layout .next-preview .next-grid {
-        grid-template-columns: repeat(4, 16px) !important;
-    }
+    .single-layout { --preview-cell: 16px; }
 
     .single-layout .next-preview .next-cell { width: 16px; height: 16px; }
 
@@ -1116,156 +1115,351 @@ kbd {
     overflow-wrap: anywhere;
 }
 
-.touch-controls {
-    width: min(100%, 560px);
-    margin: 12px auto;
-    padding: 8px 12px max(12px, env(safe-area-inset-bottom));
-    box-sizing: border-box;
-}
-.touch-controls-buttons button {
-    min-height: 48px;
-    min-width: 48px;
-    color: inherit;
-    background: var(--game-control-bg);
-    border: 1px solid currentColor;
-    border-radius: 8px;
-    font: inherit;
-}
-.touch-controls-buttons:not([hidden]) {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 8px;
-    margin-top: 8px;
-    touch-action: none;
-    user-select: none;
-}
-.touch-controls-buttons button[aria-pressed="true"] {
-    background: var(--game-overlay-button-bg);
-    color: var(--game-overlay-button-text);
-}
-.touch-controls button:focus-visible { outline: 3px solid #d5b65c; outline-offset: 3px; }
+.opponent-summary { display: none; }
 
-@media (orientation: landscape) and (max-height: 600px) {
-    .single-wrapper:has(.touch-controls-buttons:not([hidden])),
-    .multi-wrapper:has(.touch-controls-buttons:not([hidden])) {
+/* 터치 화면은 내 보드와 조작판을 같은 뷰포트에 둔다. 캔버스의 상단 4행도 포함한다. */
+@media (pointer: coarse) {
+    body { padding: 0; }
+    .single-wrapper, .multi-wrapper {
+        --bottom: max(16px, env(safe-area-inset-bottom));
+        --top: max(6px, env(safe-area-inset-top));
+        --simple-key-height: clamp(76px, 10dvh, 92px);
+        --board-width: min(300px, calc(100vw - 162px), calc((100dvh - var(--top) - var(--bottom) - 236px) / 2.4));
+        --preview-cell: clamp(10px, 3vw, 16px);
+        position: relative;
         display: grid;
-        grid-template-columns: minmax(0, 1fr) 240px;
+        grid-template-columns: 1fr var(--board-width) 1fr;
+        grid-template-areas: ". . ." "me me me" "hold field next" "keys keys keys" "keys keys keys";
+        grid-template-rows: 44px 56px minmax(0, 1fr) 48px 52px;
         gap: 8px;
-        --board-width: clamp(60px, calc((100dvh - 140px) / 2.4), 160px);
+        width: min(100%, 650px);
+        height: 100dvh;
+        padding: var(--top) 12px var(--bottom);
+        align-items: center;
+        background: var(--game-bg);
+        border: 0;
     }
-    :is(.single-wrapper, .multi-wrapper):has(.touch-controls-buttons:not([hidden])) > header {
-        grid-column: 1 / -1;
+    .single-wrapper {
+        grid-template-rows: 44px 40px minmax(0, 1fr) 48px 52px;
+        --board-width: min(300px, calc(100vw - 162px), calc((100dvh - var(--top) - var(--bottom) - 220px) / 2.4));
+    }
+    .single-layout { --preview-cell: inherit; }
+    .single-layout, .multi-grid, .player-column.is-mine, .is-mine .player-panels,
+    .is-mine .panel--left, .is-mine .board-with-incoming, .touch-controls { display: contents; }
+    .single-hold .controls-details, .player-column:not(.is-mine), .multi-header .room-info-badge { display: none; }
+    .multi-title, .single-header .page-title { grid-area: 1/1/2/3; justify-self: start; }
+    .multi-title [role="status"] {
+        position: absolute;
+        top: 56px;
+        left: 12px;
+        z-index: 4;
+        background: var(--game-panel);
+    }
+    .multi-wrapper .multi-title { gap: 0; }
+
+    .single-header .scoreboard, .player-column.is-mine .player-header, .opponent-summary {
+        grid-area: me;
+        min-width: 0;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 4px;
+        padding: 6px 10px;
+        height: 100%;
+        border-radius: 10px;
+        background: var(--game-panel);
+        font-size: 12px;
+    }
+    .multi-wrapper .is-mine .player-header, .opponent-summary {
+        flex-wrap: nowrap;
+        width: calc(50% - 4px);
+    }
+    .multi-wrapper .player-column.is-mine .player-header {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 2px;
+    }
+    .player-id-wrap { min-width: 0; display: flex; gap: 5px; align-items: baseline; grid-column: 1/-1; }
+    .player-id-wrap > span { flex: none; }
+    .player-stats .stat { flex-direction: row; align-items: baseline; gap: 4px; }
+    .player-stats .stat.stat--incoming { display: none; }
+    .player-id, .opponent-summary strong, .opponent-summary [data-opponent-stat="status"] {
+        white-space: nowrap;
+        text-overflow: ellipsis;
+        overflow: hidden;
+        font-size: 13px;
+    }
+    .player-id-wrap > span, .player-stats .label { color: var(--game-muted); font-size: 11px; }
+    .player-stats { grid-column: 1/-1; flex-wrap: nowrap; gap: 6px; }
+    .player-stats .score, .player-stats .lines { font-size: 15px; }
+    .opponent-summary {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        justify-self: end;
+        position: relative;
+    }
+    .opponent-summary-stats { grid-column: 1/-1; display: flex; gap: 8px; }
+    .stack-risk { color: var(--game-muted); font-weight: 700; }
+    .stack-risk[data-risk="주의"] { color: var(--game-accent); }
+    .stack-risk[data-risk="위험"] { color: var(--game-danger); }
+    .mobile-fallback {
+        position: absolute;
+        z-index: 2;
+        top: 100%;
+        right: 0;
+        background: var(--game-panel);
         padding: 4px;
+        max-width: 100%;
+        overflow-wrap: anywhere;
     }
-    :is(.single-wrapper, .multi-wrapper):has(.touch-controls-buttons:not([hidden])) > .touch-controls {
-        width: 100%;
+
+    .single-layout > .playfield, .multi-wrapper .player-column.is-mine .board-with-incoming .playfield {
+        grid-area: field;
+        width: var(--board-width);
+        justify-self: center;
+        padding: 0;
+    }
+    .playfield .playground { width: 100%; }
+    .playfield .playground::before {
+        content: "";
+        position: absolute;
+        inset: 0 0 auto;
+        height: var(--board-visible-top);
+        border-bottom: 1px dashed var(--game-border);
+        pointer-events: none;
+    }
+    .game-text { font-size: clamp(14px, 4vw, 22px); text-align: center; gap: 10px; }
+    .game-text > button { min-height: 44px; padding: 6px; font-size: 14px; }
+    .is-mine .combat-feedback {
+        grid-area: field;
+        position: relative;
+        align-self: start;
+        z-index: 3;
+        pointer-events: none;
+    }
+    .combat-notice { background: var(--game-panel); font-size: 12px; padding: 2px 6px; }
+    .playfield > .combat-achievement { bottom: auto; top: 0; }
+    .single-layout > .single-hold, .single-layout > .next-strip, .is-mine .panel-section {
+        grid-area: hold;
         margin: 0;
-        padding: 4px;
+        align-self: start;
+        justify-self: center;
+        width: min(100%, 76px);
+        padding: 8px 0;
+        border-radius: 10px;
+        border: 1px solid var(--game-border);
+        background: var(--game-panel);
+    }
+    .single-layout > .next-strip, .is-mine .next-strip { grid-area: next; }
+    .single-layout h2, .is-mine .panel h2 { font-size: 11px; margin-bottom: 8px; }
+    .next-preview { gap: 10px; }
+    .next-slot { min-height: 0; height: calc(2 * var(--preview-cell) + 2px); }
+    .single-layout .next-grid, .is-mine .next-grid {
+        grid-template-columns: repeat(4, var(--preview-cell));
+        border: 0;
+        padding: 0;
+        gap: 1px;
+        background: transparent;
+    }
+    .single-layout .next-preview .next-cell, .single-layout .next-cell, .is-mine .next-cell {
+        width: var(--preview-cell);
+        height: var(--preview-cell);
+        border-radius: 2px;
+    }
+
+    .multi-wrapper .player-column.is-mine .incoming-root {
+        grid-area: 4/1/5/-1;
+        justify-self: center;
+        align-self: center;
+        width: min(50%, 230px);
+        pointer-events: none;
+    }
+    .incoming-rail { flex-direction: row; gap: 5px; }
+    .incoming-rail-label { display: contents; }
+    .incoming-rail-label strong { font-size: 13px; order: 2; white-space: nowrap; }
+    .incoming-rail-label strong::after { content: "줄"; }
+    .incoming-meter {
+        position: static;
+        direction: rtl;
+        grid-template-columns: repeat(20, minmax(0, 1fr));
+        grid-template-rows: 1fr;
+        height: 8px;
+        padding: 0;
+        gap: 1px;
+        border: 0;
+    }
+    .incoming-segment { border: 0; }
+    .incoming-segment:not(.is-filled) { background: color-mix(in srgb, var(--game-board-bg), var(--game-text) 18%); }
+    .incoming-overflow { display: none; }
+
+    .touch-controls-buttons, .board-taps {
+        display: grid;
+        touch-action: none;
+        user-select: none;
+        -webkit-user-select: none;
+        -webkit-touch-callout: none;
+    }
+    .touch-controls-buttons {
+        grid-area: keys;
+        align-self: stretch;
+        grid-template-columns: 1.32fr minmax(44px, 1fr) 1.43fr minmax(44px, 1fr) 1.32fr;
+        grid-template-rows: 48px 1fr;
+        gap: 8px;
+        pointer-events: none;
+    }
+    .touch-controls-buttons button {
+        grid-row: 2;
+        min-width: 0;
+        pointer-events: auto;
+        border-radius: 12px;
+        border: 1px solid color-mix(in srgb, var(--game-border), var(--game-text) 28%);
+        color: var(--game-text);
+        background: var(--game-control-bg);
+        box-shadow: inset 0 -3px #0002;
+        font: 700 24px/1 system-ui;
+    }
+    .touch-controls-buttons button[data-action="rotate_ccw"] { grid-area: 1/1; }
+    .touch-controls-buttons button[data-action="rotate"] { grid-area: 1/-2; }
+    .touch-controls-buttons button[data-action^="rotate"] { color: var(--game-accent); }
+    :root[data-theme="dark"] .touch-controls-buttons button:not([data-action^="rotate"], [data-action="hard_drop"], [aria-pressed="true"]) {
+        background: #2b313a;
+    }
+    .touch-controls-buttons button:is([data-action="hold"], [data-action="hard_drop"]) { font-size: 13px; }
+    .touch-controls-buttons button[data-action="hard_drop"] {
+        background: #f0bb46;
+        border-color: #ffcf6b;
+        color: #201804;
+        font-weight: 850;
+    }
+    .touch-controls-buttons button:disabled { opacity: .55; box-shadow: none; }
+    .touch-controls-buttons button[aria-pressed="true"] {
+        color: var(--game-overlay-button-text);
+        background: var(--game-overlay-button-bg);
+        box-shadow: inset 0 2px 4px #0004;
+    }
+    .board-taps { position: absolute; inset: 0; grid-template-columns: 1fr 1fr; }
+    .board-taps button {
+        color: var(--game-muted);
+        background: transparent;
+        border: 0;
+        padding: 6px;
+        font-size: 19px;
+        text-align: left;
+    }
+    .board-taps button:last-child { text-align: right; }
+    .board-taps small { display: block; font-size: 11px; }
+    .board-taps button:active { background: color-mix(in srgb, var(--game-accent) 12%, transparent); }
+    .board-taps button:disabled span { visibility: hidden; }
+    .board-taps button:enabled span { animation: tap-hint 4s forwards; }
+    .board-taps button:focus-visible { outline-offset: -4px; }
+    .board-taps button:focus-visible span { animation: none; }
+    @keyframes tap-hint { 0%, 75% { opacity: 1; } 100% { opacity: 0; } }
+
+    /* 간단 조작은 회전 버튼 자리를 사용한다. 상단 4행의 스폰·회전도 그대로 보인다. */
+    .touch-controls[data-mode="simple"] .touch-controls-buttons {
+        grid-template-rows: 1fr var(--simple-key-height);
+    }
+    .touch-controls[data-mode="simple"] button[data-action] { font-size: 30px; }
+    .touch-controls[data-mode="simple"] button:is([data-action="hold"], [data-action="hard_drop"]) {
+        font-size: clamp(13px, 3.8vw, 16px);
+    }
+    .playground:has(.board-taps) {
+        background:
+            linear-gradient(to right, var(--game-board-grid) 1px, transparent 1px) 0 0 / 10% 100%,
+            linear-gradient(var(--game-board-grid) 1px, transparent 1px) 0 0 / 100% calc(100% / 24),
+            color-mix(in srgb, var(--game-board-bg) 55%, var(--game-bg));
+        border-radius: 4px;
+        outline: 1px solid var(--game-border);
+    }
+    .playfield:has(.board-taps) { align-self: start; }
+}
+@media (pointer: coarse) and (orientation: portrait) {
+    :is(.multi-wrapper, .single-wrapper):has([data-mode="simple"]) {
+        /* 헤더와 점수 각 44px, 공격 표시 20px, 행 간격 4개가 총 140px이다. */
+        --board-width: min(300px, 100vw - 148px, (100dvh - var(--top) - var(--bottom) - 140px - var(--simple-key-height)) / 2.4);
+        grid-template-rows: 44px 44px minmax(0, 1fr) 20px var(--simple-key-height);
+    }
+    .touch-controls[data-mode="simple"] .touch-controls-buttons {
+        grid-area: 5/1/6/-1;
+        grid-template-rows: 1fr;
+    }
+    .touch-controls[data-mode="simple"] button[data-action] { grid-row: 1; }
+    .multi-wrapper:has([data-mode="simple"]) .player-column.is-mine .player-header,
+    .multi-wrapper:has([data-mode="simple"]) .opponent-summary {
+        padding-block: 3px;
+        row-gap: 1px;
+    }
+}
+
+@media (pointer: coarse) and (orientation: landscape) {
+    .multi-wrapper, .single-wrapper {
+        --side: max(12px, env(safe-area-inset-left), env(safe-area-inset-right));
+        --board-width: min(300px, max(100px, calc(100vw - 2 * var(--side) - 432px)), calc((100dvh - var(--bottom) - var(--top) - 32px) / 2.4));
+        --preview-cell: clamp(8px, 1.24vw, 16px);
+        width: min(100%, 1200px);
+        padding-inline: var(--side);
+        grid-template-areas: "brand field actions" "me field opponent" "previews field opponent" "rot field rot2" "controls meter controls2";
+        grid-template-rows: 44px 1fr 1fr 48px 52px;
+        grid-template-columns: minmax(0, 1fr) var(--board-width) minmax(0, 1fr);
+        column-gap: 12px;
+    }
+    .single-layout > .playfield, .multi-wrapper .player-column.is-mine .board-with-incoming .playfield {
+        grid-area: 1/2/6/3;
         align-self: start;
     }
-    .multi-wrapper:has(.touch-controls-buttons:not([hidden])) .multi-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 4px;
+    .multi-wrapper .player-column.is-mine .incoming-root { grid-area: 5/2; width: 100%; align-self: end; height: 24px; }
+    .incoming-rail-label strong, .incoming-rail-label { font-size: 11px; }
+    .incoming-rail { gap: 3px; }
+    .multi-wrapper .player-column.is-mine .player-header, .single-wrapper .scoreboard {
+        width: 100%;
+        height: fit-content;
     }
-    .multi-wrapper:has(.touch-controls-buttons:not([hidden])) .player-column { padding: 4px; }
-    .multi-wrapper:has(.touch-controls-buttons:not([hidden])) .player-panels {
-        grid-template-columns: 52px minmax(0, 1fr);
-        gap: 4px;
+    .opponent-summary { grid-area: 2/3; width: 100%; align-self: center; height: fit-content; }
+    .single-layout > .single-hold, .is-mine .panel-section {
+        grid-area: previews;
+        width: 22%;
+        justify-self: start;
+        align-self: center;
     }
-    .multi-wrapper:has(.touch-controls-buttons:not([hidden])) .board-with-incoming {
-        grid-template-columns: minmax(0, var(--board-width)) 24px;
-        gap: 4px;
+    .single-layout > .next-strip, .is-mine .next-strip { grid-area: previews; justify-self: end; width: 75%; align-self: center; }
+    .next-preview { display: flex; align-items: center; justify-content: space-evenly; gap: 0; }
+    .next-slot { width: 23%; }
+    .hold-preview { height: calc(2 * var(--preview-cell) + 2px); }
+    .hold-preview .next-grid { --preview-cell: clamp(7px, 1vw, 12px); }
+    .hold-preview .next-cell { border-radius: 1px; }
+    .touch-controls-buttons {
+        grid-area: 4/1/6/-1;
+        grid-template-columns: 1.6fr 1.4fr calc(var(--board-width) + 8px) 1.08fr .92fr 1fr;
+        grid-template-rows: 48px 1fr;
     }
-    .multi-wrapper:has(.touch-controls-buttons:not([hidden])) .player-panels > .panel--left { padding: 0; }
+    .touch-controls-buttons button[data-action="hard_drop"] { grid-column: 4; }
+    .touch-controls-buttons button[data-action="hold"] { grid-column: 5; }
+    .touch-controls-buttons button[data-action="move_right"] { grid-column: 6; }
+    .is-mine .combat-feedback { grid-area: 1/2; }
+    .playfield > .combat-achievement { top: 5px; }
 }
-
-@media (orientation: portrait) and (max-width: 820px) {
-    .multi-wrapper:has(.touch-controls-buttons:not([hidden])) {
-        --board-width: clamp(80px, calc((100dvh - 500px) / 2.4), 220px);
+@media (pointer: coarse) and (orientation: landscape) and (min-width: 740px) and (min-height: 350px) {
+    .multi-wrapper { --mini-width: clamp(40px, (100dvh - 270px) / 2.4, 60px); }
+    .multi-wrapper .player-column:not(.is-mine), .opponent-summary {
+        grid-area: opponent;
+        align-self: start;
     }
-    .multi-wrapper:has(.touch-controls-buttons:not([hidden])) .multi-grid { display: contents; }
-    .multi-wrapper:has(.touch-controls-buttons:not([hidden])) .player-column.is-mine { order: 1; }
-    .multi-wrapper:has(.touch-controls-buttons:not([hidden])) .touch-controls { order: 2; margin: 0 auto; }
-    .multi-wrapper:has(.touch-controls-buttons:not([hidden])) .player-column:not(.is-mine) { order: 3; }
-}
-
-@media (max-width: 1100px) {
-    .multi-wrapper:has(.touch-controls-buttons:not([hidden])) .player-column[data-player="2"] .panel--left {
-        grid-column: 1;
+    .multi-wrapper .player-column:not(.is-mine) {
+        display: block;
+        justify-self: end;
+        width: calc(var(--mini-width) + 12px);
+        margin: 0;
+        padding: 6px;
+        border: 0;
+        position: relative;
+        pointer-events: none;
     }
-    .multi-wrapper:has(.touch-controls-buttons:not([hidden])) .player-column[data-player="2"] .board-with-incoming {
-        grid-column: 2;
+    .player-column:not(.is-mine) :is(.player-header, .panel--left, .incoming-root, .combat-feedback, .game-text, .combat-achievement) {
+        display: none !important;
     }
-    .multi-wrapper:has(.touch-controls-buttons:not([hidden])) .player-column[data-player="2"] .incoming-root {
-        grid-column: 2;
-    }
-    .multi-wrapper:has(.touch-controls-buttons:not([hidden])) .player-column[data-player="2"] .playfield {
-        grid-column: 1;
-    }
-    .multi-wrapper:has(.touch-controls-buttons:not([hidden])) .player-column[data-player="2"] .board-with-incoming {
-        grid-template-columns: minmax(0, var(--board-width)) 48px;
-    }
-}
-@media (orientation: landscape) and (max-height: 600px) and (max-width: 1100px) {
-    .multi-wrapper:has(.touch-controls-buttons:not([hidden])) .player-column[data-player="2"] .board-with-incoming {
-        grid-template-columns: minmax(0, var(--board-width)) 24px;
-    }
-}
-@media (max-width: 1100px) {
-    .multi-wrapper:has(.touch-controls-buttons:not([hidden])) .player-column[data-player="2"] .player-panels {
-        grid-template-columns: 96px minmax(0, 1fr);
-    }
-}
-@media (orientation: landscape) and (max-height: 600px) and (max-width: 1100px) {
-    .multi-wrapper:has(.touch-controls-buttons:not([hidden])) .player-column[data-player="2"] .player-panels {
-        grid-template-columns: 52px minmax(0, 1fr);
-    }
-}
-@media (orientation: landscape) and (max-height: 600px) {
-    .multi-wrapper:has(.touch-controls-buttons:not([hidden])) {
-        --board-width: clamp(60px, calc((100dvh - 180px) / 2.4), 160px);
-    }
-}
-@media (max-width: 1100px) {
-    .multi-wrapper:has(.touch-controls-buttons:not([hidden])) .player-panels > .panel--left {
-        margin-top: 0;
-    }
-}
-
-
-.touch-controls-buttons,
-.touch-controls-buttons button {
-    -webkit-user-select: none;
-    user-select: none;
-    -webkit-touch-callout: none;
-}
-.touch-controls-buttons button { font-size: 1.2rem; font-weight: 600; }
-.touch-controls-buttons button[data-action="hold"],
-.touch-controls-buttons button[data-action="hard_drop"] { font-size: 0.85rem; letter-spacing: 0.04em; }
-.touch-controls-buttons button[data-action="hard_drop"] {
-    grid-column: span 2;
-    background: var(--game-overlay-button-bg);
-    color: var(--game-overlay-button-text);
-    border: 2px solid var(--game-accent);
-}
-.touch-controls-buttons button[data-action="hard_drop"][aria-pressed="true"] { filter: brightness(0.85); }
-.opponent-summary { display: none; }
-@media (pointer: coarse) {
-    .single-hold .controls-details { display: none; }
-}
-@media (pointer: coarse) and (orientation: portrait) and (max-width: 820px) {
+    .player-column:not(.is-mine) :is(.player-panels, .board-with-incoming) { display: block; }
     .opponent-summary {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 4px 12px;
-        padding: 8px 10px;
-        border: 1px solid var(--game-border);
-        border-radius: 6px;
-        background: var(--game-panel);
-        color: var(--game-text);
-        font-size: 0.75rem;
+        justify-self: start;
+        width: calc(100% - var(--mini-width) - 20px);
     }
-    .opponent-summary > strong { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .opponent-summary-stats { display: flex; flex-wrap: wrap; gap: 4px 12px; width: 100%; }
 }

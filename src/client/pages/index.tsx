@@ -1,3 +1,4 @@
+import { useTouchMode } from "../game/ui/touchControls.tsx";
 import { BrandLogo } from "../game/ui/brandLogo.tsx";
 import { StrictMode, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
@@ -22,6 +23,7 @@ function createGuestNickname(): string {
  * - bfcache에서 돌아오면 오래된 effect 상태를 재사용하지 않도록 페이지를 새로 읽는다.
  */
 function IndexPage() {
+    const { touch, picker } = useTouchMode();
     const [nickname, setNickname] = useState("");
     const themeToggleRef = useRef<HTMLButtonElement>(null);
     const soundToggleRef = useRef<HTMLButtonElement>(null);
@@ -61,6 +63,7 @@ function IndexPage() {
             <header className="header page-header">
                 <h1 className="brand"><BrandLogo /></h1>
                 <nav className="nav">
+                    {picker}
                     <button ref={soundToggleRef} id="soundToggle" type="button" className="btn ghost"
                         aria-pressed="false">사운드 켜기</button>
                     <button ref={themeToggleRef} id="themeToggle" type="button" className="btn ghost"
@@ -111,7 +114,7 @@ function IndexPage() {
 
                 <section className="home-guide">
                     <details id="guide" className="guide-disclosure">
-                        <summary>조작법 보기</summary>
+                        <summary>{touch ? "키보드 조작법 보기" : "조작법 보기"}</summary>
                         <ul>
                             <li><kbd>←</kbd><span>왼쪽 이동</span></li>
                             <li><kbd>→</kbd><span>오른쪽 이동</span></li>

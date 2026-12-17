@@ -96,3 +96,80 @@
     #themeToggle[aria-pressed="true"] { --header-icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%224%22%2F%3E%3Cpath%20d%3D%22M12%202v2m0%2016v2M2%2012h2m16%200h2M5%205l1.5%201.5m11%2011L19%2019M5%2019l1.5-1.5m11-11L19%205%22%2F%3E%3C%2Fsvg%3E"); }
     .home-btn { --header-icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22m3%2010%209-7%209%207M5%209v12h5v-7h4v7h5V9%22%2F%3E%3C%2Fsvg%3E"); }
 }
+
+/* 홈에서 고른 조작을 싱글과 대전에서도 같은 메뉴로 바꾼다. */
+.touch-mode, #touch-options button {
+    min-height: 44px;
+    min-width: 52px;
+    padding: 0 6px;
+    font: 700 13px system-ui;
+    color: var(--game-text, var(--text));
+    background: var(--game-panel, var(--panel));
+    border: 1px solid var(--game-border, var(--border));
+    border-radius: 8px;
+    cursor: pointer;
+}
+#touch-options {
+    width: min(320px, 94vw);
+    max-height: 90dvh;
+    margin: auto;
+    padding: 16px;
+    box-sizing: border-box;
+    background: var(--game-panel, var(--panel));
+    color: var(--game-text, var(--text));
+    border: 1px solid var(--game-border, var(--border));
+    border-radius: 14px;
+    font: 14px/1.5 system-ui;
+    text-align: left;
+    word-break: keep-all;
+}
+#touch-options::backdrop { background: #0006; }
+#touch-options h2 { font-size: 17px; margin: 0 0 12px; }
+#touch-options p { margin: 10px 0; }
+#touch-options > div { display: flex; gap: 8px; }
+#touch-options button { flex: 1; width: 100%; }
+#touch-options [aria-pressed="true"] { background: var(--accent-fill, #f0bb46); color: #201804; }
+@media (pointer: coarse) {
+    :is(.single-wrapper, .multi-wrapper) .page-header {
+        grid-area: 1/1/2/-1;
+        grid-template-columns: subgrid;
+        grid-template-rows: subgrid;
+        align-self: stretch;
+        background: transparent;
+        padding: 0;
+        border: 0;
+        gap: inherit;
+        pointer-events: none;
+    }
+    .single-wrapper .page-header { grid-row: 1/3; }
+    :is(.single-wrapper, .multi-wrapper) .page-header :is(.header-actions, .multi-actions) {
+        grid-area: 1/1/2/-1;
+        pointer-events: auto;
+        justify-self: end;
+        gap: 8px;
+    }
+    .page-header.single-header .page-title { grid-area: 1/1/2/3; }
+    .page-header.single-header .scoreboard { grid-area: 2/1/3/-1; }
+}
+@media (pointer: coarse) and (orientation: landscape) {
+    .page-header.single-header .scoreboard { grid-column: 1; }
+}
+@media (pointer: coarse) and (max-width: 366px) {
+    :is(.single-header, .multi-header, .home-page .header) .brand-wordmark {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
+}
+
+@media (pointer: coarse) and (orientation: landscape) {
+    #multiLobbyRoot .page-header.header { grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; }
+    #multiLobbyRoot .page-header.header > .profile-box { grid-area: 1/2; justify-self: end; margin: 0; max-width: 100%; min-width: 0; gap: 8px; }
+    #multiLobbyRoot .page-header.header > .nav { grid-column: 3; }
+    .profile-details { min-width: 0; }
+    .profile-name { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 15px; }
+    .profile-meta { display: none; }
+    .room-badge-text { font-size: 12px; }
+}

@@ -1880,6 +1880,7 @@ test("display bridge는 HUD 불변 이동을 알리지 않고 hold와 hard drop 
     await waitForTick(game, targetTick);
     assert.equal(snapshots.length, 1);
     assert.notEqual(snapshots[0].holdPieceType, null);
+    assert.equal(snapshots[0].holdUsedThisDrop, true);
 
     snapshots.length = 0;
     targetTick = game.runtime.currentTick + 1;
@@ -1908,6 +1909,8 @@ test("display bridge는 applySnapshot과 init의 최종 표시 상태만 한 번
     });
     assert.equal(calls, 1);
     assert.deepEqual(game.getDisplaySnapshot(), {
+        holdUsedThisDrop: false,
+        stackRisk: "안정",
         score: 20,
         lines: 2,
         holdPieceType: "tree",
