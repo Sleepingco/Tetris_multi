@@ -31,3 +31,5 @@ blob-report/
 !*.example
 
 docs/portfolio/*
+docs/designs/*
+.agents
