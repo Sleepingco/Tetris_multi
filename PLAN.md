@@ -2,7 +2,7 @@
 
 - Role: 이 문서는 현재 저장소의 단일 기준 문서다.
 - Use: 현재 사실, 구조, 멀티 방향, 다음 액션을 한 곳에서 본다.
-- Last update: 2026-10-23. 최신 운영은 `tetris-app:bbf26b7`·migration 3이며 [main CI #39930149609](https://github.com/Sleepingco/Tetris_multi/actions/runs/39930149609)의 네 job과 공개 싱글/PVP/PVE 검증을 통과했다. 상세는 아래 버퍼 존 5단계와 실행 기록을 따른다. 2026-07-24의 최초 OCI/PostgreSQL 전환에서는 기존 JSONL 131건을 멱등 import하고 실제 게임 뒤 195행을 보존했다. JSONL은 local/test 기본값과 명시적 rollback 원본으로만 유지한다.
+- 2026-12-18 기준 마지막으로 확인한 [운영 배포](https://github.com/Sleepingco/Tetris_multi/actions/runs/50007500229)는 `0640409`이며 DB 스키마는 3이다. 10월 버퍼 존 전환은 [당시 CI 기록](https://github.com/Sleepingco/Tetris_multi/actions/runs/39930149609)을 따른다. 7월 OCI/PostgreSQL 전환에서 기존 JSONL 131건을 멱등 import하고 실제 게임 뒤 195행을 보존했다. JSONL은 로컬·테스트 기본값과 명시적 롤백 원본으로 유지한다.
 
 ## Current Project Status
 
@@ -13,9 +13,17 @@
 - 간단 조작은 높이 76~92px의 버튼을 사용하며, 스폰 영역 4행을 포함한 보드 전체를 위쪽에 배치한다. 가로 대전은 상대 이름과 점수·줄 수를 작은 미니 보드 옆 상단에 모은다.
 - 높이 700px 이하의 가로 터치 로비는 대기실과 채팅을 탭으로 나눈다. [터치 회귀 검사](e2e/productTouchControls.spec.js)는 경기 화면 12종과 가로 홈·로비 6종을 다룬다. 실기기 조작감은 미검증이며 운영 배포 전이다.
 
+### 프로젝트 소개와 포트폴리오 (2026-12-18)
+
+- [실행 안내](README.md)와 [포트폴리오](docs/portfolio/portfolio-project-document.md)는 배포 버전의 대전 화면, 디자인 변화, AI 모델 선택과 운영 한계를 다룬다. 실험별 근거는 [AI 문서 색인](docs/ai-ml/README.md)에 정리했다.
+
+### 사람 모방 PVE 체감 속도와 목표 실행 감사 (2026-12-17)
+
+- [조사 결과](docs/ai-ml/experiments/human-imitation-feedback-audit-2026-12-17.md)에서 첫 좌우 입력과 하드드롭 직전 대기 분포 차이를 확인했다. 새 32경기에서 목표 실패는 6/2,852턴이었다. BFS 보조를 유지한다. PVP와 PVE 공통 세션이 3개뿐이므로 모드별 시간 보정 전에 세션 편중을 검토한다.
+
 ### CNN PVE 첫 조작 T2 적용 (2026-12-17)
 
-- [첫 조작 대기](docs/operations/deployment/cnn-pve.md)에 버튼과 줄 삭제 여부에 따른 T2 분포를 적용했다. 550ms 제한을 제거했다. 로컬에서 `npm run start:cnn` 실행 후 AI PVE → 사람 모방 AI를 선택한다. 실제 운영 반영은 별도다.
+- [첫 조작 대기](docs/operations/deployment/cnn-pve.md)에 버튼과 줄 삭제 여부에 따른 T2 분포를 적용했다. 550ms 제한을 제거했다. 로컬에서 `npm run start:cnn` 실행 후 AI PVE → 사람 모방 AI를 선택한다. [배포 #25](https://github.com/Sleepingco/Tetris_multi/actions/runs/50007500229)에서 `0640409` 반영을 확인했다.
 
 ### 2026-12-17 — CNN 첫 입력 대기 비교
 

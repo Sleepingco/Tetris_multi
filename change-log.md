@@ -10,6 +10,17 @@
 - [터치 조작](src/client/game/ui/touchControls.tsx)에 모드 저장, 내 보드 좌우 탭 회전, 홀드 사용 표시를 추가했다. 조작 전환 시 눌린 입력을 해제한다. 서버 판정, 게임 규칙, AI와 로그 형식은 유지했다.
 - 두 손가락을 사용하는 테스트에서 손을 뗀 포인터를 정확히 해제하도록 수정했다. Node 24.18.0에서 `bash scripts/verify.sh` 통과(862개 통과, 기존 모델 관련 4개 건너뜀), 관련 Chromium 테스트 46개 통과. 실기기 검증과 배포는 진행하지 않았다.
 
+## 2026-12-18 — 프로젝트 소개와 포트폴리오 갱신
+
+- [README](README.md)에 실제 대전 화면과 CNN 실행 방법을, [포트폴리오](docs/portfolio/portfolio-project-document.md)에 화면 설계, 동기화, 모방 AI 발전 과정과 서버 부하 측정 결과를 정리했다. [7월 문서 원본](docs/archive/portfolio-project-2026-07-24.md)은 별도로 보존했다.
+- 배포 기준 빌드를 로컬에서 열어 Chromium으로 CNN 대전 진입과 동작 표시를 확인했다. 모바일 이미지는 390×844 화면 에뮬레이션이다.
+
+## 2026-12-17 — 사람 모방 PVE 체감 속도와 목표 실패 감사
+
+- 사람 115경기의 세션별 시간 분포를 재집계했다. 두 모드 공통 세션이 3개여서 모드가 속도 차이를 만든다는 해석을 보류했다.
+
+- [분석 기록](docs/ai-ml/experiments/human-imitation-feedback-audit-2026-12-17.md)과 익명 집계에 24경기 시간 비교, 새 32경기 실행 실패 및 이전 24조각 대조를 남겼다. 서비스와 가중치는 변경하지 않았다.
+
 ## 2026-12-17 — CNN 첫 입력에 T2 적용
 
 - 직전 고정 시각, 줄 삭제 연출과 첫 버튼을 기준으로 대기한다. 기존 550ms 하한을 제거했고 후속 T와 모델 가중치는 유지했다. [T2 배포 정보](docs/operations/deployment/cnn-pve.md)와 [부하 결과](docs/operations/deployment/cnn-worker-load.md)에 기록했다.

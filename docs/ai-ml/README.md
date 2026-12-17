@@ -1,6 +1,23 @@
 # AI/ML 문서와 파일 안내
 
-처음 읽는다면 [인간 모방 AI 개발 회고](experiments/human-imitation-development-retrospective.md)에서 V4부터 현재 서버 로드 단계까지의 개발 순서, 주요 실패와 개선 계획을 먼저 확인한다.
+## 서비스에 연결한 사람 모방 AI
+
+[AI 대전 로비](https://tetra-arena.duckdns.org/pages/multiLobby.html) · [전체 프로젝트](../../README.md) · [설계 결정과 결과 요약](../portfolio/portfolio-project-document.md)
+
+2026-12-17 배포 기준으로 CNN P4가 홀드와 배치 위치를 고릅니다. GRU가 다음 버튼을 제안하고, 실행기가 목표 밖 하드드롭을 막습니다. 첫 입력 대기는 T2, 후속 간격은 T가 결정합니다. 반복 동작에서만 해당 조각의 버튼 선택을 탐색기가 돕습니다.
+
+| 궁금한 점 | 먼저 읽을 기록 |
+|---|---|
+| 어디에 놓을지 어떻게 학습했나? | [초기 배치 모델과 행동 모방](experiments/human-imitation-development-retrospective.md) → [CNN 입력과 모델 비교](experiments/human-placement-cnn-2026-12-15.md) → [정확도 정체 분석](experiments/human-placement-cnn-plateau-2026-12-16.md) |
+| 어떤 경우에 경로 탐색이 필요한가? | [하드드롭 제외 뒤의 실패](experiments/human-imitation-after-hard-drop-exclusion-2026-12-04.md) → [상시 탐색과 조건부 보조](experiments/human-imitation-bfs-vs-hybrid-2026-12-14.md) |
+| 실제 사람이 느끼는 속도와 왜 다를까? | [사람 로그의 시간 복원](experiments/human-first-input-pps-audit-2026-12-17.md) → [첫 입력 T0~T3](experiments/human-first-input-timing-2026-12-17.md) → [체감 속도와 목표 실행 실패](experiments/human-imitation-feedback-audit-2026-12-17.md) |
+| 서버에서 어떻게 실행하나? | [모델 배포와 복구](../operations/deployment/cnn-pve.md) · [공유 Worker 부하 검사](../operations/deployment/cnn-worker-load.md) |
+
+실험 보고서의 `data/` 링크 중 원본 로그와 실행 원장은 로컬 자료입니다. 저장소에서 실행하려면 [로컬 실행 안내](../../README.md#로컬에서-바로-실행하기)를 따르세요.
+
+## 이전 실험의 진행 기록
+
+아래의 ‘현재’, ‘최신’, ‘미실행’은 각 기록을 작성한 시점의 상태입니다.
 
 현재 [개발 후보 동결 감사](../../ai-harness/runs/human-imitation-freeze-audit-2026-11-20.md)에서 재현 방법·모델 지문·미검증 범위를 확인할 수 있다. [사람/AI 조작 비교](../../ai-harness/ml-experiments/experiments/human-ai-playback-comparison.md)와 [미사용 코어 시드 비교](../../ai-harness/ml-experiments/experiments/human-action-unseen-core-seeds.md)는 완료한 개발 근거이며, 아래 “현재/최신” 안내는 당시 이력이다.
 

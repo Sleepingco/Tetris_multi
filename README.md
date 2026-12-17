@@ -1,102 +1,67 @@
-# Tetris Multi
+# Tetra Arena · Tetris Multi
 
-Vite multi-page React·TypeScript UI와 Canvas 게임 엔진, server-authoritative Socket.IO 멀티플레이를 결합한 실시간 Tetris 프로젝트다. 싱글플레이, PVP, 휴리스틱 PVE와 사용자 선택형 placement 모방 AI를 제공한다.
+**사람의 플레이 기록으로 학습한 AI와 실시간으로 대전하는 웹 게임입니다.** AI는 블록을 놓을 곳을 고른 뒤, 플레이어와 같은 이동·회전·드롭 입력으로 그 자리까지 갑니다. 중력과 고정 시점은 양쪽 모두 서버가 판정합니다.
 
-[Live demo](https://tetra-arena.duckdns.org)
+[바로 플레이](https://tetra-arena.duckdns.org) · [AI 대전 로비](https://tetra-arena.duckdns.org/pages/multiLobby.html) · [설계와 개발 과정](docs/portfolio/portfolio-project-document.md) · [AI 실험 기록](docs/ai-ml/README.md)
 
-## 현재 진행 상태
+![왼쪽은 플레이어, 오른쪽은 CNN P4가 조작하는 상대 보드. 양쪽에 HOLD와 NEXT, 대기 공격이 표시된 실제 대전 화면](docs/design/assets/pve-cnn-desktop.png)
 
-- 포트폴리오 MVP: Single, 2인 PVP, heuristic PVE와 opt-in Experimental V4 PVE 구현 완료
-- 기술 전환: Vite multi-page, page-local React, client/server TypeScript와 shared Zod contract 적용 완료
-- 운영 기준선: OCI 단일 VM에 Caddy HTTPS, Docker Compose와 PostgreSQL single sink 배포 완료
-- 검증 기준선: 최신 `main`의 Fast, Chromium, production container와 PostgreSQL CI 네 job 통과
-- 다음 범위: 정기 backup/retention·용량 경고, 장시간 운영과 다중 browser 검증, 배포 자동화
+**AI와 대전하기**　로비 입장 → AI PVE → 사람 모방 AI → PVE 방 생성 → 게임 시작
 
-이 프로젝트의 핵심은 기능 수보다 다음 문제를 직접 다룬 데 있다.
+상대 보드의 `CNN P4 · 동작 중` 표시로 모델 실행을 확인할 수 있습니다. 기본 상대는 휴리스틱 AI입니다. 친구와 플레이할 때는 **PVP 방 생성**을 누르고 초대 링크를 공유하세요. 혼자 연습하려면 홈에서 싱글 플레이를 선택하세요.
 
-- 빠른 조작감과 서버가 소유하는 최종 게임 상태를 함께 유지한다.
-- 사람과 AI가 같은 authoritative input·gravity·lock 경로를 사용한다.
-- 재접속 중에도 player session과 room 소유권을 검증한다.
-- React는 화면과 lifecycle을, Canvas runtime은 게임 실행과 렌더링을 맡는다.
-- 마이그레이션 전후의 동작을 자동 테스트와 production artifact로 고정한다.
+| 이동 | 회전 | 소프트 드롭 | 하드 드롭 | 홀드 |
+|:---:|:---:|:---:|:---:|:---:|
+| ← → | ↑ 또는 X / 반대 방향 Z | ↓ | Space | C |
 
-## 주요 기능
+> 플레이 기록은 AI 학습에 사용될 수 있습니다. 위 이미지는 2026-12-17 배포 버전을 로컬 Chromium에서 실행한 화면입니다.
 
-- 배열 기반 Tetris core: 이동, 회전, hold, ghost, line clear, T-Spin, combo, back-to-back
-- Single: React HUD와 TypeScript Canvas runtime
-- PVP: 방 생성·참가, 채팅, server-authoritative state, garbage, 승패와 재시작
-- PVE: 사람과 동일한 authoritative input 경로를 사용하는 휴리스틱 AI
-- Experimental PVE: 125게임 placement 선택을 학습한 V4 후보를 명시적으로 선택해 체험
-- 연결 복구: session token rotation, reconnect sync, stale input 차단
-- 사용자 설정: theme, lobby/game sound
-- 분석 데이터: 검증된 placement/game event를 local/test에서는 JSONL, production에서는 PostgreSQL single sink로 저장
+## 세 가지 질문으로 본 프로젝트
 
-## 핵심 설계
+| 질문 | 설계와 검증 |
+|---|---|
+| 서버가 판정하는 동안 내 블록은 어떻게 바로 움직이나요? | 내 입력은 브라우저가 먼저 반영합니다. 서버가 아직 처리하지 않은 입력이 있으면 보정을 보류하고, 상대 보드는 서버가 전송한 상태로 그립니다. [동기화 코드](src/client/game/entry/multiplayerGameSession.ts) · [보정 테스트](test/testSnapshotCorrection.js) |
+| AI가 사람과 같은 곳에 놓을까요? | 사람 23경기 1,378턴에서 홀드 여부·조각 종류·네 칸이 모두 일치한 비율이 기존 모델 **43.76%**에서 CNN P4 **63.13%**로 올랐습니다. [개발 검증 결과](docs/ai-ml/experiments/human-placement-cnn-2026-12-15.md) |
+| 여러 경기가 한꺼번에 추론을 요청하면 어떻게 되나요? | Node.js Worker 하나가 대기열을 처리합니다. 로컬 컨테이너에서 동시 5경기는 모두 CNN을 유지했고 20경기에서는 15경기가 휴리스틱으로 전환됐습니다. [부하 조건과 장애 복구](docs/operations/deployment/cnn-worker-load.md) |
+
+## 한 번의 입력이 처리되는 경로
 
 ```mermaid
 flowchart LR
-    Page["React page shells"] --> Runtime["Canvas game runtime"]
-    Page --> Client["roomClient Socket adapter"]
-    Runtime --> Client
-    Client <-->|"Socket.IO + Zod contracts"| Socket["Server socket handlers"]
-    Socket --> Services["Room · Match · Session · Ticker services"]
-    Services --> Core["Shared game core"]
-    Services --> AI["Heuristic / Experimental V4 AI"]
-    Services --> Logs["Validated game events"]
-    Logs --> Local["Local/Test JSONL"]
-    Logs --> Production["Production PostgreSQL"]
+    UI["React · Canvas"] -->|사용자 입력| Socket["Socket.IO · Zod"]
+    Socket --> Server["Node.js 경기 서버"]
+    Worker["CNN 배치 추론 Worker"] -->|목표| AI["버튼 선택 · 대기시간"]
+    AI -->|AI 입력| Server
+    Server --> Core["공유 게임 규칙"]
+    Core -->|판정 결과| Server
+    Server -->|확정 상태| UI
+    Server -->|분석 이벤트| DB[(PostgreSQL)]
 ```
 
-| 문제 | 선택 | 결과 |
-| --- | --- | --- |
-| 클라이언트만 신뢰하면 보드·공격·승패가 달라질 수 있음 | 서버가 input, gravity, lock, garbage와 game over를 확정 | PVP/PVE의 최종 상태가 하나로 수렴 |
-| 모든 snapshot을 즉시 덮으면 조작이 되돌아감 | 내 보드는 prediction 후 correction, 상대 보드는 authoritative snapshot 적용 | 반응성과 일관성을 함께 유지 |
-| AI가 좌표를 직접 적용하면 사람과 다른 규칙을 사용함 | AI도 move·rotate·drop input을 순서대로 실행 | 게임 규칙과 로그 의미를 공유 |
-| React가 Canvas 내부 상태까지 소유하면 lifecycle이 복잡해짐 | React는 page/HUD, runtime은 state/input/render를 소유 | StrictMode·reconnect cleanup 경계를 분리 |
-| 학습 모델이 휴리스틱보다 강하다는 근거가 부족함 | heuristic을 기본값으로 유지하고 V4는 opt-in과 fallback 제공 | 실험 결과를 과장하지 않고 실제 동작만 공개 |
+- **화면** — React와 TypeScript로 메뉴와 점수판을 관리합니다. 게임 루프는 Canvas에 보드와 조각을 그립니다.
+- **서버** — Express와 Socket.IO가 방·세션을 관리하고, 경기 서버가 입력과 중력의 처리 순서를 정합니다. 운영 DB에는 분석 이벤트를 기록합니다.
+- **AI** — PyTorch로 학습한 모델을 Node.js에서 실행합니다. CNN이 배치를 고르고 GRU가 다음 버튼을 제안합니다. 좌우 이동이 반복되는 특정 조건에서만 경로 탐색이 해당 조각의 조작을 돕습니다. [현재 정책과 배포 방식](docs/operations/deployment/cnn-pve.md)
 
-## 기술 스택
+## 로컬에서 바로 실행하기
 
-| 영역 | 기술 |
-| --- | --- |
-| Client | React 19, TypeScript, Vite 8 multi-page, Canvas 2D |
-| Server | Node.js 24, Express 5, Socket.IO 4 |
-| Contract·Security | Zod 4, typed Socket events, CSP, exact Origin validation, rate limiting |
-| Game·AI | server-authoritative state, heuristic placement search, experimental pairwise ranker |
-| Storage | local/test JSONL, production PostgreSQL 17.10 |
-| Test | node:test, Playwright, source-less production release tests |
-| Delivery | multi-stage Docker, Docker Compose, Caddy HTTPS, non-root/read-only app, healthcheck, graceful shutdown |
-
-## 실행
-
-Node `24.18.0`은 [.nvmrc](.nvmrc)에 고정되어 있다.
+[Node.js 24.18.0](.nvmrc)과 npm을 사용합니다. 저장소에 [서빙 가중치](serving-models/)가 포함돼 있어 AI와 대전하는 데 Python이나 원본 게임 로그가 필요하지 않습니다.
 
 ```bash
 nvm use
 npm ci
+npm run start:cnn
 ```
+
+빌드가 끝나면 [로컬 로비](http://127.0.0.1:5500/pages/multiLobby.html)를 엽니다. 이 명령은 개발 환경에서 루프백 주소에만 서버를 열고 임시 디렉터리에 경기 기록을 저장합니다. 모델 로드에 실패하면 사람 모방 AI 메뉴가 숨겨집니다.
+
+<details>
+<summary>Vite 개발 서버와 운영 빌드 실행 방법</summary>
 
 ### 개발 환경
 
-Express/Socket.IO server와 Vite를 각각 실행한다.
+두 터미널에서 각각 `npm run dev:server`와 `npm run dev`를 실행합니다. [Vite](http://127.0.0.1:5173)는 `/socket.io`를 기본 서버인 `http://127.0.0.1:5500`으로 전달합니다. 기본 개발 서버는 CNN을 활성화하지 않습니다.
 
-```bash
-# terminal 1
-npm run dev:server
-
-# terminal 2
-npm run dev
-```
-
-브라우저에서 `http://127.0.0.1:5173`으로 접속한다. Vite는 `/socket.io`를 기본 server인 `http://127.0.0.1:5500`으로 proxy한다.
-
-### 로컬 하이브리드 PVE
-
-CNN P4를 테스트하려면 로컬 가중치를 준비하고 `nvm use`, `npm run start:cnn`을 실행한다. [로컬 로비](http://127.0.0.1:5500/pages/multiLobby.html)에서 **AI PVE → 사람 모방 AI · CNN P4 → PVE 방 생성 → 게임 시작**을 선택한다. 경기 중 **CNN P4 · 동작 중**을 확인한다. [가중치 준비와 실행 조건](docs/ai-ml/contracts/human-imitation-serving-artifact.md#cnn-p4-미리보기)
-
-동결 모델을 갖춘 개발 환경에서 `npm run start:hybrid`를 실행한다. [로컬 로비](http://127.0.0.1:5500/pages/multiLobby.html)에서 **AI PVE → 사람 모방 AI (실험 미리보기) → PVE 방 생성 → 게임 시작**을 선택한다. 보통 난이도에서 한 경기씩 체험할 수 있다. 서버는 루프백에만 열리고 경기 기록은 별도 임시 디렉터리에 쌓인다. [모델 준비와 보조 조건](docs/ai-ml/contracts/human-imitation-serving-artifact.md#로컬-하이브리드-pve)
-
-### 로컬 production artifact
+### 로컬 운영 빌드
 
 ```bash
 npm run build
@@ -106,7 +71,7 @@ SOCKET_ALLOWED_ORIGINS=http://127.0.0.1:5500 \
 npm start
 ```
 
-이 예시는 JSONL single sink로 compiled entry인 `dist/server/app.js`를 실행한다. `npm start`는 build를 다시 실행하지 않는다. 배포 artifact에는 first-party TypeScript source와 source map을 포함하지 않는다.
+로컬 운영 빌드는 JSONL에 이벤트를 저장합니다. `npm start`는 이미 빌드된 `dist/server/app.js`를 실행합니다.
 
 ### Docker
 
@@ -122,74 +87,21 @@ docker run --rm --read-only \
   tetris-multi:local
 ```
 
-로컬 예시는 JSONL single sink를 사용한다. 컨테이너 앱은 built-in `node` 사용자와 read-only root filesystem으로 실행된다.
+이 컨테이너는 `node` 사용자로 실행합니다. 로그 볼륨 외의 루트 파일시스템은 읽기 전용입니다.
 
-### 공개 배포
+</details>
 
-[공개 서비스](https://tetra-arena.duckdns.org)는 OCI 단일 VM에서 Caddy HTTPS, application과 PostgreSQL 17.10을 Docker Compose로 실행한다. 외부에는 80/443만 공개하고 application과 PostgreSQL은 Docker network 안에 둔다.
+## 검증과 배포
 
-production은 PostgreSQL single sink만 사용한다. 기존 JSONL 131건은 멱등 import했고 실제 게임 뒤 195행까지 증가한 event가 app 재시작 뒤에도 보존되는 것을 확인했다. 최초 backup/restore rehearsal도 완료했다. 재배포와 운영 절차는 [OCI 단일 VM 배포 Runbook](docs/operations/deployment/oci-single-vm-deployment.md)과 [PostgreSQL 운영 Runbook](docs/operations/deployment/postgres-production-runbook.md)을 따른다.
+[CI](.github/workflows/ci.yml)에서 코드와 빌드 산출물, Chromium 대전, 운영 컨테이너, PostgreSQL 저장 경로를 검사합니다. [운영 배포](.github/workflows/deploy-production.yml)는 GitHub Actions에서 수동으로 시작하며 OCI 단일 VM에서 Docker Compose와 Caddy HTTPS를 사용합니다.
 
-## 검증
+| 명령 | 확인 범위 |
+|---|---|
+| `bash scripts/verify.sh` | 공백, 타입, 빌드, 산출물, Node 회귀 테스트 |
+| `npm run test:e2e` | Playwright Chromium으로 싱글·PVP·PVE 검증 |
+| `npm run test:release` | 빌드 후 소스와 개발 의존성이 없는 환경에서 실행 확인 |
+| `npm run verify:ml` | [Conda 환경](environment-ml.yml)에서 Node와 Python의 판정·모델 검증 |
 
-```bash
-# whitespace, typecheck, clean build, artifact와 Node 회귀
-bash scripts/verify.sh
+**운영 범위**　방·경기·세션은 단일 프로세스 메모리에 있습니다. 연결이 잠시 끊기면 진행 중인 서버에 재접속할 수 있지만 서버 재시작 뒤에는 경기가 이어지지 않습니다. 로컬 부하 실험으로 실제 OCI 동시 접속 한도를 확정하지 않았습니다.
 
-# production Single/PVP/PVE browser 회귀
-npm run test:e2e
-
-# source와 devDependency가 없는 production release
-npm run test:release
-
-# Node ↔ Python placement parity (environment-ml.yml의 Conda 환경 필요)
-npm run verify:ml
-```
-
-`verify:ml`은 [environment-ml.yml](environment-ml.yml)의 `tetris-ml` Conda 환경이 필요하다.
-
-[2026-07-24 최신 `main` Migration CI](https://github.com/Sleepingco/Tetris_multi/actions/runs/30055917173):
-
-- Fast gate: typecheck, clean build, artifact, Node 644개 중 643 pass·기존 조건부 1 skip, source-less release 1/1 통과
-- Chromium PVP/PVE: Vite development lifecycle과 production browser 36/36 통과
-- Production container smoke 통과
-- PostgreSQL event storage: PostgreSQL 17.10 integration 8/8, JSONL import, production-like release와 backup/restore gate 통과
-
-## 보안과 운영 경계
-
-- 신규·재접속 session을 server에서 인증하고 socket generation과 player ownership을 확인한다.
-- C2S/S2C payload는 공유 Zod schema에서 검증한다.
-- production Socket.IO Origin은 `SOCKET_ALLOWED_ORIGINS` exact allowlist로 제한한다.
-- CSP는 기본 enforce이며 필요한 외부 연결만 `CSP_CONNECT_ORIGINS`로 추가한다.
-- rate limit과 placement log의 private field 차단·256 KiB 제한을 적용한다.
-- production image에는 source, test, dev tool, `.env`와 credential을 넣지 않는다.
-- 공개 OCI 배포는 Caddy HTTPS와 same-origin Socket.IO를 사용하고 PostgreSQL 연결은 TLS `verify-full`로 검증한다.
-
-## AI 정책
-
-기본 PVE는 휴리스틱 AI다. V4는 Human placement imitation을 확인하기 위한 사용자 선택형 실험 기능이며, 더 강한 gameplay AI나 사용자의 완전한 복제라고 주장하지 않는다. 모델 누락·손상·검증 실패 시 게임을 중단하지 않고 휴리스틱으로 전환한다.
-
-현재 정책과 평가 근거는 [AI/ML 문서 안내](docs/ai-ml/README.md)와 [AI 계획](docs/ai-ml/strategy/ai-plan.md)에 정리되어 있다.
-
-## 현재 한계
-
-- room, match, session과 limiter는 단일 Node process memory에 있다.
-- 재배포하면 진행 중인 경기는 이어지지 않는다.
-- production 분석 event는 PostgreSQL에 보존하지만 room과 match 상태는 재시작 후 복구하지 않는다.
-- 게임 조작과 레이아웃은 desktop keyboard·Chromium 중심으로 검증했다.
-- WebKit/Firefox, 최종 production stack의 VM reboot recovery, Caddy 인증서 실제 갱신 주기와 장시간 soak는 아직 검증하지 않았다.
-- 공개 HTTPS 배포는 완료했지만 배포는 단일 VM·단일 app instance의 수동 운영이다.
-- 정기 PostgreSQL backup/retention, 용량 경고와 무중단 배포 자동화는 아직 구현하지 않았다.
-
-Redis·Kubernetes·다중 인스턴스 운영은 현재 요구 없이 복잡도만 늘리지 않도록 보류했다. 확장이 실제로 필요해지면 Socket.IO session affinity와 shared adapter, room/match 외부 상태 저장소를 함께 설계해야 한다.
-
-## 문서
-
-- [현재 계획과 검증 상태](PLAN.md)
-- [완료된 기술 마이그레이션의 계획·검증 기록](docs/archive/migration/README.md)
-- [AI/ML 문서 안내](docs/ai-ml/README.md)
-- [게임 로그·데이터셋 정책](docs/ai-ml/strategy/game-log-dataset-policy.md)
-- [OCI 단일 VM 배포 Runbook](docs/operations/deployment/oci-single-vm-deployment.md)
-- [PostgreSQL 운영 Runbook](docs/operations/deployment/postgres-production-runbook.md)
-- [OCI 실제 배포 실행 기록](docs/operations/history/oci/oci-production-deployment-session-2026-07-24.md)
-- [변경 기록](change-log.md)
+[OCI 배포](docs/operations/deployment/oci-single-vm-deployment.md) · [PostgreSQL 운영](docs/operations/deployment/postgres-production-runbook.md) · [로그와 데이터 정책](docs/ai-ml/strategy/game-log-dataset-policy.md) · [마이그레이션 기록](docs/archive/migration/README.md) · [현재 상태](PLAN.md) · [변경 기록](change-log.md)
