@@ -91,6 +91,17 @@ docker run --rm --read-only \
 
 </details>
 
+## 음원 출처와 라이선스
+
+배경음악은 dancramp의 [8 Bit Retro RPG Music Asset Pack](https://dancramp.itch.io/8-bit-retro-rpg-music-asset-pack)에서 가져왔습니다. 두 곡 모두 [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/)이며, 재배포와 상업적 이용이 가능합니다. 배포용 파일은 원본 WAV를 AAC(M4A)로 변환한 버전입니다.
+
+| 사용 위치 | 원본 곡 | 배포 파일 |
+|---|---|---|
+| 홈·로비 | `2-HOMESTEAD.wav` | [`tetris_lobby_music.m4a`](src/client/assets/sound/tetris_lobby_music.m4a) |
+| 싱글·대전 | `9-ENCOUNTER.wav` | [`tetris_game_music.m4a`](src/client/assets/sound/tetris_game_music.m4a) |
+
+줄 삭제음은 브라우저에서 Web Audio API로 합성합니다. [사운드 코드](src/client/game/runtime/sound.ts)
+
 ## 검증과 배포
 
 [CI](.github/workflows/ci.yml)에서 코드와 빌드 산출물, Chromium 대전, 운영 컨테이너, PostgreSQL 저장 경로를 검사합니다. [운영 배포](.github/workflows/deploy-production.yml)는 GitHub Actions에서 수동으로 시작하며 OCI 단일 VM에서 Docker Compose와 Caddy HTTPS를 사용합니다.

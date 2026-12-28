@@ -1,7 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 
-test("착지와 전투음은 서로 끊지 않고 각 채널의 중첩·무음·cleanup을 따른다", async (t) => {
+test("착지·전투·줄 삭제음은 각 채널의 중첩·무음·cleanup을 따른다", async (t) => {
     const originals = Object.fromEntries(["Audio", "AudioContext", "localStorage", "document"].map(key => [key, globalThis[key]]));
     const audio = [];
     const voices = [];
@@ -19,12 +19,16 @@ test("착지와 전투음은 서로 끊지 않고 각 채널의 중첩·무음·
         play() { this.paused = false; this.plays++; return Promise.resolve(); }
         pause() { this.paused = true; }
     };
-    const parameter = () => ({ setValueAtTime() {}, linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {} });
+    const parameter = () => ({
+        setValueAtTime(value) { this.startValue = value; },
+        linearRampToValueAtTime(value) { this.linearTarget = value; },
+        exponentialRampToValueAtTime() {},
+    });
     globalThis.AudioContext = class {
         constructor() { this.state = audioAllowed ? "running" : "suspended"; this.resumeCalls = 0; this.currentTime = 0; this.destination = {}; contexts.push(this); }
         createOscillator() {
             const oscillator = {
-                frequency: parameter(), connect() {}, disconnect() {}, start() {},
+                frequency: parameter(), connect(node) { this.gain = node.gain; }, disconnect() {}, start() {},
                 immediateStops: 0,
                 stop(time) { if (time === undefined) this.immediateStops++; },
             };
@@ -49,6 +53,7 @@ test("착지와 전투음은 서로 끊지 않고 각 채널의 중첩·무음·
         removeEventListener: type => listeners.delete(type),
     };
     const cleanup = initGameSound(button);
+    assert.equal(audio.length, 2);
     playHardDropSfx();
     ["send", "receive", "impact"].forEach(playCombatSfx);
     playLineClearSfx(4);
@@ -74,27 +79,37 @@ test("착지와 전투음은 서로 끊지 않고 각 채널의 중첩·무음·
     assert.equal(voices[5].immediateStops, 1);
     assert.equal(voices.filter(voice => voice.immediateStops === 0).length, 2);
     playLineClearSfx(1);
-    const singleVolume = audio.at(-1).volume;
+    const singleClear = voices.at(-1);
+    assert.equal(voices.filter(voice => voice.immediateStops === 0).length, 3);
     playLineClearSfx(4);
-    assert.ok(audio.at(-1).volume > singleVolume && audio.at(-1).volume < 0.3);
+    const fourLineClear = voices.at(-1);
+    assert.equal(singleClear.immediateStops, 1);
+    assert.equal(fourLineClear.type, "sine");
+    assert.ok(fourLineClear.frequency.startValue > singleClear.frequency.startValue);
+    assert.ok(fourLineClear.gain.linearTarget > singleClear.gain.linearTarget && fourLineClear.gain.linearTarget < 0.3);
+    assert.equal(voices[4].immediateStops, 0);
+    assert.equal(voices[6].immediateStops, 0);
 
     listeners.get("click")({ stopPropagation() {} });
     assert.equal(voices[4].immediateStops, 1);
     assert.equal(voices[6].immediateStops, 1);
+    assert.equal(fourLineClear.immediateStops, 1);
     assert.equal(audio.at(-1).paused, true);
     const playCount = audio.at(-1).plays;
     playHardDropSfx();
     playLineClearSfx();
     playCombatSfx("send");
-    assert.equal(voices.length, 7);
+    assert.equal(voices.length, 9);
     assert.equal(audio.at(-1).plays, playCount);
     listeners.get("click")({ stopPropagation() {} });
     await Promise.resolve();
     playHardDropSfx();
     playCombatSfx("impact");
+    playLineClearSfx();
     cleanup();
-    assert.equal(voices[7].immediateStops, 1);
-    assert.equal(voices[8].immediateStops, 1);
+    assert.equal(voices[9].immediateStops, 1);
+    assert.equal(voices[10].immediateStops, 1);
+    assert.equal(voices[11].immediateStops, 1);
     assert.equal(contexts[0].state, "closed");
     assert.equal(listeners.size, 0);
 
@@ -110,8 +125,8 @@ test("착지와 전투음은 서로 끊지 않고 각 채널의 중첩·무음·
     assert.equal(blockedContext.state, "running");
     assert.equal(blockedContext.resumeCalls, initialResumeCalls + 1);
     playCombatSfx("receive");
-    assert.equal(voices.length, 10);
+    assert.equal(voices.length, 13);
     cleanupBlockedSound();
-    assert.equal(voices[9].immediateStops, 1);
+    assert.equal(voices[12].immediateStops, 1);
     assert.equal(blockedContext.state, "closed");
 });

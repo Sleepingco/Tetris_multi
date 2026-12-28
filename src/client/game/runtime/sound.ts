@@ -1,20 +1,19 @@
 // =============================
 // 페이지 공용 사운드 수명주기
-// 모듈에 BGM/SFX 객체와 사용자 설정을 한 번만 보관하고, 현재 페이지에 맞는 음악과 버튼을 연결한다.
+// 모듈에 BGM과 사용자 설정을 보관하고, 현재 페이지에 맞는 음악과 버튼을 연결한다.
 // 브라우저 autoplay 제한 때문에 첫 사용자 상호작용에서 재생을 다시 시도하며 cleanup으로 listener를 해제한다.
 // =============================
 
 const SOUND_KEY = "tetrisSoundEnabled"
 
-const lobbyMusic = createAudio(new URL("../../assets/sound/tetris_lobby_music.mp3", import.meta.url).href, { loop: true, volume: 0.1 })
-const gameMusic = createAudio(new URL("../../assets/sound/tetris_game_music.mp3", import.meta.url).href, { loop: true, volume: 0.1 })
-const lineClearSfx = createAudio(new URL("../../assets/sound/tetris_lineclear_sfx.mp3", import.meta.url).href, { loop: false, volume: 0.2 })
+const lobbyMusic = createAudio(new URL("../../assets/sound/tetris_lobby_music.m4a", import.meta.url).href, { loop: true, volume: 0.1 })
+const gameMusic = createAudio(new URL("../../assets/sound/tetris_game_music.m4a", import.meta.url).href, { loop: true, volume: 0.1 })
 
 let soundEnabled = loadSoundPref()
 let currentMusic: HTMLAudioElement | null = null
 let musicPlaying = false
 let impactContext: AudioContext | null = null;
-type SynthChannel = "landing" | "combat";
+type SynthChannel = "landing" | "combat" | "lineClear";
 const synthVoices = new Map<SynthChannel, { oscillator: OscillatorNode; gain: GainNode }>();
 const toggleButtons = new Set<HTMLButtonElement>()
 const toggleButtonHandlers = new WeakMap<HTMLButtonElement, (event: MouseEvent) => void>()
@@ -87,6 +86,13 @@ export function playCombatSfx(kind: "send" | "receive" | "impact"): void {
     if (kind === "impact") playSynthSfx("combat", "triangle", 320, 100, 0.22, 0.224);
 }
 
+/** 삭제한 줄 수에 따라 음높이와 음량이 커지는 짧은 상승음을 재생한다. */
+export function playLineClearSfx(lines = 1): void {
+    const strength = Math.max(1, Math.min(4, Number.isFinite(lines) ? lines : 1));
+    const startFrequency = 540 + strength * 55;
+    playSynthSfx("lineClear", "sine", startFrequency, startFrequency * 1.55, 0.15, (0.14 + strength * 0.035) * 0.9);
+}
+
 function playSynthSfx(
     channel: SynthChannel,
     waveform: OscillatorType,
@@ -138,8 +144,6 @@ function stopSynthVoice(channel: SynthChannel): void {
 }
 
 function stopSoundEffects(): void {
-    pause(lineClearSfx);
-    lineClearSfx.currentTime = 0;
     for (const channel of synthVoices.keys()) stopSynthVoice(channel);
 }
 
@@ -197,19 +201,6 @@ async function attemptMusicPlayback(): Promise<boolean> {
         }
         return false
     }
-}
-
-/**
-  * 라인 삭제 효과음을 처음부터 재생한다.
-  * 재생 실패는 gameplay와 무관한 presentation 실패이므로 호출자에게 전파하지 않는다.
-  */
-export function playLineClearSfx(lines = 1) {
-    if (!soundEnabled) return
-    const strength = Math.max(1, Math.min(4, Number.isFinite(lines) ? lines : 1));
-    lineClearSfx.volume = (0.14 + strength * 0.035) * 0.9;
-    lineClearSfx.playbackRate = 1 + (strength - 1) * 0.035;
-    lineClearSfx.currentTime = 0
-    lineClearSfx.play().catch(() => {})
 }
 
 /**
