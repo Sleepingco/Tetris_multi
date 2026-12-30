@@ -42,6 +42,14 @@ test("CSP는 strict source와 검증된 inline hash만 허용한다", () => {
     assert.equal(headers["Referrer-Policy"], "no-referrer");
 });
 
+test("HSTS는 HTTPS로 제공하는 production에서만 보낸다", () => {
+    assert.equal(createHttpSecurityHeaders({})["Strict-Transport-Security"], undefined);
+    assert.equal(
+        createHttpSecurityHeaders({ NODE_ENV: "production" })["Strict-Transport-Security"],
+        "max-age=31536000",
+    );
+});
+
 test("report-only와 enforce CSP header는 동시에 노출되지 않는다", () => {
     const headers = createHttpSecurityHeaders({ CSP_MODE: "report-only" });
 

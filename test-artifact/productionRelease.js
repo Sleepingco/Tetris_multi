@@ -24,6 +24,7 @@ function assertSecurityHeaders(response) {
     assert.equal(response.headers.get("x-content-type-options"), "nosniff");
     assert.equal(response.headers.get("x-frame-options"), "DENY");
     assert.equal(response.headers.get("referrer-policy"), "no-referrer");
+    assert.equal(response.headers.get("strict-transport-security"), "max-age=31536000");
     assert.equal(response.headers.get("x-powered-by"), null);
 }
 

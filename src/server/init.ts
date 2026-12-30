@@ -31,6 +31,8 @@ server.prependListener("request", (_request, response) => {
 })
 const PORT = process.env.PORT || 5500
 const STATIC_ROOT = path.join(__dirname, "..", "..", "client")
+// Vite는 내용이 바뀌면 파일 이름의 hash도 바꾼다. HTML과 og-image처럼 이름이 고정된 파일은 해당하지 않는다.
+const HASHED_ASSET = /\/assets\/.+-[\w-]{8}\.\w+$/
 const production = process.env.NODE_ENV === "production";
 const productionCnn = production && process.env.PVE_CNN_ENABLED === "1";
 const modelPath = production
@@ -44,7 +46,12 @@ app.get("/_features/human-imitation", (_request, response) => {
     response.setHeader("Content-Type", "application/json; charset=utf-8");
     response.end(JSON.stringify({ enabled: production ? Boolean(cnn?.available) : Boolean(modelPath), ...(cnn?.available && {cnn: true}) }));
 });
-app.use(express.static(STATIC_ROOT, { redirect: false }))
+app.use(express.static(STATIC_ROOT, {
+    redirect: false,
+    setHeaders(response, filePath) {
+        if (HASHED_ASSET.test(filePath)) response.setHeader("Cache-Control", "public, max-age=31536000, immutable")
+    },
+}))
 app.get("/", (_request, response) => {
     response.sendFile("pages/index.html", { root: STATIC_ROOT })
 })
@@ -68,6 +75,8 @@ app.use((error: unknown, _request: Request, response: Response, _next: unknown) 
     response.removeHeader("Content-Security-Policy")
     response.removeHeader("Content-Security-Policy-Report-Only")
     Object.entries(securityHeaders).forEach(([name, value]) => response.setHeader(name, value))
+    // 정적 파일 전송 중에 실패하면 이미 정해진 장기 cache 설정이 오류 응답에 남지 않게 한다.
+    response.setHeader("Cache-Control", "no-store")
     response.setHeader("Content-Type", "text/plain; charset=utf-8")
     response.end("Request Failed")
 })

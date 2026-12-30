@@ -54,6 +54,41 @@ rehearsal은 [production boundary script](../../../scripts/verify-postgres-produ
 
 운영 적용 후 실제 image tag·설정 hash·시간·접속망 검증 결과를 배포 기록에 남긴다. 이번 감사 구현에서는 운영 접속·설정 교체·재배포를 수행하지 않았다.
 
+### HTTP 응답 설정 — 압축·캐시·HSTS
+
+| 설정 | 위치 | 적용 방법 |
+| --- | --- | --- |
+| `Cache-Control: immutable` | 앱. 이름에 hash가 붙은 `/assets` 파일만 1년 | 앱 이미지 배포 |
+| `Strict-Transport-Security` | 앱. `NODE_ENV=production`에서 1년 | 앱 이미지 배포 |
+| `encode zstd gzip` | Caddyfile의 `reverse_proxy app:5500` 바로 위 | 아래 절차로 서버 파일에 직접 추가 |
+
+CD는 서버의 Caddyfile을 교체하지 않는다. 서버 파일에는 통계 proxy 등 저장소에 없는 설정이 있으므로 저장소 파일로 덮어쓰지 말고 한 줄만 추가한다. reload는 진행 중인 WebSocket에 영향을 줄 수 있으니 접속자가 없고 배포가 실행 중이 아닐 때 한다.
+
+```bash
+cd /srv/tetris/repository
+sudo cp -p Caddyfile Caddyfile.before-encode
+sudo sed '/reverse_proxy app:5500/i\        encode zstd gzip' Caddyfile > /tmp/Caddyfile.encode
+diff Caddyfile /tmp/Caddyfile.encode
+```
+
+추가된 줄이 하나인지 확인한 뒤 새 설정을 검사한다.
+
+```bash
+sudo docker exec -i tetris-caddy-1 sh -c 'cat > /tmp/encode.Caddyfile && caddy validate --config /tmp/encode.Caddyfile --adapter caddyfile' < /tmp/Caddyfile.encode
+```
+
+컨테이너는 이 파일 하나를 mount한다. `mv`나 `sed -i`로 바꾸면 컨테이너가 이전 파일을 계속 읽으므로 기존 파일에 내용을 덮어쓴다.
+
+```bash
+sudo sh -c 'cat /tmp/Caddyfile.encode > Caddyfile'
+sudo docker exec tetris-caddy-1 caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile
+curl -sS -o /dev/null -D - -H 'Accept-Encoding: zstd' https://tetra-arena.duckdns.org/ | grep -i -E 'content-encoding|strict-transport'
+```
+
+되돌릴 때는 `Caddyfile.before-encode`의 내용을 같은 방법으로 덮어쓰고 reload한다. HSTS는 방문한 브라우저가 1년 동안 기억하므로 이전 앱 이미지로 되돌려도 사라지지 않는다. HTTPS를 그만두어야 한다면 먼저 `max-age=0`을 보내는 버전을 배포한다.
+
+2026-12-30 로컬에서 같은 Caddy 이미지로 압축과 PVE 대전을 확인했다. 로비가 처음 받는 파일은 음악을 빼고 511,352바이트에서 zstd 153,600바이트로 줄었다. 운영 서버에는 아직 적용하지 않았다.
+
 ### 게임 오버 계획 2단계의 로컬 호환 빌드 (2026-10-22)
 
 [저장 호환 구현·검증 기록](../../gameplay/top-out-buffer-zone-plan.md#13-2단계-저장-호환-기반-완료-2026-10-22)은 로컬에서 완료했으며 위 운영 image·DB가 갱신됐다는 의미는 아니다. 새 빌드는 migration **3**을 요구한다. 운영 반영 시에는 기존 절차대로 백업 후 003 migration을 적용하고 app을 교체한다. migration 역할과 runtime 역할은 계속 분리한다.

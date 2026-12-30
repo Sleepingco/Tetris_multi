@@ -64,6 +64,7 @@ function assertSecurityHeaders(response, mode) {
     assert.equal(header("x-content-type-options"), "nosniff");
     assert.equal(header("x-frame-options"), "DENY");
     assert.equal(header("referrer-policy"), "no-referrer");
+    assert.equal(header("strict-transport-security"), "max-age=31536000");
     assert.equal(header("x-powered-by") ?? null, null);
 }
 
@@ -110,6 +111,13 @@ for (const mode of ["enforce", "report-only"]) test(`compiled server는 ${mode} 
         const assetResponse = await fetch(new URL(modulePath, baseUrl));
         assert.equal(assetResponse.status, 200);
         assertSecurityHeaders(assetResponse, mode);
+        // 이름에 hash가 붙은 파일만 오래 보관하고, 이름이 고정된 파일은 매번 새 버전을 확인한다.
+        assert.equal(assetResponse.headers.get("cache-control"), "public, max-age=31536000, immutable");
+        for (const fixedPath of ["/", "/pages/multiLobby.html", "/assets/og-image.png"]) {
+            const fixedResponse = await fetch(`${baseUrl}${fixedPath}`);
+            assert.equal(fixedResponse.status, 200, fixedPath);
+            assert.equal(fixedResponse.headers.get("cache-control"), "public, max-age=0", fixedPath);
+        }
         const directoryResponse = await fetch(`${baseUrl}/pages`, { redirect: "manual" });
         assert.equal(directoryResponse.status, 404);
         assertSecurityHeaders(directoryResponse, mode);
@@ -117,6 +125,7 @@ for (const mode of ["enforce", "report-only"]) test(`compiled server는 ${mode} 
             headers: { Range: "bytes=999999999-" },
         });
         assert.equal(rangeResponse.status, 416);
+        assert.equal(rangeResponse.headers.get("cache-control"), "no-store");
         assertSecurityHeaders(rangeResponse, mode);
         const etag = assetResponse.headers.get("etag");
         assert.ok(etag);

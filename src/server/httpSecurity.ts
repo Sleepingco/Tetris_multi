@@ -85,5 +85,7 @@ export function createHttpSecurityHeaders(
         "X-Content-Type-Options": "nosniff",
         "X-Frame-Options": "DENY",
         "Referrer-Policy": "no-referrer",
+        // HTTPS는 앞단 Caddy가 담당한다. 로컬 HTTP 개발에는 영향을 주지 않도록 운영에서만 보낸다.
+        ...(environment.NODE_ENV === "production" && { "Strict-Transport-Security": "max-age=31536000" }),
     });
 }

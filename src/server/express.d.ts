@@ -23,7 +23,10 @@ declare module "express" {
 
     type ExpressFactory = {
         (): Application;
-        static(root: string, options?: { redirect?: boolean }): unknown;
+        static(root: string, options?: {
+            redirect?: boolean;
+            setHeaders?: (response: Response, filePath: string) => void;
+        }): unknown;
     };
 
     const express: ExpressFactory;
