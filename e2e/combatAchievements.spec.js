@@ -182,3 +182,27 @@ test("수집 실패 건수는 화면에, 이유는 진단 로그에 남기고 �
     expect(warnings.some(message => message.includes('DB_WRITE_FAILED'))).toBe(true);
     await expect(page.locator('.player-column[data-player="1"] canvas')).toBeVisible();
 });
+
+test("동작 줄이기를 켜면 대전 문구는 유지하고 투사체·보드 반응은 생략한다", async ({ page }) => {
+    const measure = async () => {
+        const targetPlayerId = await page.evaluate(() => window.__achievementJoin.match.players[1].playerId);
+        await deliverAchievement(page, 1, { linesCleared: 4, combo: 1, sentLines: 4, targetPlayerId });
+        return page.evaluate(() => ({
+            projectiles: document.querySelectorAll(".combat-projectile").length,
+            boardAnimations: [...document.querySelectorAll(".playfield")].flatMap(node => node.getAnimations()).length,
+            achievementAnimations: document.querySelector(".combat-achievement").getAnimations({ subtree: true }).length,
+        }));
+    };
+    await prepareAchievementFixtures(page);
+    const normal = await measure();
+    expect(normal.projectiles).toBeGreaterThan(0);
+    expect(normal.boardAnimations).toBe(2);
+    expect(normal.achievementAnimations).toBeGreaterThan(0);
+    await expect(page.locator(".combat-projectile, .combat-achievement")).toHaveCount(0);
+
+    // 경기 중에 기기 설정을 바꿔도 다음 효과부터 바로 따른다.
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    expect(await measure()).toEqual({ projectiles: 0, boardAnimations: 0, achievementAnimations: 0 });
+    await expect(page.locator('.combat-achievement[data-player="1"] .combat-achievement-title')).toHaveText("TETRIS");
+    await expect(page.locator('.player-column[data-player="2"] .combat-notice')).toHaveText("4줄 대기");
+});

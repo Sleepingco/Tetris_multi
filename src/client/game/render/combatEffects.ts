@@ -31,6 +31,8 @@ export function createCombatEffects({ canvases, getLayer, setNotice }: {
     const achievementTimers: [number | null, number | null] = [null, null];
     const projectiles = new Map<HTMLElement, Animation>();
     const pulses = new Map<HTMLElement, Animation>();
+    // 기기에서 '동작 줄이기'를 켠 사용자에게는 문구와 소리만 남기고 움직임을 생략한다.
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
     function clearAchievement(index: PlayerIndex): void {
         if (achievementTimers[index] !== null) window.clearTimeout(achievementTimers[index]);
@@ -103,7 +105,7 @@ export function createCombatEffects({ canvases, getLayer, setNotice }: {
 
     function pulseBoard(canvas: HTMLCanvasElement, danger: boolean, impact = false): void {
         const frame = canvas.closest<HTMLElement>(".playfield");
-        if (!frame?.animate) return;
+        if (!frame?.animate || reducedMotion.matches) return;
         pulses.get(frame)?.cancel();
         const color = getComputedStyle(canvas).getPropertyValue(danger ? "--game-danger" : "--game-accent").trim();
         const animation = frame.animate([
@@ -117,7 +119,7 @@ export function createCombatEffects({ canvases, getLayer, setNotice }: {
 
     function launchAttack(source: HTMLCanvasElement, target: HTMLCanvasElement, lines: number): void {
         const layer = getLayer();
-        if (!layer || window.innerWidth < 900) return;
+        if (!layer || reducedMotion.matches || window.innerWidth < 900) return;
         const from = source.getBoundingClientRect();
         const to = target.getBoundingClientRect();
         if (!from.width || !to.width || Math.abs(from.top - to.top) > 30) return;

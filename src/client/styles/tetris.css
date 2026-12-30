@@ -949,6 +949,11 @@ kbd {
     100% { opacity: 0; transform: translate(var(--spark-x), var(--spark-y)) rotate(90deg) scale(0.2); }
 }
 
+/* 문구는 그대로 보이고, 파편은 애니메이션이 없으면 투명한 상태로 남는다. */
+@media (prefers-reduced-motion: reduce) {
+    .combat-achievement, .achievement-spark { animation: none; }
+}
+
 .player-column[data-player="2"] .player-panels {
     grid-template-columns: minmax(0, 1fr) 128px;
 }
@@ -1058,6 +1063,10 @@ kbd {
         transform: scale(0.95);
         box-shadow: 0 0 0 0 rgba(16, 185, 129, 0);
     }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .room-dot { animation: none; }
 }
 
 @media (max-width: 1100px) {
