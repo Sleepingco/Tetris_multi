@@ -58,6 +58,10 @@ function IndexPage() {
         );
         window.location.href = "./multiLobby.html";
     };
+    const rememberTypedNickname = () => {
+        const typedNickname = nickname.trim();
+        if (typedNickname) sessionStorage.setItem("tetris:nickname", typedNickname);
+    };
     return (
         <div className="container home-page">
             <header className="header page-header">
@@ -80,6 +84,14 @@ function IndexPage() {
                         <h2 id="homeTitle" className="hero-title">TETRA <span>ARENA</span></h2>
                         <p className="home-intro">혼자 연습하거나, 상대와 한 판.</p>
                     </div>
+                    <a id="btnQuickAi" className="btn quick-ai" href="./multiLobby.html?play=ai"
+                        onClick={rememberTypedNickname}>
+                        <span className="quick-ai-text">
+                            <strong>사람 모방 AI와 바로 대전</strong>
+                            <small>사람의 플레이 기록으로 학습한 상대</small>
+                        </span>
+                        <span aria-hidden="true">↗</span>
+                    </a>
                     <div className="mode-grid">
                         <article className="mode-option">
                             <div>
@@ -103,7 +115,7 @@ function IndexPage() {
                                 <input id="nicknameInput" className="input-box" type="text" maxLength={16}
                                     placeholder="비우면 Guest로 입장" autoComplete="nickname"
                                     value={nickname} onChange={event => setNickname(event.target.value)} />
-                                <button type="submit" id="btnMulti" className="btn primary mode-button">
+                                <button type="submit" id="btnMulti" className="btn mode-button">
                                     로비 입장 <span aria-hidden="true">↗</span>
                                 </button>
                             </form>

@@ -416,7 +416,6 @@ body {
     height: 20px;
     border-radius: 4px;
     background: var(--game-cell-bg);
-    transition: background-color 0.15s ease, filter 0.15s ease;
 }
 
 .next-cell.preview {

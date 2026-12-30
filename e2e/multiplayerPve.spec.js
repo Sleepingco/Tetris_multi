@@ -138,7 +138,7 @@ async function verifyImitationPreview(page, key, name) {
         await expect(page.locator('#aiDifficultySelector input[value="normal"]')).toBeChecked();
         await expect(page.getByText("그 조각만 경로 탐색으로 돕습니다", {exact: false})).toBeVisible();
         await page.locator("#btnCreatePveRoom").click();
-        await expect(page.locator("#roomStateText")).toHaveText("waiting");
+        await expect(page.locator("#roomStateText")).toHaveText("대기 중");
         // The initial join can arrive over HTTP polling before the WebSocket upgrade.
         const aiId = `heuristic-ai-${(await page.locator("#roomCodeText").textContent()).trim()}`;
         await page.locator("#btnPrimaryAction").click();
@@ -161,6 +161,37 @@ for (const [key, name] of [["human_imitation", "사람 모방 AI"], ["human_imit
         await verifyImitationPreview(page, key, name);
     });
 }
+
+test("홈의 바로 대전은 한 번의 클릭으로 CNN 경기를 시작하고, 모델이 없으면 로비에서 안내한다", async ({ page }) => {
+    const cnn = process.env.NODE_ENV !== "production"
+        && Boolean(process.env.PVE_HUMAN_IMITATION_LOCAL_MODEL_PATH?.trim())
+        && Boolean(process.env.PVE_HUMAN_IMITATION_CNN_PATH?.trim());
+    await page.goto("/");
+    await page.locator("#nicknameInput").fill("QuickPlayer");
+    await page.locator("#btnQuickAi").click();
+    if (cnn) {
+        await page.waitForURL(/tetrisMulti\.html/);
+        await expect(page.locator("#player1Name")).toHaveText("QuickPlayer");
+        await expect(page.locator("#player2RoleBadge")).toHaveText("CNN P4 · 동작 중");
+        return;
+    }
+    await expect(page.locator("#chatMessages")).toContainText("지금은 사람 모방 AI를 사용할 수 없습니다");
+    // 새로고침해도 다시 시작하지 않도록 주소에서 요청을 지우고, 휴리스틱 대전은 바로 고를 수 있게 둔다.
+    await expect(page).toHaveURL(/\/pages\/multiLobby\.html$/);
+    await expect(page.locator("#playerNicknameText")).toHaveText("QuickPlayer");
+    await expect(page.locator("#roomStatus")).toBeHidden();
+    await expect(page.locator("#btnCreatePveRoom")).toBeEnabled();
+});
+
+test("바로 대전 요청을 서버가 거절하면 오류 코드 대신 안내 문구를 표시한다", async ({ page }) => {
+    test.skip(Boolean(process.env.PVE_HUMAN_IMITATION_CNN_PATH?.trim()), "CNN이 실행 중이면 서버가 요청을 허용한다");
+    await page.route("**/_features/human-imitation", route => route.fulfill({ json: { enabled: true, cnn: true } }));
+    await page.goto("/pages/multiLobby.html?play=ai");
+    await expect(page.locator("#chatMessages")).toContainText("지금은 사람 모방 AI를 사용할 수 없습니다");
+    await expect(page.locator("#chatMessages")).not.toContainText("HUMAN_IMITATION_UNAVAILABLE");
+    await expect(page).toHaveURL(/\/pages\/multiLobby\.html$/);
+    await expect(page.locator("#roomStatus")).toBeHidden();
+});
 
 test("PVE normal은 AI 중간 action과 human 입력/중력을 함께 진행한다", async ({ page }) => {
     const monitor = createPveSocketMonitor(page);

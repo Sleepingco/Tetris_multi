@@ -44,8 +44,8 @@ test("server game over 이후 두 플레이어가 로비로 돌아오면 재시�
             guestLobbyButton.click(),
         ]);
 
-        await expect(hostPage.locator("#roomStateText")).toHaveText("waiting");
-        await expect(guestPage.locator("#roomStateText")).toHaveText("waiting");
+        await expect(hostPage.locator("#roomStateText")).toHaveText("대기 중");
+        await expect(guestPage.locator("#roomStateText")).toHaveText("대기 중");
         await expect(hostPage.locator("#roomPlayerCountText")).toHaveText("2");
         await expect(hostPage.locator("#btnPrimaryAction")).toBeEnabled();
         await expect(guestPage.locator("#btnPrimaryAction")).toBeDisabled();

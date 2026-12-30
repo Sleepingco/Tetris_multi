@@ -134,6 +134,10 @@ test("single StrictMode lifecycle은 입력·sound listener와 preview를 한 �
 
     await pressGameKey(page, "KeyC");
     await expect(page.locator(".hold-preview .next-cell.tree.preview")).toHaveCount(4);
+    // 다음 조각으로 바뀌는 순간에도 한 조각의 네 칸은 같은 색이어야 한다.
+    expect(await page.locator(".next-slot").evaluateAll(slots => slots.map(slot => new Set(
+        [...slot.querySelectorAll(".next-cell.preview")].map(cell => getComputedStyle(cell).backgroundColor),
+    ).size))).toEqual([1, 1, 1, 1]);
     const canvasBeforeControls = await page.locator("canvas").evaluate(canvas => canvas.toDataURL());
     await page.locator(".controls-details summary").focus();
     await page.keyboard.press("Space");

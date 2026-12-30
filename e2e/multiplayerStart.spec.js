@@ -116,7 +116,7 @@ test("countdown 중 상대의 명시적 퇴장은 시작을 취소하고 남은 
         await players.guestPage.locator(".home-btn").click();
         await expect(players.hostPage).toHaveURL(MULTI_LOBBY_URL);
         await expect(players.hostPage.locator("#roomPlayerCountText")).toHaveText("1");
-        await expect(players.hostPage.locator("#roomStateText")).toHaveText("waiting");
+        await expect(players.hostPage.locator("#roomStateText")).toHaveText("대기 중");
         await players.hostPage.waitForTimeout(3200);
         await expect(players.hostPage).toHaveURL(MULTI_LOBBY_URL);
         await expect(players.hostPage.locator("#btnPrimaryAction")).toBeDisabled();

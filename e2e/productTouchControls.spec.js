@@ -582,7 +582,7 @@ test("가로 터치 화면에서 홈과 로비의 주요 버튼과 입력창을 
     try {
         await page.emulateMedia({ reducedMotion: "reduce", colorScheme: "dark" });
         await page.goto("/pages/index.html");
-        await check("home", ["#btnSingle", "#btnMulti", "#nicknameInput"]);
+        await check("home", ["#btnQuickAi", "#btnSingle", "#btnMulti", "#nicknameInput"]);
         await page.locator("#nicknameInput").fill("가로화면긴닉네임테스트");
         await page.locator("#btnMulti").tap();
         await expect(page.locator("#btnOpenPveCreate")).toBeEnabled();

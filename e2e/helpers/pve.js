@@ -156,7 +156,7 @@ async function createPveRoom(page, difficulty) {
     await page.locator("#btnCreatePveRoom").click();
 
     await expect(page.locator("#roomStatus")).toBeVisible();
-    await expect(page.locator("#roomStateText")).toHaveText("waiting");
+    await expect(page.locator("#roomStateText")).toHaveText("대기 중");
     await expect(page.locator("#roomPlayerCountText")).toHaveText("2");
     await expect(page.locator("#primaryActionDesc")).toContainText("휴리스틱 AI 상대");
     await expect(page.locator("#btnPrimaryAction")).toBeEnabled();
@@ -210,7 +210,7 @@ async function returnPveMatchToLobby(page) {
         lobbyButton.click(),
     ]);
 
-    await expect(page.locator("#roomStateText")).toHaveText("waiting");
+    await expect(page.locator("#roomStateText")).toHaveText("대기 중");
     await expect(page.locator("#roomPlayerCountText")).toHaveText("2");
     await expect(page.locator("#btnPrimaryAction")).toBeEnabled();
 }

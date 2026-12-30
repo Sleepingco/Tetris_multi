@@ -678,6 +678,7 @@ function MultiplayerGamePage() {
                 return;
             }
             const label = policy.policyRequested === "human_imitation_cnn" ? "CNN P4" : "사람 모방 AI";
+            if (policy.fallbackReason) console.warn("AI policy fallback:", policy.fallbackReason);
             const badge: Badge = policy.policyUsed === "human_imitation" || policy.policyUsed === "human_imitation_cnn"
                 ? { text: `${label} · 동작 중` }
                 : policy.policyRequested === "human_imitation" || policy.policyRequested === "human_imitation_cnn"
@@ -685,7 +686,7 @@ function MultiplayerGamePage() {
                         text: `${label} · 휴리스틱 전환`,
                         title: policy.fallbackReason === "HUMAN_IMITATION_BUSY"
                             ? "다른 경기에서 이미 사용 중"
-                            : `모델 전환 사유: ${policy.fallbackReason}`,
+                            : "모델을 사용할 수 없어 전환",
                     }
                 : policy.policyUsed === "placement_v4"
                 ? { text: "실험 AI · 동작 중" }
@@ -696,7 +697,7 @@ function MultiplayerGamePage() {
                     ...(policy.fallbackReason
                         ? { title: policy.fallbackReason === "RULESET_INCOMPATIBLE"
                             ? "새 규칙 미지원 · 휴리스틱 사용"
-                            : `모델 전환 사유: ${policy.fallbackReason}` }
+                            : "모델을 사용할 수 없어 전환" }
                         : {}),
                 };
             setPageInfo(current => ({ ...current, player2Badge: badge }));
@@ -791,10 +792,10 @@ function MultiplayerGamePage() {
             leavePending = false;
             if (!result.ok) {
                 setHomeDisabled(false);
-                setOverlays([
-                    { text: result.reason === "RATE_LIMITED" ? "퇴장 요청이 너무 잦습니다. 잠시 후 다시 시도해 주세요." : result.reason || "퇴장에 실패했습니다.", showLobby: false },
-                    { text: result.reason === "RATE_LIMITED" ? "퇴장 요청이 너무 잦습니다. 잠시 후 다시 시도해 주세요." : result.reason || "퇴장에 실패했습니다.", showLobby: false },
-                ]);
+                const text = result.reason === "RATE_LIMITED"
+                    ? "퇴장 요청이 너무 잦습니다. 잠시 후 다시 시도해 주세요."
+                    : "퇴장하지 못했습니다. 잠시 후 다시 시도해 주세요.";
+                setOverlays([{ text, showLobby: false }, { text, showLobby: false }]);
                 return;
             }
             terminal = true;

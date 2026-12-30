@@ -111,7 +111,7 @@ test("모바일 대기실은 채팅이 숨겨져 있어도 방 참가 실패를 
     const feedback = page.locator(".lobby-feedback");
     await expect(feedback).toHaveAttribute("role", "status");
     await expect(feedback).toBeVisible();
-    await expect(feedback).toContainText("ROOM_NOT_FOUND");
+    await expect(feedback).toContainText("방을 찾을 수 없습니다");
     await expect(page.getByRole("tab", { name: "대기실", exact: true })).toHaveAttribute("aria-selected", "true");
     await expect(page.locator(".chat-panel")).toBeHidden();
     await expect(page.locator("#roomCodeInput")).toHaveValue("DEADBEEF");
@@ -154,7 +154,7 @@ test("존재하지 않는 방 코드는 오류를 표시하고 로비 상태를 
     await page.locator("#roomCodeInput").fill("DEADBEEF");
     await page.locator("#btnJoinCode").click();
 
-    await expect(page.locator("#chatMessages")).toContainText("ROOM_NOT_FOUND");
+    await expect(page.locator("#chatMessages")).toContainText("방을 찾을 수 없습니다");
     await expect(page.locator("#joinByCodeControls")).toBeVisible();
     await expect(page.locator("#roomStatus")).toBeHidden();
     await expect(page.locator("#btnPrimaryAction")).toBeDisabled();

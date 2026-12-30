@@ -46,6 +46,26 @@ type Session = PlayerSession;
 type RequestType = "create" | "join" | "leave" | "start" | "sync" | null;
 type View = "join" | "pve" | "room";
 const tabbedLobby = "(max-width: 768px), (pointer: coarse) and (orientation: landscape) and (max-height: 700px)";
+const roomStatusLabels: Record<Room["status"], string> = {
+    waiting: "대기 중",
+    playing: "게임 중",
+    finished: "게임 종료",
+};
+const requestErrorMessages: Record<string, string> = {
+    RATE_LIMITED: "요청이 너무 잦습니다. 잠시 후 다시 시도해 주세요.",
+    CHAT_RATE_LIMITED: "메시지를 너무 빨리 보냈습니다. 잠시 후 다시 보내 주세요.",
+    HUMAN_IMITATION_UNAVAILABLE: "지금은 사람 모방 AI를 사용할 수 없습니다.",
+    ROOM_NOT_FOUND: "방을 찾을 수 없습니다. 방 코드를 확인해 주세요.",
+    ROOM_FULL: "이미 두 명이 참가한 방입니다.",
+    PVE_ROOM_NOT_JOINABLE: "AI 대전 방에는 참가할 수 없습니다.",
+    PLAYER_ALREADY_IN_ROOM: "이미 다른 방에 참가 중입니다.",
+    PLAYER_ALREADY_JOINED: "이미 참가한 방입니다.",
+    NOT_ENOUGH_PLAYERS: "상대가 입장한 뒤 시작할 수 있습니다.",
+    GAME_ALREADY_STARTED: "이미 시작한 게임입니다.",
+    GAME_IN_PROGRESS: "게임이 진행 중인 방입니다.",
+    NOT_AUTHORIZED: "이 방에서 할 수 없는 요청입니다.",
+    INVALID_PAYLOAD: "입력한 내용을 확인해 주세요.",
+};
 type DisplayMessage = {
     id: number;
     sender: string;
@@ -80,6 +100,23 @@ function saveRoomSession(room: Room): void {
     sessionStorage.setItem("room", JSON.stringify(room));
 }
 
+/** 서버 오류 코드를 안내 문구로 바꾼다. 모르는 코드는 화면 대신 콘솔에 남긴다. */
+function describeRequestError(reason: string | null | undefined): string {
+    const message = reason ? requestErrorMessages[reason] : undefined;
+    if (message) return message;
+    console.warn("lobby request failed:", reason);
+    return "요청을 처리하지 못했습니다. 잠시 후 다시 시도해 주세요.";
+}
+
+/** 서버가 현재 제공하는 사람 모방 AI 종류를 확인한다. 응답이 없으면 사용할 수 없는 것으로 본다. */
+async function fetchImitationFeature(): Promise<{ enabled: boolean; cnn: boolean }> {
+    const result = await fetch("/_features/human-imitation")
+        .then(response => response.ok ? response.json() : null)
+        .catch(() => null);
+    const enabled = result?.enabled === true;
+    return { enabled, cnn: enabled && result?.cnn === true };
+}
+
 function clearRoomSession(): void {
     sessionStorage.removeItem("tetris:roomId");
     sessionStorage.removeItem("room");
@@ -100,14 +137,18 @@ function MultiLobbyPage() {
         return { roomId: values.length === 1 && parsed.success ? parsed.data : null, invalid: values.length > 0 && (values.length !== 1 || !parsed.success) };
     });
     const invitationAttempted = useRef(false);
+    // 홈의 바로 대전 링크는 한 번만 처리한다. 초대 링크가 함께 있으면 초대를 우선한다.
+    const quickAiPending = useRef(new URL(window.location.href).searchParams.get("play") === "ai" && !invitation.roomId);
+    const startAfterCreate = useRef(false);
     const invitationDismissedRef = useRef(false);
     const shouldRestoreGame = (nextRoom: Room) => nextRoom.status === "playing" && (!invitation.roomId || invitation.roomId === nextRoom.roomId || invitationDismissedRef.current);
     const [invitationDismissed, setInvitationDismissed] = useState(false);
-    const clearInvitationQuery = useCallback(() => {
+    const clearQuery = useCallback((name: "join" | "play") => {
         const url = new URL(window.location.href);
-        url.searchParams.delete("join");
+        url.searchParams.delete(name);
         window.history.replaceState(null, "", url);
     }, []);
+    const clearInvitationQuery = useCallback(() => clearQuery("join"), [clearQuery]);
     const [playerId, setPlayerId] = useState<string | null>(null);
     const [nickname, setNickname] = useState(initialNickname);
     const [room, setRoom] = useState<Room | null>(null);
@@ -207,6 +248,30 @@ function MultiLobbyPage() {
         }
     }, [invitation, invitationDismissed, sessionReady, playerId, needsRoomSync, pendingRequest, room, nickname, appendMessage, sendRoomRequest, clearInvitationQuery]);
 
+    // 홈에서 바로 대전을 누르면 방 생성과 시작을 이어서 요청한다. 실제 시작은 서버가 확정한다.
+    useEffect(() => {
+        if (!quickAiPending.current || !sessionReady || !playerId || needsRoomSync || pendingRequest) return;
+        quickAiPending.current = false;
+        clearQuery("play");
+        if (room) {
+            appendMessage("system", "이미 참가 중인 방이 있습니다. 방을 나간 뒤 AI 대전을 시작해 주세요.");
+            return;
+        }
+        void fetchImitationFeature().then(feature => {
+            setPreview(feature);
+            setView("pve");
+            if (!feature.cnn) {
+                appendMessage("system", "지금은 사람 모방 AI를 사용할 수 없습니다. 휴리스틱 AI로 대전하려면 PVE 방을 만들어 주세요.");
+                return;
+            }
+            setAiPolicy("human_imitation_cnn");
+            setAiDifficulty("normal");
+            startAfterCreate.current = sendRoomRequest("create", () => requestCreateRoom(
+                { playerId, nickname }, "pve", "normal", "human_imitation_cnn",
+            ));
+        });
+    }, [sessionReady, playerId, needsRoomSync, pendingRequest, room, nickname, appendMessage, sendRoomRequest, clearQuery]);
+
     // =============================
     // 로비 소켓 생명주기
     // 한 번 구독하고 cleanup에서 모두 해제해 StrictMode 재마운트와 BFCache 복원을 안전하게 처리한다.
@@ -234,6 +299,8 @@ function MultiLobbyPage() {
             }),
             onRoomResult((result: RoomResult, requestType: RequestType) => {
                 if (!result.ok || requestType !== "start") releaseRequest();
+                const startNow = startAfterCreate.current && requestType === "create";
+                if (startNow) startAfterCreate.current = false;
                 if (!result.ok) {
                     if (result.reason === "ROOM_NOT_FOUND"
                         || (requestType === "sync" && result.reason === "NOT_AUTHORIZED")) {
@@ -246,11 +313,7 @@ function MultiLobbyPage() {
                             sessionStorage.getItem("tetris:roomId") || "", currentPlayerId,
                         ));
                     }
-                    appendMessage("system", result.reason === "RATE_LIMITED"
-                        ? "요청이 너무 잦습니다. 잠시 후 다시 시도해 주세요."
-                        : result.reason === "HUMAN_IMITATION_UNAVAILABLE"
-                            ? "이 서버에서는 사람 모방 AI 미리보기를 사용할 수 없습니다."
-                            : result.reason || "ROOM_ERROR");
+                    appendMessage("system", describeRequestError(result.reason));
                     return;
                 }
                 if (requestType === "sync") setNeedsRoomSync(false);
@@ -268,6 +331,9 @@ function MultiLobbyPage() {
                 renderRoom(result.room);
                 if (requestType === "create") {
                     appendMessage("system", `방이 생성되었습니다. 코드: ${result.room.roomId}`);
+                    const { roomId } = result.room;
+                    const hostPlayerId = getPlayerSession()?.playerId;
+                    if (startNow && hostPlayerId) sendRoomRequest("start", () => requestStartGame(roomId, hostPlayerId));
                 }
                 if (requestType === "join") {
                     appendMessage("system", `방에 입장했습니다. 코드: ${result.room.roomId}`);
@@ -277,7 +343,7 @@ function MultiLobbyPage() {
                 appendMessage(message.nickname || "Guest", message.text || "", "global", message.playerId);
             }),
             onChatResult((result: ChatResult) => {
-                if (!result.ok) appendMessage("system", result.reason || "CHAT_ERROR");
+                if (!result.ok) appendMessage("system", describeRequestError(result.reason));
             }),
             onSessionReady((session: Session) => {
                 const { playerId: readyPlayerId, nickname: readyNickname } = session;
@@ -304,6 +370,7 @@ function MultiLobbyPage() {
             }),
             onSessionDisconnected(({ terminal }: { terminal: boolean }) => {
                 releaseRequest();
+                startAfterCreate.current = false;
                 setSessionReady(false);
                 appendMessage("system", terminal
                     ? "세션이 만료되었거나 다른 탭으로 이동했습니다. 새로고침해 주세요."
@@ -467,7 +534,7 @@ function MultiLobbyPage() {
                                     </div>
                                 </div>
                                 <div className="room-status-row">
-                                    <span>상태</span><strong id="roomStateText">{room?.status || "-"}</strong>
+                                    <span>상태</span><strong id="roomStateText">{room ? roomStatusLabels[room.status] : "-"}</strong>
                                 </div>
                                 <div className="room-status-row">
                                     <span>플레이어</span>
@@ -514,7 +581,7 @@ function MultiLobbyPage() {
                             <p>상대가 만든 방 코드로 참가할 수 있습니다.</p>
                             <div id="joinByCodeControls" className="join-group" hidden={view === "room"}>
                                 <input type="text" id="roomCodeInput" className="input-box input-code"
-                                    placeholder="ENTER CODE" maxLength={8} value={roomCodeInput}
+                                    placeholder="방 코드 입력" maxLength={8} value={roomCodeInput}
                                     disabled={!sessionReady} onChange={event => setRoomCodeInput(event.target.value)} />
                                 <button id="btnJoinCode" className="btn" type="button" disabled={!sessionReady || !!pendingRequest || needsRoomSync}
                                     onClick={() => {
@@ -539,16 +606,11 @@ function MultiLobbyPage() {
                                         onClick={() => {
                                             setView(current => current === "pve" ? "join" : "pve");
                                             if (view !== "pve") {
-                                                void fetch("/_features/human-imitation")
-                                                    .then(response => response.ok ? response.json() : null)
-                                                    .catch(() => null)
-                                                    .then(result => {
-                                                        const enabled = result?.enabled === true;
-                                                        const cnn = enabled && result?.cnn === true;
-                                                        setPreview({enabled, cnn});
-                                                        setAiPolicy(policy => (policy === "human_imitation" && !enabled)
-                                                            || (policy === "human_imitation_cnn" && !cnn) ? "heuristic" : policy);
-                                                    });
+                                                void fetchImitationFeature().then(({ enabled, cnn }) => {
+                                                    setPreview({ enabled, cnn });
+                                                    setAiPolicy(policy => (policy === "human_imitation" && !enabled)
+                                                        || (policy === "human_imitation_cnn" && !cnn) ? "heuristic" : policy);
+                                                });
                                             }
                                         }}>AI PVE</button>
                                 </div>

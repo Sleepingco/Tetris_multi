@@ -2,7 +2,8 @@
  * source tree를 실행 가능한 `dist/` 구조로 만드는 최소 빌드 조율 스크립트다.
  *
  * 전체 빌드:
- * Vite로 네 client page 생성 → TypeScript server compile → runtime asset와 SQL migration 복사
+ * Vite로 네 client page 생성 → 링크 미리보기 이미지 복사 → TypeScript server compile
+ * → runtime asset와 SQL migration 복사
  *
  * `--server` 빌드:
  * 기존 `dist/client`는 유지 → `dist/server`만 다시 compile
@@ -48,6 +49,11 @@ async function build() {
 
     if (!serverOnly) {
         runTool("vite", "bin/vite.js", ["build"]);
+        // 외부 서비스가 절대 주소로 가져가므로 hash가 붙지 않는 고정 경로에 둔다.
+        await cp(
+            path.join(ROOT, "src", "client", "assets", "og-image.png"),
+            path.join(DIST_ROOT, "client", "assets", "og-image.png"),
+        );
     }
     runTool("typescript", "bin/tsc", ["-p", "tsconfig.server.build.json"]);
 

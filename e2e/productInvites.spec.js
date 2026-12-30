@@ -60,11 +60,11 @@ test("B04 잘못된 초대와 존재하지 않는 방은 자동 시작 없이 �
             expect(monitor.getSentEventCount("room:join")).toBe(0);
         }
         await page.goto("/pages/multiLobby.html?join=DEADBEEF");
-        await expect(page.locator("#chatMessages")).toContainText("ROOM_NOT_FOUND");
+        await expect(page.locator("#chatMessages")).toContainText("방을 찾을 수 없습니다");
         await expect(page.locator("#roomCodeInput")).toBeEnabled();
         await page.locator("#roomCodeInput").fill("ABCDEF12");
         await page.locator("#btnJoinCode").click();
-        await expect(page.locator("#chatMessages")).toContainText("ROOM_NOT_FOUND");
+        await expect(page.locator("#chatMessages")).toContainText("방을 찾을 수 없습니다");
         expect(monitor.getSentEventCount("room:start")).toBe(0);
     } finally {
         monitor.dispose();

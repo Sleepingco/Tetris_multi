@@ -2,19 +2,19 @@
 
 **사람의 플레이 기록으로 학습한 AI와 실시간으로 대전하는 웹 게임입니다.** AI는 블록을 놓을 곳을 고른 뒤, 플레이어와 같은 이동·회전·드롭 입력으로 그 자리까지 갑니다. 중력과 고정 시점은 양쪽 모두 서버가 판정합니다.
 
-[바로 플레이](https://tetra-arena.duckdns.org) · [AI 대전 로비](https://tetra-arena.duckdns.org/pages/multiLobby.html) · [설계와 개발 과정](docs/portfolio/portfolio-project-document.md) · [AI 실험 기록](docs/ai-ml/README.md)
+[바로 플레이](https://tetra-arena.duckdns.org) · [AI와 바로 대전](https://tetra-arena.duckdns.org/pages/multiLobby.html?play=ai) · [설계와 개발 과정](docs/portfolio/portfolio-project-document.md) · [AI 실험 기록](docs/ai-ml/README.md)
 
-![왼쪽은 플레이어, 오른쪽은 CNN P4가 조작하는 상대 보드. 양쪽에 HOLD와 NEXT, 대기 공격이 표시된 실제 대전 화면](docs/design/assets/pve-cnn-desktop.png)
+![홈에서 바로 대전을 눌러 시작한 30초 경기. 왼쪽은 플레이어, 오른쪽은 CNN P4가 조작하는 상대 보드이며 상대가 여러 줄을 지우고 공격을 보낸다](docs/design/assets/pve-cnn-demo.gif)
 
-**AI와 대전하기**　로비 입장 → AI PVE → 사람 모방 AI → PVE 방 생성 → 게임 시작
+**AI와 대전하기**　홈에서 **사람 모방 AI와 바로 대전**을 누르면 바로 시작합니다.
 
-상대 보드의 `CNN P4 · 동작 중` 표시로 모델 실행을 확인할 수 있습니다. 기본 상대는 휴리스틱 AI입니다. 친구와 플레이할 때는 **PVP 방 생성**을 누르고 초대 링크를 공유하세요. 혼자 연습하려면 홈에서 싱글 플레이를 선택하세요.
+상대 보드의 `CNN P4 · 동작 중` 표시로 모델 실행을 확인할 수 있습니다. 휴리스틱 AI와 겨루려면 로비에서 **AI PVE**를 고르세요. 친구와 플레이할 때는 **PVP 방 생성**을 누르고 초대 링크를 공유하세요. 혼자 연습하려면 홈에서 싱글 플레이를 선택하세요.
 
 | 이동 | 회전 | 소프트 드롭 | 하드 드롭 | 홀드 |
 |:---:|:---:|:---:|:---:|:---:|
 | ← → | ↑ 또는 X / 반대 방향 Z | ↓ | Space | C |
 
-> 플레이 기록은 AI 학습에 사용될 수 있습니다. 위 이미지는 2026-12-17 배포 버전을 로컬 Chromium에서 실행한 화면입니다.
+> 플레이 기록은 AI 학습에 사용될 수 있습니다. 위 영상은 2026-12-29 개발 버전을 로컬 Chromium에서 실제 속도로 녹화했습니다. 왼쪽 보드는 촬영을 위해 휴리스틱으로 자동 입력했습니다.
 
 ## 세 가지 질문으로 본 프로젝트
 

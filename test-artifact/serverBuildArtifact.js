@@ -113,6 +113,11 @@ test("clean build는 허용된 production artifact와 실행 가능한 shared co
         );
         assert.doesNotMatch(html, /\sstyle\s*=/i);
         assert.doesNotMatch(html, /\son[a-z]+\s*=/i);
+        assert.match(html, /<meta name="description" content="[^"]+">/);
+        const [, previewPath] = html.match(/<meta property="og:image" content="https:\/\/tetra-arena\.duckdns\.org(\/[^"]+)">/);
+        // PNG header의 16~23 byte가 가로와 세로 크기다.
+        const preview = await readFile(path.join(DIST_ROOT, "client", previewPath));
+        assert.deepEqual([preview.readUInt32BE(16), preview.readUInt32BE(20)], [1200, 630]);
 
         for (const match of html.matchAll(/<script([^>]*)>([\s\S]*?)<\/script>/gi)) {
             if (/\bsrc\s*=/.test(match[1])) continue;

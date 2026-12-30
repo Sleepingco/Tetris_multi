@@ -305,7 +305,7 @@ test("playing disconnect는 30초 grace 후 disconnect_timeout으로 종료된�
             hostPage.waitForURL(MULTI_LOBBY_URL),
             lobbyButton.click(),
         ]);
-        await expect(hostPage.locator("#roomStateText")).toHaveText("waiting");
+        await expect(hostPage.locator("#roomStateText")).toHaveText("대기 중");
         await expect(hostPage.locator("#roomPlayerCountText")).toHaveText("1");
 
         replacementContext = await browser.newContext();
@@ -373,7 +373,7 @@ test("게임 중 Guest가 홈으로 나가면 Host는 1인 로비로 복귀한�
         ]);
 
         await expect(hostPage.locator("#roomPlayerCountText")).toHaveText("1");
-        await expect(hostPage.locator("#roomStateText")).toHaveText("waiting");
+        await expect(hostPage.locator("#roomStateText")).toHaveText("대기 중");
         await expect(hostPage.locator("#btnPrimaryAction")).toBeDisabled();
     } finally {
         await players.close();

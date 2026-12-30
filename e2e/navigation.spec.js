@@ -77,7 +77,7 @@ test("좁은 홈에서 모션 축소와 Guest 키보드 진입을 지원한다",
     await page.setViewportSize({ width: 390, height: 844 });
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/");
-    for (const selector of ["#homeTitle", "#btnSingle", "#nicknameInput", "#btnMulti"]) {
+    for (const selector of ["#homeTitle", "#btnQuickAi", "#btnSingle", "#nicknameInput", "#btnMulti"]) {
         const element = page.locator(selector);
         await expect(element).toBeVisible();
         const bounds = await element.boundingBox();
