@@ -13,6 +13,18 @@
 - 싱글·대전의 공용 BGM을 WSOS Team의 172 BPM 드럼 앤 베이스 `Liquid Atlas`로 교체했다. 제작자가 지정한 반복 구간을 사용하고 [README](README.md#음원-출처와-라이선스)에 출처와 CC0 라이선스를 기록했다.
 - `bash scripts/verify.sh`를 통과했다(862개 통과, 기존 4개 건너뜀). Chromium에서 싱글·PVE의 새 BGM 재생과 PVE의 반복 전환을 확인했다.
 
+## 2026-12-29 — V3 Node.js CPU 병목 진단
+
+- [보고서](docs/operations/deployment/postgres-v3-cpu.md)에 메인 스레드 구간별 CPU 시간, V8 표본과 동일 조작 대조 결과를 기록했다. 격리 앱에서 저장 준비 결과 재사용을 시험하고 PostgreSQL을 재조회했다. 운영 코드와 V4 스키마는 변경하지 않았다.
+
+## 2026-12-29 — V3 PostgreSQL PVP 부하 측정
+
+- [결과와 측정 방식](docs/operations/deployment/postgres-v3-pvp-load.md)에 10·30·50·100·200명 단계의 배치 전송과 DB 저장 차이, 경기 시작·종료 누락, 입력 지연과 컨테이너 자원을 기록했다. 운영 DB·서비스·모델은 변경하지 않았다.
+
+## 2026-12-29 — 게임 로그 V4 설계 계획
+
+- [V4 계획](docs/ai-ml/strategy/game-log-v4-design-plan.md)에 기존 모델 지문, V3 호환 기록 계약, 소형 VM의 수집 예산과 검증·복구 순서를 정리했다. 설계 문서만 추가했고 런타임·저장소 스키마·모델은 유지했다.
+
 ## 2026-12-29 — 홈 바로 대전, 음악 지연 로딩과 화면 마감
 
 - 홈에 [사람 모방 AI와 바로 대전](src/client/pages/index.tsx) 버튼을 추가했다. [로비](src/client/pages/multiLobby.tsx)가 `?play=ai`를 한 번만 처리해 CNN P4 방 생성과 시작을 이어서 요청하고, 서버가 시작을 확정한다. 모델을 쓸 수 없으면 로비에서 안내하고 휴리스틱 대전을 고를 수 있게 둔다.

@@ -4,6 +4,8 @@
 [게임 규칙 기록](../../gameplay/top-out-buffer-zone-plan.md)과 실제 validator/projector를 따른다.
 기존 placement exporter/builder는 v3/40행 경기를 거부한다.
 
+[게임 로그 V4 설계 계획](game-log-v4-design-plan.md)은 기존 V3와 모델을 유지하고 조각별 관측을 추가하는 제안이다. 기존 배치 모델 V4와는 별개의 로그 버전이며 아직 수집하지 않는다.
+
 - 기존 20행 배치 모방: 아래의 legacy 정책과 [placement 평가 계약](../contracts/placement-ml-evaluation-contract.md)
 - 새 행동·시간·hold: [Human 조작 dataset 설계](../contracts/human-action-dataset.md)
 - 현재 작업 순서: [AI 계획](ai-plan.md), 과거 흐름: [실험 목차](../../archive/ai-ml/README.md)

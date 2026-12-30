@@ -1,0 +1,1405 @@
+{
+  "commit": "9c2d127",
+  "date": "2026-12-29",
+  "mainGroups": {
+    "rules": [
+      "applyAuthoritativeInputToMatchPlayerState",
+      "applyGravityStepToMatchPlayerState",
+      "applyPlacementAttack",
+      "validateClientInputSequence"
+    ],
+    "sync": [
+      "getAuthoritativeSnapshotPayload",
+      "snapshotBroadcast",
+      "inputReply"
+    ],
+    "logs": [
+      "logHandlerSync",
+      "recordHumanPlacementReceipt",
+      "authenticateHumanPlacementReceipt",
+      "validatePlacement",
+      "validateEvent",
+      "projection",
+      "canonicalFirst",
+      "canonicalMore",
+      "sqlPayload",
+      "logReply"
+    ],
+    "input": [
+      "inputHandlerSync"
+    ]
+  },
+  "mean30": {
+    "f": {
+      "mainUs": 1887.63,
+      "processUs": 2359.47,
+      "cgroupUs": 2372.47,
+      "medianP95": 277.86,
+      "nStored": 756,
+      "timeMs": {
+        "rules": 34.34,
+        "sync": 194.5,
+        "logs": 1246.85,
+        "input": 40.13,
+        "other": 371.82
+      },
+      "cpuPct": {
+        "rules": 1.82,
+        "sync": 10.3,
+        "logs": 66.05,
+        "input": 2.13,
+        "other": 19.7
+      },
+      "detailsMs": {
+        "validateClientInputSequence": 1.9,
+        "inputHandlerSync": 40.13,
+        "applyAuthoritativeInputToMatchPlayerState": 26.97,
+        "applyPlacementAttack": 0.83,
+        "getAuthoritativeSnapshotPayload": 26.28,
+        "snapshotBroadcast": 162.9,
+        "inputReply": 5.32,
+        "applyGravityStepToMatchPlayerState": 4.64,
+        "recordHumanPlacementReceipt": 1.0,
+        "validatePlacement": 57.35,
+        "authenticateHumanPlacementReceipt": 1.38,
+        "validateEvent": 22.14,
+        "canonicalFirst": 326.54,
+        "projection": 18.12,
+        "canonicalMore": 564.31,
+        "sqlPayload": 150.82,
+        "logHandlerSync": 64.08,
+        "logReply": 41.12
+      }
+    },
+    "r": {
+      "mainUs": 1793.18,
+      "processUs": 2180.65,
+      "cgroupUs": 2231.56,
+      "medianP95": 151.85,
+      "nStored": 810,
+      "timeMs": {
+        "rules": 42.25,
+        "sync": 244.35,
+        "logs": 789.85,
+        "input": 59.6,
+        "other": 657.14
+      },
+      "cpuPct": {
+        "rules": 2.36,
+        "sync": 13.63,
+        "logs": 44.05,
+        "input": 3.32,
+        "other": 36.65
+      },
+      "detailsMs": {
+        "validateClientInputSequence": 2.99,
+        "inputHandlerSync": 59.6,
+        "applyAuthoritativeInputToMatchPlayerState": 34.39,
+        "applyPlacementAttack": 0.75,
+        "getAuthoritativeSnapshotPayload": 24.14,
+        "snapshotBroadcast": 208.99,
+        "inputReply": 11.21,
+        "applyGravityStepToMatchPlayerState": 4.11,
+        "recordHumanPlacementReceipt": 2.27,
+        "validatePlacement": 54.61,
+        "authenticateHumanPlacementReceipt": 1.42,
+        "validateEvent": 17.07,
+        "canonicalFirst": 419.54,
+        "projection": 29.84,
+        "sqlPayload": 163.24,
+        "logHandlerSync": 67.53,
+        "logReply": 34.34
+      }
+    },
+    "o": {
+      "mainUs": 898.34,
+      "processUs": 1017.11,
+      "cgroupUs": 1159.57,
+      "medianP95": 49.12,
+      "nStored": 0,
+      "timeMs": {
+        "rules": 49.65,
+        "sync": 263.03,
+        "logs": 3.41,
+        "input": 61.45,
+        "other": 520.8
+      },
+      "cpuPct": {
+        "rules": 5.53,
+        "sync": 29.28,
+        "logs": 0.38,
+        "input": 6.84,
+        "other": 57.97
+      },
+      "detailsMs": {
+        "validateClientInputSequence": 2.69,
+        "inputHandlerSync": 61.45,
+        "applyAuthoritativeInputToMatchPlayerState": 39.66,
+        "applyPlacementAttack": 1.25,
+        "getAuthoritativeSnapshotPayload": 20.45,
+        "snapshotBroadcast": 231.83,
+        "inputReply": 10.75,
+        "applyGravityStepToMatchPlayerState": 6.04,
+        "recordHumanPlacementReceipt": 3.41
+      }
+    }
+  },
+  "runs": [
+    {
+      "name": "o3",
+      "mode": "off",
+      "n": 30,
+      "inputs": 1350,
+      "placements": 270,
+      "digest": "be660d1b73a969f946f0aa2d19b3b43785458561ee8e24aa2a62beb19d97fd0e",
+      "ack": 0,
+      "errors": {},
+      "stored": 0,
+      "durationMs": 9797.96,
+      "p95": 3.06,
+      "loopP95": 14.417919,
+      "mainUs": 924570,
+      "processUs": 1121087,
+      "cgroupUs": 1121878,
+      "periods": 98,
+      "throttled": 6,
+      "reused": 0,
+      "mainSplitUs": {
+        "rules": 55246,
+        "sync": 277072,
+        "logs": 667,
+        "input": 65214,
+        "other": 526371
+      },
+      "syncMeasurements": {
+        "validateClientInputSequence": {
+          "calls": 1350,
+          "us": 1473
+        },
+        "inputHandlerSync": {
+          "calls": 1350,
+          "us": 65214
+        },
+        "applyAuthoritativeInputToMatchPlayerState": {
+          "calls": 1350,
+          "us": 47246
+        },
+        "applyPlacementAttack": {
+          "calls": 1849,
+          "us": 534
+        },
+        "getAuthoritativeSnapshotPayload": {
+          "calls": 1849,
+          "us": 20405
+        },
+        "snapshotBroadcast": {
+          "calls": 1849,
+          "us": 241671
+        },
+        "inputReply": {
+          "calls": 1350,
+          "us": 14996
+        },
+        "applyGravityStepToMatchPlayerState": {
+          "calls": 499,
+          "us": 5993
+        },
+        "recordHumanPlacementReceipt": {
+          "calls": 270,
+          "us": 667
+        }
+      }
+    },
+    {
+      "name": "f3",
+      "mode": "full",
+      "n": 30,
+      "inputs": 1350,
+      "placements": 270,
+      "digest": "be660d1b73a969f946f0aa2d19b3b43785458561ee8e24aa2a62beb19d97fd0e",
+      "ack": 218,
+      "errors": {
+        "LOG_WRITE_FAILED": 52
+      },
+      "stored": 226,
+      "durationMs": 10105.41,
+      "p95": 299.22,
+      "loopP95": 115.605503,
+      "mainUs": 1850855,
+      "processUs": 2361141,
+      "cgroupUs": 2361644,
+      "periods": 101,
+      "throttled": 87,
+      "reused": 0,
+      "mainSplitUs": {
+        "rules": 35405,
+        "sync": 192879,
+        "logs": 1178109,
+        "input": 36522,
+        "other": 407940
+      },
+      "syncMeasurements": {
+        "validateClientInputSequence": {
+          "calls": 1350,
+          "us": 0
+        },
+        "inputHandlerSync": {
+          "calls": 1350,
+          "us": 36522
+        },
+        "applyAuthoritativeInputToMatchPlayerState": {
+          "calls": 1350,
+          "us": 25966
+        },
+        "applyPlacementAttack": {
+          "calls": 1660,
+          "us": 1478
+        },
+        "getAuthoritativeSnapshotPayload": {
+          "calls": 1660,
+          "us": 22040
+        },
+        "snapshotBroadcast": {
+          "calls": 1660,
+          "us": 165402
+        },
+        "inputReply": {
+          "calls": 1350,
+          "us": 5437
+        },
+        "applyGravityStepToMatchPlayerState": {
+          "calls": 310,
+          "us": 7961
+        },
+        "recordHumanPlacementReceipt": {
+          "calls": 270,
+          "us": 1003
+        },
+        "validatePlacement": {
+          "calls": 540,
+          "us": 56047
+        },
+        "authenticateHumanPlacementReceipt": {
+          "calls": 270,
+          "us": 2688
+        },
+        "validateEvent": {
+          "calls": 232,
+          "us": 23835
+        },
+        "canonicalFirst": {
+          "calls": 232,
+          "us": 310717
+        },
+        "projection": {
+          "calls": 232,
+          "us": 17122
+        },
+        "canonicalMore": {
+          "calls": 464,
+          "us": 533317
+        },
+        "sqlPayload": {
+          "calls": 232,
+          "us": 123503
+        },
+        "logHandlerSync": {
+          "calls": 270,
+          "us": 75079
+        },
+        "logReply": {
+          "calls": 270,
+          "us": 34798
+        }
+      }
+    },
+    {
+      "name": "r3",
+      "mode": "reuse",
+      "n": 30,
+      "inputs": 1350,
+      "placements": 270,
+      "digest": "be660d1b73a969f946f0aa2d19b3b43785458561ee8e24aa2a62beb19d97fd0e",
+      "ack": 270,
+      "errors": {},
+      "stored": 270,
+      "durationMs": 9795.03,
+      "p95": 169.22,
+      "loopP95": 77.070335,
+      "mainUs": 1767745,
+      "processUs": 2157536,
+      "cgroupUs": 2308646,
+      "periods": 98,
+      "throttled": 64,
+      "reused": 541,
+      "mainSplitUs": {
+        "rules": 34699,
+        "sync": 246019,
+        "logs": 813801,
+        "input": 60761,
+        "other": 612465
+      },
+      "syncMeasurements": {
+        "validateClientInputSequence": {
+          "calls": 1350,
+          "us": 3537
+        },
+        "inputHandlerSync": {
+          "calls": 1350,
+          "us": 60761
+        },
+        "applyAuthoritativeInputToMatchPlayerState": {
+          "calls": 1350,
+          "us": 29142
+        },
+        "applyPlacementAttack": {
+          "calls": 1753,
+          "us": 1003
+        },
+        "getAuthoritativeSnapshotPayload": {
+          "calls": 1753,
+          "us": 23969
+        },
+        "snapshotBroadcast": {
+          "calls": 1753,
+          "us": 208820
+        },
+        "inputReply": {
+          "calls": 1350,
+          "us": 13230
+        },
+        "applyGravityStepToMatchPlayerState": {
+          "calls": 403,
+          "us": 1017
+        },
+        "recordHumanPlacementReceipt": {
+          "calls": 270,
+          "us": 4523
+        },
+        "validatePlacement": {
+          "calls": 540,
+          "us": 54232
+        },
+        "authenticateHumanPlacementReceipt": {
+          "calls": 270,
+          "us": 1011
+        },
+        "validateEvent": {
+          "calls": 270,
+          "us": 16323
+        },
+        "canonicalFirst": {
+          "calls": 270,
+          "us": 418880
+        },
+        "projection": {
+          "calls": 270,
+          "us": 32518
+        },
+        "sqlPayload": {
+          "calls": 271,
+          "us": 167511
+        },
+        "logHandlerSync": {
+          "calls": 270,
+          "us": 81390
+        },
+        "logReply": {
+          "calls": 270,
+          "us": 37413
+        }
+      }
+    },
+    {
+      "name": "f4",
+      "mode": "full",
+      "n": 30,
+      "inputs": 1350,
+      "placements": 270,
+      "digest": "be660d1b73a969f946f0aa2d19b3b43785458561ee8e24aa2a62beb19d97fd0e",
+      "ack": 264,
+      "errors": {
+        "LOG_WRITE_FAILED": 6
+      },
+      "stored": 265,
+      "durationMs": 10122.96,
+      "p95": 230.16,
+      "loopP95": 113.049599,
+      "mainUs": 1932833,
+      "processUs": 2372807,
+      "cgroupUs": 2410414,
+      "periods": 102,
+      "throttled": 91,
+      "reused": 0,
+      "mainSplitUs": {
+        "rules": 37739,
+        "sync": 195433,
+        "logs": 1287215,
+        "input": 43711,
+        "other": 368735
+      },
+      "syncMeasurements": {
+        "validateClientInputSequence": {
+          "calls": 1350,
+          "us": 2698
+        },
+        "inputHandlerSync": {
+          "calls": 1350,
+          "us": 43711
+        },
+        "applyAuthoritativeInputToMatchPlayerState": {
+          "calls": 1350,
+          "us": 30052
+        },
+        "applyPlacementAttack": {
+          "calls": 1667,
+          "us": 1000
+        },
+        "getAuthoritativeSnapshotPayload": {
+          "calls": 1667,
+          "us": 28380
+        },
+        "snapshotBroadcast": {
+          "calls": 1667,
+          "us": 161906
+        },
+        "inputReply": {
+          "calls": 1350,
+          "us": 5147
+        },
+        "applyGravityStepToMatchPlayerState": {
+          "calls": 317,
+          "us": 3989
+        },
+        "recordHumanPlacementReceipt": {
+          "calls": 270,
+          "us": 1000
+        },
+        "validatePlacement": {
+          "calls": 540,
+          "us": 61173
+        },
+        "authenticateHumanPlacementReceipt": {
+          "calls": 270,
+          "us": 438
+        },
+        "validateEvent": {
+          "calls": 265,
+          "us": 21427
+        },
+        "canonicalFirst": {
+          "calls": 265,
+          "us": 332456
+        },
+        "projection": {
+          "calls": 265,
+          "us": 15718
+        },
+        "canonicalMore": {
+          "calls": 530,
+          "us": 588327
+        },
+        "sqlPayload": {
+          "calls": 265,
+          "us": 172129
+        },
+        "logHandlerSync": {
+          "calls": 270,
+          "us": 51437
+        },
+        "logReply": {
+          "calls": 270,
+          "us": 43110
+        }
+      }
+    },
+    {
+      "name": "r4",
+      "mode": "reuse",
+      "n": 30,
+      "inputs": 1350,
+      "placements": 270,
+      "digest": "be660d1b73a969f946f0aa2d19b3b43785458561ee8e24aa2a62beb19d97fd0e",
+      "ack": 270,
+      "errors": {},
+      "stored": 270,
+      "durationMs": 9930.36,
+      "p95": 126.92,
+      "loopP95": 13.328383,
+      "mainUs": 1829465,
+      "processUs": 2205240,
+      "cgroupUs": 2205891,
+      "periods": 99,
+      "throttled": 40,
+      "reused": 540,
+      "mainSplitUs": {
+        "rules": 48343,
+        "sync": 237034,
+        "logs": 784286,
+        "input": 63259,
+        "other": 696543
+      },
+      "syncMeasurements": {
+        "validateClientInputSequence": {
+          "calls": 1350,
+          "us": 4443
+        },
+        "inputHandlerSync": {
+          "calls": 1350,
+          "us": 63259
+        },
+        "applyAuthoritativeInputToMatchPlayerState": {
+          "calls": 1350,
+          "us": 34021
+        },
+        "applyPlacementAttack": {
+          "calls": 1780,
+          "us": 1236
+        },
+        "getAuthoritativeSnapshotPayload": {
+          "calls": 1780,
+          "us": 22646
+        },
+        "snapshotBroadcast": {
+          "calls": 1780,
+          "us": 204302
+        },
+        "inputReply": {
+          "calls": 1350,
+          "us": 10086
+        },
+        "applyGravityStepToMatchPlayerState": {
+          "calls": 430,
+          "us": 8643
+        },
+        "recordHumanPlacementReceipt": {
+          "calls": 270,
+          "us": 1907
+        },
+        "validatePlacement": {
+          "calls": 540,
+          "us": 42732
+        },
+        "authenticateHumanPlacementReceipt": {
+          "calls": 270,
+          "us": 880
+        },
+        "validateEvent": {
+          "calls": 270,
+          "us": 17636
+        },
+        "canonicalFirst": {
+          "calls": 270,
+          "us": 431580
+        },
+        "projection": {
+          "calls": 270,
+          "us": 27094
+        },
+        "sqlPayload": {
+          "calls": 270,
+          "us": 158869
+        },
+        "logHandlerSync": {
+          "calls": 270,
+          "us": 69743
+        },
+        "logReply": {
+          "calls": 270,
+          "us": 33845
+        }
+      }
+    },
+    {
+      "name": "o4",
+      "mode": "off",
+      "n": 30,
+      "inputs": 1350,
+      "placements": 270,
+      "digest": "be660d1b73a969f946f0aa2d19b3b43785458561ee8e24aa2a62beb19d97fd0e",
+      "ack": 0,
+      "errors": {},
+      "stored": 0,
+      "durationMs": 9796.2,
+      "p95": 49.12,
+      "loopP95": 12.582911,
+      "mainUs": 908926,
+      "processUs": 983907,
+      "cgroupUs": 1198921,
+      "periods": 98,
+      "throttled": 15,
+      "reused": 0,
+      "mainSplitUs": {
+        "rules": 51473,
+        "sync": 258928,
+        "logs": 5555,
+        "input": 59540,
+        "other": 533430
+      },
+      "syncMeasurements": {
+        "validateClientInputSequence": {
+          "calls": 1350,
+          "us": 3000
+        },
+        "inputHandlerSync": {
+          "calls": 1350,
+          "us": 59540
+        },
+        "applyAuthoritativeInputToMatchPlayerState": {
+          "calls": 1350,
+          "us": 39435
+        },
+        "applyPlacementAttack": {
+          "calls": 1848,
+          "us": 2005
+        },
+        "getAuthoritativeSnapshotPayload": {
+          "calls": 1848,
+          "us": 18835
+        },
+        "snapshotBroadcast": {
+          "calls": 1848,
+          "us": 229023
+        },
+        "inputReply": {
+          "calls": 1350,
+          "us": 11070
+        },
+        "applyGravityStepToMatchPlayerState": {
+          "calls": 498,
+          "us": 7033
+        },
+        "recordHumanPlacementReceipt": {
+          "calls": 270,
+          "us": 5555
+        }
+      }
+    },
+    {
+      "name": "r5",
+      "mode": "reuse",
+      "n": 30,
+      "inputs": 1350,
+      "placements": 270,
+      "digest": "be660d1b73a969f946f0aa2d19b3b43785458561ee8e24aa2a62beb19d97fd0e",
+      "ack": 270,
+      "errors": {},
+      "stored": 270,
+      "durationMs": 9842.28,
+      "p95": 151.85,
+      "loopP95": 19.841023,
+      "mainUs": 1782340,
+      "processUs": 2179177,
+      "cgroupUs": 2180139,
+      "periods": 99,
+      "throttled": 46,
+      "reused": 540,
+      "mainSplitUs": {
+        "rules": 43696,
+        "sync": 249991,
+        "logs": 771469,
+        "input": 54780,
+        "other": 662404
+      },
+      "syncMeasurements": {
+        "validateClientInputSequence": {
+          "calls": 1350,
+          "us": 997
+        },
+        "inputHandlerSync": {
+          "calls": 1350,
+          "us": 54780
+        },
+        "applyAuthoritativeInputToMatchPlayerState": {
+          "calls": 1350,
+          "us": 40020
+        },
+        "applyPlacementAttack": {
+          "calls": 1754,
+          "us": 0
+        },
+        "getAuthoritativeSnapshotPayload": {
+          "calls": 1754,
+          "us": 25806
+        },
+        "snapshotBroadcast": {
+          "calls": 1754,
+          "us": 213859
+        },
+        "inputReply": {
+          "calls": 1350,
+          "us": 10326
+        },
+        "applyGravityStepToMatchPlayerState": {
+          "calls": 404,
+          "us": 2679
+        },
+        "recordHumanPlacementReceipt": {
+          "calls": 270,
+          "us": 370
+        },
+        "validatePlacement": {
+          "calls": 540,
+          "us": 66873
+        },
+        "authenticateHumanPlacementReceipt": {
+          "calls": 270,
+          "us": 2355
+        },
+        "validateEvent": {
+          "calls": 270,
+          "us": 17237
+        },
+        "canonicalFirst": {
+          "calls": 270,
+          "us": 408169
+        },
+        "projection": {
+          "calls": 270,
+          "us": 29919
+        },
+        "sqlPayload": {
+          "calls": 270,
+          "us": 163330
+        },
+        "logHandlerSync": {
+          "calls": 270,
+          "us": 51458
+        },
+        "logReply": {
+          "calls": 270,
+          "us": 31758
+        }
+      }
+    },
+    {
+      "name": "o5",
+      "mode": "off",
+      "n": 30,
+      "inputs": 1350,
+      "placements": 270,
+      "digest": "be660d1b73a969f946f0aa2d19b3b43785458561ee8e24aa2a62beb19d97fd0e",
+      "ack": 0,
+      "errors": {},
+      "stored": 0,
+      "durationMs": 9795.6,
+      "p95": 50.94,
+      "loopP95": 12.550143,
+      "mainUs": 861538,
+      "processUs": 946335,
+      "cgroupUs": 1157923,
+      "periods": 98,
+      "throttled": 14,
+      "reused": 0,
+      "mainSplitUs": {
+        "rules": 42242,
+        "sync": 253104,
+        "logs": 3999,
+        "input": 59584,
+        "other": 502609
+      },
+      "syncMeasurements": {
+        "validateClientInputSequence": {
+          "calls": 1350,
+          "us": 3608
+        },
+        "inputHandlerSync": {
+          "calls": 1350,
+          "us": 59584
+        },
+        "applyAuthoritativeInputToMatchPlayerState": {
+          "calls": 1350,
+          "us": 32306
+        },
+        "applyPlacementAttack": {
+          "calls": 1837,
+          "us": 1224
+        },
+        "getAuthoritativeSnapshotPayload": {
+          "calls": 1837,
+          "us": 22115
+        },
+        "snapshotBroadcast": {
+          "calls": 1837,
+          "us": 224797
+        },
+        "inputReply": {
+          "calls": 1350,
+          "us": 6192
+        },
+        "applyGravityStepToMatchPlayerState": {
+          "calls": 487,
+          "us": 5104
+        },
+        "recordHumanPlacementReceipt": {
+          "calls": 270,
+          "us": 3999
+        }
+      }
+    },
+    {
+      "name": "f5",
+      "mode": "full",
+      "n": 30,
+      "inputs": 1350,
+      "placements": 270,
+      "digest": "be660d1b73a969f946f0aa2d19b3b43785458561ee8e24aa2a62beb19d97fd0e",
+      "ack": 264,
+      "errors": {
+        "LOG_WRITE_FAILED": 6
+      },
+      "stored": 265,
+      "durationMs": 10010.19,
+      "p95": 277.86,
+      "loopP95": 115.146751,
+      "mainUs": 1879206,
+      "processUs": 2344459,
+      "cgroupUs": 2345349,
+      "periods": 100,
+      "throttled": 84,
+      "reused": 0,
+      "mainSplitUs": {
+        "rules": 29861,
+        "sync": 195179,
+        "logs": 1275217,
+        "input": 40170,
+        "other": 338779
+      },
+      "syncMeasurements": {
+        "validateClientInputSequence": {
+          "calls": 1350,
+          "us": 2999
+        },
+        "inputHandlerSync": {
+          "calls": 1350,
+          "us": 40170
+        },
+        "applyAuthoritativeInputToMatchPlayerState": {
+          "calls": 1350,
+          "us": 24895
+        },
+        "applyPlacementAttack": {
+          "calls": 1645,
+          "us": 0
+        },
+        "getAuthoritativeSnapshotPayload": {
+          "calls": 1645,
+          "us": 28414
+        },
+        "snapshotBroadcast": {
+          "calls": 1645,
+          "us": 161383
+        },
+        "inputReply": {
+          "calls": 1350,
+          "us": 5382
+        },
+        "applyGravityStepToMatchPlayerState": {
+          "calls": 295,
+          "us": 1967
+        },
+        "recordHumanPlacementReceipt": {
+          "calls": 270,
+          "us": 998
+        },
+        "validatePlacement": {
+          "calls": 540,
+          "us": 54818
+        },
+        "authenticateHumanPlacementReceipt": {
+          "calls": 270,
+          "us": 1000
+        },
+        "validateEvent": {
+          "calls": 265,
+          "us": 21157
+        },
+        "canonicalFirst": {
+          "calls": 265,
+          "us": 336438
+        },
+        "projection": {
+          "calls": 265,
+          "us": 21506
+        },
+        "canonicalMore": {
+          "calls": 530,
+          "us": 571286
+        },
+        "sqlPayload": {
+          "calls": 265,
+          "us": 156836
+        },
+        "logHandlerSync": {
+          "calls": 270,
+          "us": 65711
+        },
+        "logReply": {
+          "calls": 270,
+          "us": 45467
+        }
+      }
+    },
+    {
+      "name": "f100",
+      "mode": "full",
+      "n": 100,
+      "inputs": 3000,
+      "placements": 600,
+      "digest": "51bc63b66a2ce4d75553a81ba5229b1bbd678f7b914af001894e06f116ccd3a8",
+      "ack": 36,
+      "errors": {
+        "LOG_WRITE_FAILED": 564
+      },
+      "stored": 43,
+      "durationMs": 9440.75,
+      "p95": 595.54,
+      "loopP95": 391.643135,
+      "mainUs": 1679348,
+      "processUs": 2120716,
+      "cgroupUs": 2283541,
+      "periods": 94,
+      "throttled": 86,
+      "reused": 0,
+      "mainSplitUs": {
+        "rules": 60153,
+        "sync": 336833,
+        "logs": 737109,
+        "input": 58288,
+        "other": 486965
+      },
+      "syncMeasurements": {
+        "validateClientInputSequence": {
+          "calls": 3000,
+          "us": 2521
+        },
+        "inputHandlerSync": {
+          "calls": 3000,
+          "us": 58288
+        },
+        "applyAuthoritativeInputToMatchPlayerState": {
+          "calls": 3000,
+          "us": 56633
+        },
+        "applyPlacementAttack": {
+          "calls": 3650,
+          "us": 0
+        },
+        "getAuthoritativeSnapshotPayload": {
+          "calls": 3650,
+          "us": 46690
+        },
+        "snapshotBroadcast": {
+          "calls": 3650,
+          "us": 277088
+        },
+        "inputReply": {
+          "calls": 3000,
+          "us": 13055
+        },
+        "applyGravityStepToMatchPlayerState": {
+          "calls": 650,
+          "us": 999
+        },
+        "recordHumanPlacementReceipt": {
+          "calls": 600,
+          "us": 3000
+        },
+        "validatePlacement": {
+          "calls": 1200,
+          "us": 91454
+        },
+        "authenticateHumanPlacementReceipt": {
+          "calls": 600,
+          "us": 2611
+        },
+        "validateEvent": {
+          "calls": 120,
+          "us": 5724
+        },
+        "canonicalFirst": {
+          "calls": 120,
+          "us": 157505
+        },
+        "projection": {
+          "calls": 120,
+          "us": 8019
+        },
+        "canonicalMore": {
+          "calls": 242,
+          "us": 251697
+        },
+        "sqlPayload": {
+          "calls": 122,
+          "us": 67842
+        },
+        "logHandlerSync": {
+          "calls": 600,
+          "us": 123871
+        },
+        "logReply": {
+          "calls": 600,
+          "us": 25386
+        }
+      }
+    },
+    {
+      "name": "r100",
+      "mode": "reuse",
+      "n": 100,
+      "inputs": 3000,
+      "placements": 600,
+      "digest": "51bc63b66a2ce4d75553a81ba5229b1bbd678f7b914af001894e06f116ccd3a8",
+      "ack": 101,
+      "errors": {
+        "LOG_WRITE_FAILED": 499
+      },
+      "stored": 108,
+      "durationMs": 7015.75,
+      "p95": 413.78,
+      "loopP95": 214.564863,
+      "mainUs": 1334287,
+      "processUs": 1694303,
+      "cgroupUs": 1694998,
+      "periods": 70,
+      "throttled": 63,
+      "reused": 283,
+      "mainSplitUs": {
+        "rules": 45057,
+        "sync": 360022,
+        "logs": 465980,
+        "input": 62781,
+        "other": 400447
+      },
+      "syncMeasurements": {
+        "validateClientInputSequence": {
+          "calls": 3000,
+          "us": 5202
+        },
+        "inputHandlerSync": {
+          "calls": 3000,
+          "us": 62781
+        },
+        "applyAuthoritativeInputToMatchPlayerState": {
+          "calls": 3000,
+          "us": 36432
+        },
+        "applyPlacementAttack": {
+          "calls": 3577,
+          "us": 283
+        },
+        "getAuthoritativeSnapshotPayload": {
+          "calls": 3577,
+          "us": 46821
+        },
+        "snapshotBroadcast": {
+          "calls": 3577,
+          "us": 299547
+        },
+        "inputReply": {
+          "calls": 3000,
+          "us": 13654
+        },
+        "applyGravityStepToMatchPlayerState": {
+          "calls": 577,
+          "us": 3140
+        },
+        "recordHumanPlacementReceipt": {
+          "calls": 600,
+          "us": 4997
+        },
+        "validatePlacement": {
+          "calls": 1200,
+          "us": 62316
+        },
+        "authenticateHumanPlacementReceipt": {
+          "calls": 600,
+          "us": 2789
+        },
+        "validateEvent": {
+          "calls": 141,
+          "us": 4448
+        },
+        "canonicalFirst": {
+          "calls": 141,
+          "us": 162722
+        },
+        "projection": {
+          "calls": 141,
+          "us": 8592
+        },
+        "sqlPayload": {
+          "calls": 142,
+          "us": 74004
+        },
+        "logHandlerSync": {
+          "calls": 600,
+          "us": 115310
+        },
+        "logReply": {
+          "calls": 600,
+          "us": 30802
+        }
+      }
+    },
+    {
+      "name": "o100",
+      "mode": "off",
+      "n": 100,
+      "inputs": 3000,
+      "placements": 600,
+      "digest": "51bc63b66a2ce4d75553a81ba5229b1bbd678f7b914af001894e06f116ccd3a8",
+      "ack": 0,
+      "errors": {},
+      "stored": 0,
+      "durationMs": 6814.89,
+      "p95": 230.37,
+      "loopP95": 15.417343,
+      "mainUs": 1353158,
+      "processUs": 1554758,
+      "cgroupUs": 1555592,
+      "periods": 68,
+      "throttled": 43,
+      "reused": 0,
+      "mainSplitUs": {
+        "rules": 79518,
+        "sync": 483292,
+        "logs": 6814,
+        "input": 69134,
+        "other": 714400
+      },
+      "syncMeasurements": {
+        "validateClientInputSequence": {
+          "calls": 3000,
+          "us": 3851
+        },
+        "inputHandlerSync": {
+          "calls": 3000,
+          "us": 69134
+        },
+        "applyAuthoritativeInputToMatchPlayerState": {
+          "calls": 3000,
+          "us": 67088
+        },
+        "applyPlacementAttack": {
+          "calls": 3998,
+          "us": 3004
+        },
+        "getAuthoritativeSnapshotPayload": {
+          "calls": 3998,
+          "us": 69649
+        },
+        "snapshotBroadcast": {
+          "calls": 3998,
+          "us": 394942
+        },
+        "inputReply": {
+          "calls": 3000,
+          "us": 18701
+        },
+        "applyGravityStepToMatchPlayerState": {
+          "calls": 998,
+          "us": 5575
+        },
+        "recordHumanPlacementReceipt": {
+          "calls": 600,
+          "us": 6814
+        }
+      }
+    }
+  ],
+  "profile": {
+    "name": "prof",
+    "mode": "profile",
+    "n": 30,
+    "inputs": 1350,
+    "placements": 270,
+    "digest": "be660d1b73a969f946f0aa2d19b3b43785458561ee8e24aa2a62beb19d97fd0e",
+    "ack": 206,
+    "errors": {
+      "LOG_WRITE_FAILED": 64
+    },
+    "stored": 214,
+    "durationMs": 9905.09,
+    "p95": 391.61,
+    "loopP95": 197.394431,
+    "mainUs": 1744865,
+    "processUs": 2410408,
+    "cgroupUs": 2411075,
+    "periods": 99,
+    "throttled": 92,
+    "reused": 0,
+    "profile": {
+      "samples": 7378,
+      "counts": {
+        "other": 703,
+        "(idle)": 2853,
+        "snapshot": 482,
+        "game": 74,
+        "(garbage collector)": 862,
+        "(program)": 39,
+        "logsOther": 669,
+        "canonical": 1696
+      },
+      "top": [
+        [
+          "cloneCanonicalValue",
+          "canonicalGameEvent.js",
+          1335
+        ],
+        [
+          "writev",
+          "",
+          392
+        ],
+        [
+          "serializeCanonicalValue",
+          "canonicalGameEvent.js",
+          222
+        ],
+        [
+          "<anon>",
+          "gameplayLogV3.js",
+          132
+        ],
+        [
+          "encodeAsString",
+          "index.js",
+          111
+        ],
+        [
+          "tryParse",
+          "index.js",
+          82
+        ],
+        [
+          "containsPrivateField",
+          "multiplayerHandlers.js",
+          72
+        ],
+        [
+          "hasBinary",
+          "is-binary.js",
+          60
+        ],
+        [
+          "validateBaseLog",
+          "gameLogValidator.js",
+          58
+        ],
+        [
+          "<anon>",
+          "canonicalGameEvent.js",
+          41
+        ],
+        [
+          "validPiece",
+          "gameplayLogV3.js",
+          36
+        ],
+        [
+          "<anon>",
+          "multiplayerHandlers.js",
+          29
+        ]
+      ]
+    }
+  },
+  "verification": {
+    "name": "check",
+    "mode": "verify",
+    "n": 10,
+    "inputs": 200,
+    "placements": 40,
+    "digest": "bde95382856fc4e323629ca2db1ebb36d55e3b43f6cb55e35f33e8d4bfbb8590",
+    "ack": 40,
+    "errors": {},
+    "stored": 40,
+    "durationMs": 4729.55,
+    "p95": 12.39,
+    "loopP95": 14.016511,
+    "mainUs": 572031,
+    "processUs": 759819,
+    "cgroupUs": 760561,
+    "periods": 48,
+    "throttled": 9,
+    "reused": 80,
+    "mainSplitUs": {
+      "rules": 18042,
+      "sync": 61774,
+      "logs": 261310,
+      "input": 19220,
+      "other": 211685
+    },
+    "syncMeasurements": {
+      "validateClientInputSequence": {
+        "calls": 200,
+        "us": 0
+      },
+      "inputHandlerSync": {
+        "calls": 200,
+        "us": 19220
+      },
+      "applyAuthoritativeInputToMatchPlayerState": {
+        "calls": 200,
+        "us": 15831
+      },
+      "applyPlacementAttack": {
+        "calls": 277,
+        "us": 998
+      },
+      "getAuthoritativeSnapshotPayload": {
+        "calls": 277,
+        "us": 8514
+      },
+      "snapshotBroadcast": {
+        "calls": 277,
+        "us": 49112
+      },
+      "inputReply": {
+        "calls": 200,
+        "us": 4148
+      },
+      "applyGravityStepToMatchPlayerState": {
+        "calls": 77,
+        "us": 1213
+      },
+      "recordHumanPlacementReceipt": {
+        "calls": 40,
+        "us": 2993
+      },
+      "validatePlacement": {
+        "calls": 80,
+        "us": 13637
+      },
+      "authenticateHumanPlacementReceipt": {
+        "calls": 40,
+        "us": 91
+      },
+      "validateEvent": {
+        "calls": 40,
+        "us": 3713
+      },
+      "canonicalFirst": {
+        "calls": 40,
+        "us": 64266
+      },
+      "projection": {
+        "calls": 40,
+        "us": 8781
+      },
+      "sqlPayload": {
+        "calls": 40,
+        "us": 20074
+      },
+      "logHandlerSync": {
+        "calls": 40,
+        "us": 138004
+      },
+      "logReply": {
+        "calls": 40,
+        "us": 9751
+      }
+    }
+  }
+}

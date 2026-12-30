@@ -1,0 +1,684 @@
+{
+  "commit": "9c2d127",
+  "date": "2026-12-29",
+  "platform": "Docker Desktop linux/arm64",
+  "node": "24.18.0",
+  "postgres": "17.10",
+  "limits": {
+    "cpuPerContainer": 0.25,
+    "appMiB": 320,
+    "oldSpaceMiB": 192,
+    "postgresMiB": 256,
+    "pool": 4,
+    "inFlight": 16
+  },
+  "plannedInputsPerSecond": 5,
+  "matchCount": 390,
+  "finalDBReadback": true,
+  "description": "Input RTT and resources cover the timed window. submitted/missing include finish. steadyKeys/missingSteady count submissions for inputs in the 15 s window. Covered requires a stored game_over.",
+  "driverSHA256": {
+    "pvp.cjs": "0926bff517e73740ae6bae5a97fdc8c94285fc1ee6ef8cf072fa841e99f110c7",
+    "fixed.cjs": "192fdc962c2cc19c962a22cf631bbbb673310913466fe71089af0bd0308560c9"
+  },
+  "runs": [
+    {
+      "n": 10,
+      "seconds": 30,
+      "sent": 1328,
+      "skips": 172,
+      "rejected": {},
+      "closed": 0,
+      "finished": 10,
+      "ok": 266,
+      "logErrors": {},
+      "driverP99": 9.306,
+      "gamesWithAllExpectedCounts": 0,
+      "rooms": 5,
+      "minActive": 2,
+      "duration": 30.0,
+      "events": {
+        "placement_decision": 266,
+        "game_over": 5,
+        "game_start": 5
+      },
+      "expectedCovered": 275,
+      "submittedCovered": 266,
+      "storedCovered": 266,
+      "submitted": 266,
+      "notSentCovered": 9,
+      "skipCauses": null,
+      "withoutPendingPieceAdvances": null,
+      "missing": 0,
+      "bytesPerLog": 7292,
+      "rttMs": {
+        "0.5": 1.51,
+        "0.95": 47.77,
+        "0.99": 160.11,
+        "1": 278.9
+      },
+      "over100ms": 31,
+      "over200ms": 4,
+      "app": {
+        "seconds": 29.32,
+        "samples": 59,
+        "cpuAvg": 14.34,
+        "cpuP95": 25.16,
+        "peakMiB": 97.7,
+        "peakWorkingMiB": 93.68
+      },
+      "pg": {
+        "seconds": 29.26,
+        "samples": 59,
+        "cpuAvg": 2.13,
+        "cpuP95": 3.39,
+        "peakMiB": 143.78,
+        "peakWorkingMiB": 97.59
+      },
+      "serverWarnings": {},
+      "lossPct": 0.0,
+      "playerInputRate": 4.427
+    },
+    {
+      "n": 30,
+      "seconds": 30,
+      "sent": 3685,
+      "skips": 815,
+      "rejected": {
+        "PIECE_INDEX_MISMATCH": 2,
+        "GAME_NOT_PLAYING": 1
+      },
+      "closed": 0,
+      "finished": 30,
+      "ok": 739,
+      "logErrors": {
+        "LOG_WRITE_FAILED": 61
+      },
+      "driverP99": 9.191,
+      "gamesWithAllExpectedCounts": 0,
+      "rooms": 15,
+      "minActive": 26,
+      "duration": 30.0,
+      "events": {
+        "placement_decision": 758,
+        "game_start": 15,
+        "game_over": 15
+      },
+      "expectedCovered": 823,
+      "submittedCovered": 800,
+      "storedCovered": 758,
+      "submitted": 800,
+      "notSentCovered": 23,
+      "skipCauses": null,
+      "withoutPendingPieceAdvances": null,
+      "missing": 42,
+      "bytesPerLog": 7261,
+      "rttMs": {
+        "0.5": 80.39,
+        "0.95": 350.04,
+        "0.99": 548.55,
+        "1": 1090.05
+      },
+      "over100ms": 1487,
+      "over200ms": 560,
+      "app": {
+        "seconds": 29.3,
+        "samples": 58,
+        "cpuAvg": 24.81,
+        "cpuP95": 27.39,
+        "peakMiB": 104.28,
+        "peakWorkingMiB": 100.27
+      },
+      "pg": {
+        "seconds": 29.22,
+        "samples": 59,
+        "cpuAvg": 5.32,
+        "cpuP95": 9.86,
+        "peakMiB": 151.47,
+        "peakWorkingMiB": 100.73
+      },
+      "serverWarnings": {
+        "POSTGRES_EVENT_APPEND_FAILED event_type=placement_decision": 37,
+        "IN_FLIGHT_LIMIT event_type=placement_decision": 24
+      },
+      "lossPct": 5.25,
+      "playerInputRate": 4.094
+    },
+    {
+      "n": 50,
+      "seconds": 30,
+      "sent": 5452,
+      "skips": 2048,
+      "rejected": {
+        "PIECE_INDEX_MISMATCH": 5,
+        "GAME_NOT_PLAYING": 5
+      },
+      "closed": 0,
+      "finished": 50,
+      "ok": 583,
+      "logErrors": {
+        "LOG_WRITE_FAILED": 663
+      },
+      "driverP99": 9.134,
+      "gamesWithAllExpectedCounts": 0,
+      "rooms": 25,
+      "minActive": 44,
+      "duration": 30.0,
+      "events": {
+        "game_start": 25,
+        "placement_decision": 628,
+        "game_over": 23
+      },
+      "expectedCovered": 1182,
+      "submittedCovered": 1154,
+      "storedCovered": 573,
+      "submitted": 1246,
+      "notSentCovered": 28,
+      "skipCauses": null,
+      "withoutPendingPieceAdvances": null,
+      "missing": 618,
+      "bytesPerLog": 7224,
+      "rttMs": {
+        "0.5": 101.79,
+        "0.95": 506.81,
+        "0.99": 644.85,
+        "1": 995.03
+      },
+      "over100ms": 2751,
+      "over200ms": 1345,
+      "app": {
+        "seconds": 29.32,
+        "samples": 58,
+        "cpuAvg": 24.83,
+        "cpuP95": 27.69,
+        "peakMiB": 104.12,
+        "peakWorkingMiB": 100.11
+      },
+      "pg": {
+        "seconds": 29.68,
+        "samples": 60,
+        "cpuAvg": 5.43,
+        "cpuP95": 10.88,
+        "peakMiB": 157.16,
+        "peakWorkingMiB": 102.3
+      },
+      "serverWarnings": {
+        "IN_FLIGHT_LIMIT event_type=placement_decision": 511,
+        "POSTGRES_EVENT_APPEND_FAILED event_type=placement_decision": 152,
+        "IN_FLIGHT_LIMIT event_type=game_over": 2
+      },
+      "lossPct": 49.599,
+      "playerInputRate": 3.635
+    },
+    {
+      "n": 100,
+      "seconds": 30,
+      "sent": 10552,
+      "skips": 4448,
+      "rejected": {
+        "PIECE_INDEX_MISMATCH": 9,
+        "GAME_NOT_PLAYING": 7,
+        "PREDICTION_DIVERGED": 1
+      },
+      "closed": 0,
+      "finished": 100,
+      "ok": 504,
+      "logErrors": {
+        "LOG_WRITE_FAILED": 1914
+      },
+      "driverP99": 8.511,
+      "gamesWithAllExpectedCounts": 0,
+      "rooms": 50,
+      "minActive": 94,
+      "duration": 30.0,
+      "events": {
+        "game_start": 50,
+        "placement_decision": 552,
+        "game_over": 33
+      },
+      "expectedCovered": 1679,
+      "submittedCovered": 1638,
+      "storedCovered": 358,
+      "submitted": 2418,
+      "notSentCovered": 41,
+      "skipCauses": null,
+      "withoutPendingPieceAdvances": null,
+      "missing": 1866,
+      "bytesPerLog": 7220,
+      "rttMs": {
+        "0.5": 101.78,
+        "0.95": 509.0,
+        "0.99": 843.5,
+        "1": 1305.79
+      },
+      "over100ms": 5340,
+      "over200ms": 2913,
+      "app": {
+        "seconds": 29.36,
+        "samples": 58,
+        "cpuAvg": 24.96,
+        "cpuP95": 27.75,
+        "peakMiB": 113.23,
+        "peakWorkingMiB": 109.21
+      },
+      "pg": {
+        "seconds": 29.23,
+        "samples": 59,
+        "cpuAvg": 4.42,
+        "cpuP95": 9.22,
+        "peakMiB": 177.85,
+        "peakWorkingMiB": 105.11
+      },
+      "serverWarnings": {
+        "POSTGRES_EVENT_APPEND_FAILED event_type=placement_decision": 212,
+        "IN_FLIGHT_LIMIT event_type=placement_decision": 1702,
+        "IN_FLIGHT_LIMIT event_type=game_over": 14,
+        "POSTGRES_EVENT_APPEND_FAILED event_type=game_over": 3
+      },
+      "lossPct": 77.171,
+      "playerInputRate": 3.517
+    },
+    {
+      "n": 200,
+      "seconds": 30,
+      "sent": 17004,
+      "skips": 12996,
+      "rejected": {},
+      "closed": 0,
+      "finished": 200,
+      "ok": 95,
+      "logErrors": {
+        "LOG_WRITE_FAILED": 4421
+      },
+      "driverP99": 9.06,
+      "gamesWithAllExpectedCounts": 0,
+      "rooms": 100,
+      "minActive": 200,
+      "duration": 30.0,
+      "events": {
+        "placement_decision": 121,
+        "game_over": 23,
+        "game_start": 100
+      },
+      "expectedCovered": 1110,
+      "submittedCovered": 1083,
+      "storedCovered": 53,
+      "submitted": 4516,
+      "notSentCovered": 27,
+      "skipCauses": null,
+      "withoutPendingPieceAdvances": null,
+      "missing": 4395,
+      "bytesPerLog": 7136,
+      "rttMs": {
+        "0.5": 187.95,
+        "0.95": 686.01,
+        "0.99": 1003.5,
+        "1": 1196.12
+      },
+      "over100ms": 12063,
+      "over200ms": 8058,
+      "app": {
+        "seconds": 29.1,
+        "samples": 57,
+        "cpuAvg": 24.8,
+        "cpuP95": 27.97,
+        "peakMiB": 115.47,
+        "peakWorkingMiB": 111.46
+      },
+      "pg": {
+        "seconds": 29.7,
+        "samples": 60,
+        "cpuAvg": 2.68,
+        "cpuP95": 6.65,
+        "peakMiB": 179.6,
+        "peakWorkingMiB": 105.89
+      },
+      "serverWarnings": {
+        "POSTGRES_EVENT_APPEND_FAILED event_type=placement_decision": 398,
+        "IN_FLIGHT_LIMIT event_type=placement_decision": 4023,
+        "IN_FLIGHT_LIMIT event_type=game_over": 68,
+        "POSTGRES_EVENT_APPEND_FAILED event_type=game_over": 9
+      },
+      "lossPct": 97.321,
+      "playerInputRate": 2.834
+    },
+    {
+      "n": 10,
+      "seconds": 15,
+      "sent": 735,
+      "skips": 15,
+      "rejected": {},
+      "closed": 0,
+      "steadyKeys": 147,
+      "finished": 10,
+      "ok": 209,
+      "logErrors": {
+        "LOG_WRITE_FAILED": 1
+      },
+      "driverP99": 9.347,
+      "gamesWithAllExpectedCounts": 0,
+      "rooms": 5,
+      "minActive": 10,
+      "duration": 15.0,
+      "events": {
+        "placement_decision": 209,
+        "game_over": 5,
+        "game_start": 5
+      },
+      "expectedCovered": 215,
+      "submittedCovered": 210,
+      "storedCovered": 209,
+      "submitted": 210,
+      "notSentCovered": 5,
+      "skipCauses": {
+        "pending": 15
+      },
+      "withoutPendingPieceAdvances": 5,
+      "missing": 1,
+      "missingSteady": 1,
+      "bytesPerLog": 7092,
+      "rttMs": {
+        "0.5": 1.35,
+        "0.95": 92.34,
+        "0.99": 265.4,
+        "1": 479.76
+      },
+      "over100ms": 34,
+      "over200ms": 11,
+      "app": {
+        "seconds": 14.37,
+        "samples": 29,
+        "cpuAvg": 15.67,
+        "cpuP95": 25.43,
+        "peakMiB": 123.87,
+        "peakWorkingMiB": 119.86
+      },
+      "pg": {
+        "seconds": 14.18,
+        "samples": 29,
+        "cpuAvg": 2.72,
+        "cpuP95": 3.62,
+        "peakMiB": 179.76,
+        "peakWorkingMiB": 105.77
+      },
+      "serverWarnings": {
+        "POSTGRES_EVENT_APPEND_FAILED event_type=placement_decision": 1
+      },
+      "steadyLossPct": 0.68,
+      "lossPct": 0.476,
+      "playerInputRate": 4.9
+    },
+    {
+      "n": 30,
+      "seconds": 15,
+      "sent": 1931,
+      "skips": 319,
+      "rejected": {},
+      "closed": 0,
+      "steadyKeys": 384,
+      "finished": 30,
+      "ok": 554,
+      "logErrors": {
+        "LOG_WRITE_FAILED": 36
+      },
+      "driverP99": 9.282,
+      "gamesWithAllExpectedCounts": 0,
+      "rooms": 15,
+      "minActive": 30,
+      "duration": 15.0,
+      "events": {
+        "game_start": 15,
+        "placement_decision": 562,
+        "game_over": 15
+      },
+      "expectedCovered": 607,
+      "submittedCovered": 590,
+      "storedCovered": 562,
+      "submitted": 590,
+      "notSentCovered": 17,
+      "skipCauses": {
+        "pending": 319
+      },
+      "withoutPendingPieceAdvances": 11,
+      "missing": 28,
+      "missingSteady": 28,
+      "bytesPerLog": 7067,
+      "rttMs": {
+        "0.5": 65.68,
+        "0.95": 320.59,
+        "0.99": 638.22,
+        "1": 799.2
+      },
+      "over100ms": 626,
+      "over200ms": 244,
+      "app": {
+        "seconds": 14.91,
+        "samples": 30,
+        "cpuAvg": 25.01,
+        "cpuP95": 27.73,
+        "peakMiB": 123.07,
+        "peakWorkingMiB": 119.05
+      },
+      "pg": {
+        "seconds": 14.71,
+        "samples": 30,
+        "cpuAvg": 5.37,
+        "cpuP95": 9.58,
+        "peakMiB": 181.79,
+        "peakWorkingMiB": 106.87
+      },
+      "serverWarnings": {
+        "POSTGRES_EVENT_APPEND_FAILED event_type=placement_decision": 8,
+        "IN_FLIGHT_LIMIT event_type=placement_decision": 28
+      },
+      "steadyLossPct": 7.292,
+      "lossPct": 4.746,
+      "playerInputRate": 4.291
+    },
+    {
+      "n": 50,
+      "seconds": 15,
+      "sent": 3305,
+      "skips": 445,
+      "rejected": {},
+      "closed": 0,
+      "steadyKeys": 655,
+      "finished": 50,
+      "ok": 842,
+      "logErrors": {
+        "LOG_WRITE_FAILED": 149
+      },
+      "driverP99": 9.241,
+      "gamesWithAllExpectedCounts": 0,
+      "rooms": 25,
+      "minActive": 50,
+      "duration": 15.0,
+      "events": {
+        "placement_decision": 859,
+        "game_over": 20,
+        "game_start": 25
+      },
+      "expectedCovered": 831,
+      "submittedCovered": 809,
+      "storedCovered": 696,
+      "submitted": 991,
+      "notSentCovered": 22,
+      "skipCauses": {
+        "pending": 445
+      },
+      "withoutPendingPieceAdvances": 16,
+      "missing": 132,
+      "missingSteady": 62,
+      "bytesPerLog": 7076,
+      "rttMs": {
+        "0.5": 83.97,
+        "0.95": 273.69,
+        "0.99": 419.9,
+        "1": 602.58
+      },
+      "over100ms": 1398,
+      "over200ms": 408,
+      "app": {
+        "seconds": 14.31,
+        "samples": 29,
+        "cpuAvg": 24.82,
+        "cpuP95": 27.28,
+        "peakMiB": 96.73,
+        "peakWorkingMiB": 92.71
+      },
+      "pg": {
+        "seconds": 14.57,
+        "samples": 30,
+        "cpuAvg": 5.08,
+        "cpuP95": 9.69,
+        "peakMiB": 186.07,
+        "peakWorkingMiB": 109.08
+      },
+      "serverWarnings": {
+        "POSTGRES_EVENT_APPEND_FAILED event_type=placement_decision": 30,
+        "IN_FLIGHT_LIMIT event_type=placement_decision": 119,
+        "IN_FLIGHT_LIMIT event_type=game_over": 5
+      },
+      "steadyLossPct": 9.466,
+      "lossPct": 13.32,
+      "playerInputRate": 4.407
+    },
+    {
+      "n": 100,
+      "seconds": 15,
+      "sent": 4834,
+      "skips": 2666,
+      "rejected": {},
+      "closed": 0,
+      "steadyKeys": 952,
+      "finished": 100,
+      "ok": 248,
+      "logErrors": {
+        "LOG_WRITE_FAILED": 1528
+      },
+      "driverP99": 9.183,
+      "gamesWithAllExpectedCounts": 0,
+      "rooms": 50,
+      "minActive": 100,
+      "duration": 15.0,
+      "events": {
+        "placement_decision": 276,
+        "game_over": 23,
+        "game_start": 50
+      },
+      "expectedCovered": 857,
+      "submittedCovered": 838,
+      "storedCovered": 130,
+      "submitted": 1776,
+      "notSentCovered": 19,
+      "skipCauses": {
+        "pending": 2666
+      },
+      "withoutPendingPieceAdvances": 19,
+      "missing": 1500,
+      "missingSteady": 791,
+      "bytesPerLog": 6994,
+      "rttMs": {
+        "0.5": 151.55,
+        "0.95": 525.61,
+        "0.99": 685.89,
+        "1": 832.75
+      },
+      "over100ms": 2999,
+      "over200ms": 1909,
+      "app": {
+        "seconds": 14.51,
+        "samples": 29,
+        "cpuAvg": 24.8,
+        "cpuP95": 28.86,
+        "peakMiB": 98.84,
+        "peakWorkingMiB": 94.82
+      },
+      "pg": {
+        "seconds": 14.12,
+        "samples": 29,
+        "cpuAvg": 4.44,
+        "cpuP95": 8.58,
+        "peakMiB": 188.48,
+        "peakWorkingMiB": 110.45
+      },
+      "serverWarnings": {
+        "IN_FLIGHT_LIMIT event_type=placement_decision": 1348,
+        "POSTGRES_EVENT_APPEND_FAILED event_type=placement_decision": 180,
+        "POSTGRES_EVENT_APPEND_FAILED event_type=game_over": 3,
+        "IN_FLIGHT_LIMIT event_type=game_over": 24
+      },
+      "steadyLossPct": 83.088,
+      "lossPct": 84.459,
+      "playerInputRate": 3.223
+    },
+    {
+      "n": 200,
+      "seconds": 15,
+      "sent": 7383,
+      "skips": 7617,
+      "rejected": {},
+      "closed": 0,
+      "steadyKeys": 1478,
+      "finished": 200,
+      "ok": 69,
+      "logErrors": {
+        "LOG_WRITE_FAILED": 3162
+      },
+      "driverP99": 9.077,
+      "gamesWithAllExpectedCounts": 0,
+      "rooms": 100,
+      "minActive": 200,
+      "duration": 15.0,
+      "events": {
+        "game_start": 100,
+        "placement_decision": 81,
+        "game_over": 53
+      },
+      "expectedCovered": 1778,
+      "submittedCovered": 1723,
+      "storedCovered": 52,
+      "submitted": 3231,
+      "notSentCovered": 55,
+      "skipCauses": {
+        "pending": 7617
+      },
+      "withoutPendingPieceAdvances": 32,
+      "missing": 3150,
+      "missingSteady": 1461,
+      "bytesPerLog": 6936,
+      "rttMs": {
+        "0.5": 246.07,
+        "0.95": 771.49,
+        "0.99": 957.27,
+        "1": 1605.26
+      },
+      "over100ms": 5687,
+      "over200ms": 4158,
+      "app": {
+        "seconds": 14.5,
+        "samples": 29,
+        "cpuAvg": 24.85,
+        "cpuP95": 28.2,
+        "peakMiB": 117.55,
+        "peakWorkingMiB": 113.54
+      },
+      "pg": {
+        "seconds": 14.14,
+        "samples": 29,
+        "cpuAvg": 2.62,
+        "cpuP95": 5.15,
+        "peakMiB": 188.85,
+        "peakWorkingMiB": 110.27
+      },
+      "serverWarnings": {
+        "IN_FLIGHT_LIMIT event_type=placement_decision": 2906,
+        "POSTGRES_EVENT_APPEND_FAILED event_type=placement_decision": 256,
+        "IN_FLIGHT_LIMIT event_type=game_over": 46,
+        "POSTGRES_EVENT_APPEND_FAILED event_type=game_over": 1
+      },
+      "steadyLossPct": 98.85,
+      "lossPct": 97.493,
+      "playerInputRate": 2.461
+    }
+  ]
+}
