@@ -475,7 +475,7 @@ function MultiLobbyPage() {
                 <div className="profile-box">
                     <div className="avatar"><span id="playerAvatarChar">{nickname.charAt(0).toUpperCase()}</span></div>
                     <div className="profile-details">
-                        <span className="profile-meta">My Profile</span>
+                        <span className="profile-meta">내 프로필</span>
                         <div className="profile-name-row">
                             <span className="profile-name" id="playerNicknameText">{nickname}</span>
                             <span className="host-badge" id="playerHostBadge" hidden={!isHost}>방장</span>

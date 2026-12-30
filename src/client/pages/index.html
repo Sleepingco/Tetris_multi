@@ -32,22 +32,18 @@
     <style>
         :root {
             color-scheme: light;
-            --initial-bg: #f7f5ef;
-            --initial-bg-soft: #f7f5ef;
-            background: #f7f5ef;
+            --initial-bg: #eef1f4;
         }
 
         :root[data-theme="dark"] {
             color-scheme: dark;
             --initial-bg: #141618;
-            --initial-bg-soft: #141618;
-            background: #141618;
         }
 
         html,
         body {
             min-height: 100%;
-            background: linear-gradient(135deg, var(--initial-bg-soft) 0%, var(--initial-bg) 100%);
+            background: var(--initial-bg);
         }
     </style>
     <link rel="stylesheet" href="../styles/style.css">

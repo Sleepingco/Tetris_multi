@@ -15,8 +15,6 @@
     --shadow: none;
     --card-glow: transparent;
     --kbd-bg: #e6eaf0;
-    --initial-bg: var(--bg);
-    --initial-bg-soft: var(--bg-soft);
     background-color: var(--bg);
 }
 
@@ -34,8 +32,6 @@
     --shadow: none;
     --card-glow: transparent;
     --kbd-bg: #272a2e;
-    --initial-bg: var(--bg);
-    --initial-bg-soft: var(--bg-soft);
 }
 
 body.home-page {
@@ -1280,3 +1276,27 @@ body.home-page {
     .mode-option { padding: 8px; }
     .mode-option p { font-size: 13px; }
 }
+
+/* -----------------------------
+  * 404
+  * ----------------------------- */
+.not-found {
+    position: relative;
+    z-index: 1;
+    max-width: 480px;
+    min-height: 100dvh;
+    margin: 0 auto;
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 14px;
+    text-align: center;
+    word-break: keep-all;
+}
+
+.not-found-code { color: var(--accent); font-size: 3.5rem; font-weight: 800; line-height: 1; }
+.not-found h1 { font-size: 1.5rem; }
+.not-found nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 10px; }
+.not-found .btn { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; }

@@ -192,11 +192,11 @@ function PlayerHud({
             {createPortal(
                 <>
                     <div className="stat">
-                        <span className="label">Score</span>
+                        <span className="label">점수</span>
                         <span className="score">{snapshot.score}</span>
                     </div>
                     <div className="stat">
-                        <span className="label">Lines</span>
+                        <span className="label">줄</span>
                         <span className="lines">{snapshot.lines}</span>
                     </div>
                     <div
@@ -206,7 +206,7 @@ function PlayerHud({
                         aria-live="polite"
                         aria-atomic="true"
                     >
-                        <span className="label">Incoming</span>
+                        <span className="label">대기 공격</span>
                         <span className="pending-garbage" data-player={playerNumber}>
                             {snapshot.pendingGarbageLines}
                         </span>
@@ -313,15 +313,15 @@ function PlayerColumn({
                     {!handle && (
                         <>
                             <div className="stat">
-                                <span className="label">Score</span>
+                                <span className="label">점수</span>
                                 <span className="score">0</span>
                             </div>
                             <div className="stat">
-                                <span className="label">Lines</span>
+                                <span className="label">줄</span>
                                 <span className="lines">0</span>
                             </div>
                             <div className="stat stat--incoming" aria-live="polite" aria-atomic="true">
-                                <span className="label">Incoming</span>
+                                <span className="label">대기 공격</span>
                                 <span className="pending-garbage" data-player={playerNumber}>0</span>
                             </div>
                         </>

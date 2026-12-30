@@ -3,7 +3,9 @@
 declare module "express" {
     import type { IncomingMessage, ServerResponse } from "node:http";
 
-    export interface Request extends IncomingMessage {}
+    export interface Request extends IncomingMessage {
+        accepts(types: string[]): string | false;
+    }
 
     export interface Response extends ServerResponse {
         sendFile(filePath: string, options: { root: string }): void;

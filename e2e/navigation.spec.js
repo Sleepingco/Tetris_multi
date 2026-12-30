@@ -142,3 +142,24 @@ for (const theme of ["light", "dark"]) {
         });
     }
 }
+
+test("없는 주소는 테마를 따르는 404 화면과 이동 링크를 보여 준다", async ({ page }) => {
+    test.skip(process.env.PLAYWRIGHT_VITE_DEV === "1", "production 응답 전용 검증");
+    const violations = [];
+    page.on("console", message => {
+        if (/Content Security Policy/i.test(message.text())) violations.push(message.text());
+    });
+    await page.emulateMedia({ colorScheme: "dark" });
+    const response = await page.goto("/pages/없는-화면/abc?room=1");
+    expect(response.status()).toBe(404);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("페이지를 찾을 수 없습니다");
+    await expect(page.locator("html")).toHaveCSS("background-color", "rgb(20, 22, 24)");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await page.getByRole("link", { name: "홈으로" }).click();
+    await expect(page).toHaveURL(/\/$/);
+    expect(violations).toEqual([]);
+
+    const asset = await page.request.get("/assets/missing.js", { headers: { Accept: "*/*" } });
+    expect(asset.status()).toBe(404);
+    expect(await asset.text()).toBe("Not Found");
+});

@@ -48,8 +48,13 @@ app.use(express.static(STATIC_ROOT, { redirect: false }))
 app.get("/", (_request, response) => {
     response.sendFile("pages/index.html", { root: STATIC_ROOT })
 })
-app.use((_request: Request, response: Response) => {
+app.use((request: Request, response: Response) => {
     response.statusCode = 404
+    // 브라우저의 페이지 이동에만 안내 화면을 보내고 asset·API 요청은 짧은 text로 끝낸다.
+    if (request.accepts(["text", "html"]) === "html") {
+        response.sendFile("pages/404.html", { root: STATIC_ROOT })
+        return
+    }
     response.setHeader("Content-Type", "text/plain; charset=utf-8")
     response.end("Not Found")
 })

@@ -128,7 +128,12 @@ for (const mode of ["enforce", "report-only"]) test(`compiled server는 ${mode} 
 
         const missingResponse = await fetch(`${baseUrl}/missing-goal11a`);
         assert.equal(missingResponse.status, 404);
+        assert.equal(await missingResponse.text(), "Not Found");
         assertSecurityHeaders(missingResponse, mode);
+        const missingPage = await fetch(`${baseUrl}/missing-goal11a`, { headers: { Accept: "text/html" } });
+        assert.equal(missingPage.status, 404);
+        assert.match(await missingPage.text(), /<h1>페이지를 찾을 수 없습니다<\/h1>/);
+        assertSecurityHeaders(missingPage, mode);
 
         const socketClientResponse = await fetch(`${baseUrl}/socket.io/socket.io.js`, {
             headers: { Origin: ALLOWED_ORIGIN },

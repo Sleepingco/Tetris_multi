@@ -219,7 +219,7 @@ function SingleGamePage() {
             <header className="single-header page-header">
                 <h1 className="page-title"><BrandLogo context="싱글 플레이" /></h1>
                 <div className="scoreboard">
-                    <span className="score-label">Score</span>
+                    <span className="score-label">점수</span>
                     <span ref={scoreRootRef} className="score" />
                 </div>
                 <div className="header-actions">

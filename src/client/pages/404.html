@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex">
+    <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+    <title>페이지를 찾을 수 없습니다 - Tetra Arena</title>
+    <script>
+        (() => {
+            const savedTheme = localStorage.getItem("theme")
+            const prefersDark = window.matchMedia?.("(prefers-color-scheme: dark)")?.matches
+            document.documentElement.dataset.theme = savedTheme || (prefersDark ? "dark" : "light")
+        })()
+    </script>
+    <style>
+        :root {
+            color-scheme: light;
+            --initial-bg: #eef1f4;
+        }
+
+        :root[data-theme="dark"] {
+            color-scheme: dark;
+            --initial-bg: #141618;
+        }
+
+        html,
+        body {
+            min-height: 100%;
+            background: var(--initial-bg);
+        }
+    </style>
+    <link rel="stylesheet" href="../styles/style.css">
+    <link rel="stylesheet" href="../styles/background.css">
+</head>
+
+<body>
+    <main class="not-found">
+        <p class="not-found-code">404</p>
+        <h1>페이지를 찾을 수 없습니다</h1>
+        <p>주소가 바뀌었거나 잘못 입력되었습니다. 아래에서 바로 게임을 시작할 수 있습니다.</p>
+        <nav aria-label="바로 가기">
+            <a class="btn primary" href="/">홈으로</a>
+            <a class="btn" href="/pages/tetrisSingle.html">싱글 플레이</a>
+            <a class="btn" href="/pages/multiLobby.html">멀티플레이</a>
+        </nav>
+    </main>
+</body>
+
+</html>

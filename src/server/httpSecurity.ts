@@ -7,9 +7,7 @@ const INLINE_SCRIPT_HASHES = Object.freeze([
 ]);
 
 const INLINE_STYLE_HASHES = Object.freeze([
-    "'sha256-7euhIynVvR4d1OdzpsKN+feW97rQv8jB9c17YcHVayo='",
-    "'sha256-OWe/Xr96ykw/tj5ll4gzNc4NHm/S2Y8nRTaPb52tgAE='",
-    "'sha256-yrkstog27bkzwTtoAhnqXJTIB4Z3w2UvuGeOjrjnZj8='",
+    "'sha256-N13vdPGrpNiGd7Izz8tnkN+qRbpG1vMaAZDYw6+uR5g='",
 ]);
 
 const UMAMI_CLOUD_ORIGIN = "https://cloud.umami.is";
