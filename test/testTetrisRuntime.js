@@ -1855,6 +1855,7 @@ test("display bridge는 applySnapshot과 init의 최종 표시 상태만 한 번
         nextPieceTypes: ["bar", "square", null, null],
         pendingGarbageLines: 0,
         phase: "gameOver",
+        paused: false,
     });
 
     calls = 0;
@@ -1959,6 +1960,88 @@ test("비동기 line clear와 server bag 고갈은 lineClearing과 최종 playin
     animationCallback(performance.now() + 400);
     assert.deepEqual(phases, ["lineClearing", "playing"]);
     assert.equal(game.getDisplaySnapshot().lines, 1);
+});
+
+for (const { mode, expectedInterval } of [
+    { mode: "single", expectedInterval: 425 },
+    { mode: "multi", expectedInterval: 500 },
+]) {
+    test(`${mode} 모드에서 10줄을 넘기면 하강 간격은 ${expectedInterval}ms다`, async (t) => {
+        const originals = ["requestAnimationFrame", "cancelAnimationFrame", "getComputedStyle"]
+            .map(name => [name, globalThis[name]]);
+        const frames = new Map();
+        let nextFrameId = 1;
+        globalThis.requestAnimationFrame = callback => { frames.set(nextFrameId, callback); return nextFrameId++; };
+        globalThis.cancelAnimationFrame = frameId => frames.delete(frameId);
+        globalThis.getComputedStyle = () => ({ getPropertyValue: () => "" });
+        const { createTetrisRuntime, INPUT_ACTION } = await loadRuntime();
+        const game = createTetrisRuntime({ boardCanvasEl: createFakeCanvas(), rng: () => 0, mode });
+        t.after(() => {
+            game.destroy();
+            originals.forEach(([name, value]) => { globalThis[name] = value; });
+        });
+
+        const board = createEmptyBoard();
+        board[39] = Array(10).fill("bar");
+        board[39][4] = null;
+        board[39][5] = null;
+        const piece = { pieceType: "square", rotation: 0, row: 38, col: 4 };
+        game.init({ autoStart: true, serverBagChunks: [["square"]] });
+        game.applySnapshot({
+            ...game.getSnapshot(),
+            board,
+            activePiece: piece,
+            pendingPiece: piece,
+            lines: 9,
+            phase: "playing",
+        }, { resumeGravity: true });
+        assert.equal(game.getSnapshot().fallIntervalMs, 500);
+
+        const targetTick = game.runtime.currentTick + 1;
+        game.enqueueInput(INPUT_ACTION.HARD_DROP, targetTick, game.runtime.pieceIndex);
+        await waitForTick(game, targetTick);
+        frames.get(game.runtime.animationFrameId)(performance.now() + 400);
+
+        assert.equal(game.getDisplaySnapshot().lines, 10);
+        assert.equal(game.getSnapshot().fallIntervalMs, expectedInterval);
+    });
+}
+
+test("일시정지는 중력·입력·고정 유예를 멈추고 이어서 하면 같은 상태에서 진행한다", async (t) => {
+    const { createTetrisRuntime, INPUT_ACTION } = await loadRuntime();
+    const game = createTetrisRuntime({ rng: () => 0 });
+    t.after(() => game.destroy());
+    game.init({ autoStart: true });
+    await waitForTick(game, 1);
+
+    game.pause();
+    const paused = game.getSnapshot();
+    assert.equal(game.getDisplaySnapshot().paused, true);
+    game.enqueueInput(INPUT_ACTION.HARD_DROP, paused.tick + 1, paused.pieceIndex);
+    await new Promise(resolve => setTimeout(resolve, 60));
+    assert.deepEqual(game.getSnapshot(), paused);
+
+    const resumedAt = performance.now();
+    game.resume();
+    assert.equal(game.getDisplaySnapshot().paused, false);
+    assert.ok(game.runtime.lockUpdatedAt >= resumedAt);
+    await waitForTick(game, paused.tick + 1);
+    assert.equal(game.getSnapshot().pieceIndex, paused.pieceIndex);
+});
+
+test("종료된 게임은 일시정지하지 않고 재시작은 일시정지를 푼다", async (t) => {
+    const { createTetrisRuntime } = await loadRuntime();
+    const game = createTetrisRuntime({ rng: () => 0 });
+    t.after(() => game.destroy());
+    game.init({ autoStart: true });
+    game.pause();
+    game.init({ autoStart: true });
+    assert.equal(game.getDisplaySnapshot().paused, false);
+    assert.ok(game.runtime.inputTimer);
+
+    game.stop();
+    game.pause();
+    assert.equal(game.getDisplaySnapshot().paused, false);
 });
 
 test("착지 효과 종료·보정·destroy는 gameplay를 다시 실행하지 않는다", async (t) => {

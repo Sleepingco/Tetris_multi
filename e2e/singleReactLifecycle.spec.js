@@ -201,6 +201,69 @@ test("single game-over와 반복 restart는 HUD와 input lifecycle을 복원한�
     expect(errors).toEqual([]);
 });
 
+test("일시정지는 키와 버튼으로 전환되고 멈춘 동안 조각이 움직이지 않는다", async ({ page }) => {
+    await page.goto("/pages/tetrisSingle.html");
+    const toggle = page.locator(".pause-toggle");
+    const overlay = page.locator(".game-text");
+
+    await page.keyboard.press("KeyP");
+    await expect(overlay).toHaveClass(/is-paused/);
+    await expect(overlay).toBeVisible();
+    await expect(toggle).toHaveText("계속하기");
+    const paused = await readTopTreeCells(page);
+    await pressGameKey(page, "ArrowLeft");
+    await pressGameKey(page, "Space");
+    await page.clock.runFor(2_000);
+    expect(await readTopTreeCells(page)).toEqual(paused);
+    await expect(page.locator(".score")).toHaveText("0");
+
+    await page.keyboard.press("Escape");
+    await expect(overlay).not.toBeVisible();
+    await toggle.click();
+    await expect(overlay).toBeVisible();
+    await overlay.getByRole("button", { name: "계속하기" }).click();
+    await expect(overlay).not.toBeVisible();
+
+    // 버튼을 누른 직후의 Space가 다시 일시정지하지 않고 하드 드롭으로 들어간다.
+    await pressGameKey(page, "Space");
+    await expect(page.locator(".score")).not.toHaveText("0");
+    await expect(overlay).not.toBeVisible();
+});
+
+test("탭이 숨겨지면 자동으로 일시정지한다", async ({ page }) => {
+    await page.goto("/pages/tetrisSingle.html");
+    await page.evaluate(() => {
+        Object.defineProperty(document, "hidden", { configurable: true, value: true });
+        document.dispatchEvent(new Event("visibilitychange"));
+    });
+    await expect(page.locator(".game-text")).toHaveClass(/is-paused/);
+    await expect(page.locator(".pause-toggle")).toHaveText("계속하기");
+});
+
+test("최고 점수는 새 기록만 저장하고 새로고침 뒤에도 남는다", async ({ page }) => {
+    await page.goto("/pages/tetrisSingle.html");
+    await expect(page.locator('[data-stat="level"]')).toHaveText("1");
+    await expect(page.locator('[data-stat="best"]')).toHaveText("0");
+    await reachGameOver(page);
+    const score = await page.locator(".score").textContent();
+    expect(Number(score)).toBeGreaterThan(0);
+    await expect(page.locator(".single-result")).toContainText(`${score}점`);
+    await expect(page.locator('[data-stat="best"]')).toHaveText(score);
+
+    await page.reload();
+    await expect(page.locator('[data-stat="best"]')).toHaveText(score);
+    await expect(page.locator(".score")).toHaveText("0");
+
+    await page.evaluate(() => localStorage.setItem("tetris:singleBestScore", "1"));
+    await page.reload();
+    await reachGameOver(page);
+    await expect(page.locator(".single-result")).toContainText("새 최고 점수!");
+
+    await page.evaluate(() => localStorage.setItem("tetris:singleBestScore", "손상된 값"));
+    await page.reload();
+    await expect(page.locator('[data-stat="best"]')).toHaveText("0");
+});
+
 test("single BFCache 복귀는 pagehide cleanup 뒤 reload로 lifecycle을 복원한다", async ({ page }) => {
     const errors = captureBrowserErrors(page);
     await page.goto("/pages/tetrisSingle.html");

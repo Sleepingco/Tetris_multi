@@ -105,7 +105,7 @@ export function TouchControls({ controller, display, board, mode }: TouchProps) 
         controller?.press(source, action);
         controller?.release(source);
     };
-    const disabled = !controller || snapshot.phase === "gameOver";
+    const disabled = !controller || snapshot.paused || snapshot.phase === "gameOver";
     return <section className="touch-controls" aria-label="터치 조작" data-mode={mode}>
         {mode === "simple" && board.parentElement && createPortal(
             <div className="board-taps">

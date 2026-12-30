@@ -35,6 +35,7 @@ export function createRuntimeDisplayBridge(
             ],
             pendingGarbageLines: values.pendingGarbageLines ?? 0,
             phase: values.phase,
+            paused: values.paused ?? false,
         };
     }
 
@@ -49,7 +50,8 @@ export function createRuntimeDisplayBridge(
             && snapshot.nextPieceTypes[2] === next.nextPieceTypes[2]
             && snapshot.nextPieceTypes[3] === next.nextPieceTypes[3]
             && snapshot.pendingGarbageLines === next.pendingGarbageLines
-            && snapshot.phase === next.phase;
+            && snapshot.phase === next.phase
+            && snapshot.paused === next.paused;
     }
 
     function getDisplaySnapshot() {
@@ -122,6 +124,7 @@ export type RuntimeDisplayValues = {
     nextPieceTypes?: readonly (PieceType | null)[];
     pendingGarbageLines?: number;
     phase: GamePhase;
+    paused?: boolean;
 };
 export type RuntimeDisplaySnapshot = {
     holdUsedThisDrop: boolean;
@@ -132,6 +135,7 @@ export type RuntimeDisplaySnapshot = {
     nextPieceTypes: [PieceType | null, PieceType | null, PieceType | null, PieceType | null];
     pendingGarbageLines: number;
     phase: GamePhase;
+    paused: boolean;
 };
 export type RuntimeDisplayHandle = {
     getDisplaySnapshot: () => RuntimeDisplaySnapshot;

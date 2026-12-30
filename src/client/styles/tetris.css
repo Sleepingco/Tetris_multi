@@ -124,6 +124,42 @@ body {
     margin-top: calc(var(--board-width) * 0.4);
 }
 
+/* 기록과 일시정지는 Hold 아래에 두고, 보드와 NEXT는 두 행을 모두 차지한다. */
+.single-layout { grid-template-rows: auto 1fr; }
+.single-layout > .next-strip { grid-area: 1 / 1 / 3 / 2; }
+.single-layout > .playfield { grid-area: 1 / 2 / 3 / 3; }
+.single-layout > .single-hold { grid-area: 1 / 3 / 2 / 4; }
+.single-layout > .single-stats { grid-area: 2 / 3 / 3 / 4; }
+
+.single-stats {
+    padding: 0.75rem;
+    background: var(--game-panel);
+    border: 1px solid var(--game-border);
+    border-radius: 6px;
+}
+
+.single-stats dl { display: grid; gap: 0.35rem; }
+.single-stats dl > div { display: flex; justify-content: space-between; align-items: baseline; }
+.single-stats dt { color: var(--game-muted); font-size: 0.85rem; font-weight: 600; white-space: nowrap; }
+.single-stats dd { color: var(--game-text); font-weight: 700; font-variant-numeric: tabular-nums; }
+
+.pause-toggle {
+    width: 100%;
+    min-height: 44px;
+    margin-top: 0.75rem;
+    color: var(--game-text);
+    background: var(--game-control-bg);
+    border: 1px solid var(--game-border);
+    border-radius: 6px;
+    font: inherit;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.pause-toggle:hover:enabled { background: var(--game-control-hover); }
+.pause-toggle:disabled { cursor: default; opacity: 0.5; }
+
 /* -----------------------------
   * Headers
   * ----------------------------- */
@@ -529,6 +565,24 @@ kbd {
     transform: translateY(-2px);
     filter: brightness(1.08);
 }
+
+/* 멈춘 동안 다음 수를 고민할 수 없도록 보드를 완전히 가린다. */
+.game-text.is-paused { background: var(--game-board-bg); }
+
+.game-text.is-paused > button + button {
+    color: var(--game-text);
+    background: var(--game-control-bg);
+    box-shadow: inset 0 0 0 1px var(--game-border);
+}
+
+.single-result {
+    padding-inline: 0.5rem;
+    font-size: 1rem;
+    font-weight: 600;
+    text-align: center;
+}
+
+.single-result strong { display: block; margin-top: 0.4rem; color: var(--game-accent); }
 
 /* 결과 화면에서는 재대결을 주 동작, 로비 이동을 보조 동작으로 구분한다. */
 .game-text:has(> .match-summary) {
@@ -1041,6 +1095,7 @@ kbd {
     }
 
     .single-layout { --preview-cell: 16px; }
+    .single-layout > .single-stats { padding: 0.5rem; }
 
     .single-layout .next-preview .next-cell { width: 16px; height: 16px; }
 
@@ -1225,6 +1280,25 @@ kbd {
         background: var(--game-panel);
         font-size: 12px;
     }
+    .single-header .scoreboard { justify-content: flex-start; }
+    /* 점수 상자의 오른쪽에 레벨·줄·최고 점수를 두 줄로 겹쳐 두고 일시정지는 아이콘 크기로 줄인다. */
+    .single-layout > .single-stats {
+        grid-area: me;
+        justify-self: end;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        height: 100%;
+        padding: 0;
+        border: 0;
+        background: transparent;
+    }
+    .single-stats dl { grid-template-columns: auto auto; gap: 0 8px; }
+    .single-stats dl > div { justify-content: flex-start; gap: 4px; }
+    .single-stats dl > div:last-child { grid-column: 1 / -1; }
+    .single-stats :is(dt, dd) { font-size: 11px; line-height: 1.3; }
+    .single-stats .pause-toggle { width: 64px; min-height: 0; height: 100%; max-height: 48px; margin: 0; padding: 0; border-radius: 10px; font-size: 12px; }
+    .single-result { font-size: 13px; }
     .multi-wrapper .is-mine .player-header, .opponent-summary {
         flex-wrap: nowrap;
         width: calc(50% - 4px);
@@ -1475,6 +1549,9 @@ kbd {
         height: fit-content;
     }
     .opponent-summary { grid-area: 2/3; width: 100%; align-self: center; height: fit-content; }
+    /* 싱글에는 상대가 없으므로 비어 있는 오른쪽 칸에 기록을 둔다. */
+    .single-layout > .single-stats { grid-area: 2/3; align-self: center; height: 48px; }
+    .single-stats :is(dt, dd) { font-size: 13px; }
     .single-layout > .single-hold, .is-mine .panel-section {
         grid-area: previews;
         width: 22%;

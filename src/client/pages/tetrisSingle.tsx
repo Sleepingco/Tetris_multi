@@ -5,6 +5,8 @@ import { StrictMode, useEffect, useRef, useState, useSyncExternalStore } from "r
 import { createPortal } from "react-dom";
 import { createRoot } from "react-dom/client";
 import { PiecePreview } from "../game/ui/piecePreview.tsx";
+import { levelForLines } from "../game/runtime/level.ts";
+import { readBestScore, saveBestScore } from "../game/entry/bestScore.ts";
 import { applySavedTheme, toggleTheme } from "../game/entry/theme";
 import { attachKeyboardInput, createInputController } from "../game/runtime/input.ts";
 import { initGameSound, tryPlayMusic } from "../game/runtime/sound.ts";
@@ -19,33 +21,67 @@ import type { RuntimeDisplayHandle, RuntimeDisplaySnapshot } from "../game/runti
 // =============================
 
 /**
- * runtime 외부 store를 구독해 점수, next, hold, game-over UI를 갱신한다.
+ * runtime 외부 store를 구독해 점수, 레벨, next, hold, 일시정지·game-over UI를 갱신한다.
  * portal은 React 상태 관리를 유지하면서 기존 HTML layout의 각 자리에 결과를 그리기 위해 사용한다.
  * board 이동처럼 HUD 값이 그대로인 변경은 display bridge가 알리지 않으므로 불필요하게 다시 렌더하지 않는다.
  */
 function SingleHud({
     handle,
     scoreRoot,
+    statsRoot,
     nextRoot,
     holdRoot,
-    gameOverRoot,
+    overlayRoot,
     onRestart,
+    onTogglePause,
 }: {
     handle: Pick<RuntimeDisplayHandle, "getDisplaySnapshot" | "subscribeDisplay">;
     scoreRoot: HTMLElement;
+    statsRoot: HTMLElement;
     nextRoot: HTMLElement;
     holdRoot: HTMLElement;
-    gameOverRoot: HTMLElement;
+    overlayRoot: HTMLElement;
     onRestart: () => void;
+    onTogglePause: () => void;
 }) {
     const snapshot: RuntimeDisplaySnapshot = useSyncExternalStore(
         handle.subscribeDisplay,
         handle.getDisplaySnapshot,
     );
+    // 이번 게임을 시작하기 전의 최고 점수다. 경기 중 넘어서면 화면과 저장소만 새 점수를 따른다.
+    const [previousBest, setPreviousBest] = useState(readBestScore);
+    const isNewBest = snapshot.score > previousBest;
+    useEffect(() => {
+        if (isNewBest) saveBestScore(snapshot.score);
+    }, [isNewBest, snapshot.score]);
+    const restart = () => {
+        setPreviousBest(Math.max(previousBest, snapshot.score));
+        onRestart();
+    };
+    const level = levelForLines(snapshot.lines);
+    const gameOver = snapshot.phase === "gameOver";
 
     return (
         <>
             {createPortal(String(snapshot.score), scoreRoot, "score")}
+            {createPortal(
+                <>
+                    <dl>
+                        <div><dt>레벨</dt><dd data-stat="level">{level}</dd></div>
+                        <div><dt>줄</dt><dd data-stat="lines">{snapshot.lines}</dd></div>
+                        <div><dt>최고</dt><dd data-stat="best">{Math.max(previousBest, snapshot.score)}</dd></div>
+                    </dl>
+                    <button className="pause-toggle" type="button" disabled={gameOver} onClick={event => {
+                        // 버튼에 초점이 남으면 이어서 누른 Space가 하드 드롭 대신 버튼을 누른다.
+                        event.currentTarget.blur();
+                        onTogglePause();
+                    }}>
+                        {snapshot.paused ? "계속하기" : "일시정지"}
+                    </button>
+                </>,
+                statsRoot,
+                "stats",
+            )}
             {createPortal(
                 snapshot.nextPieceTypes.map((pieceType, index) => (
                     <div className="next-slot" key={index}>
@@ -62,17 +98,34 @@ function SingleHud({
             )}
             {createPortal(
                 <div
-                    className="game-text"
-                    style={{ display: snapshot.phase === "gameOver" ? "flex" : "none" }}
+                    className={`game-text${snapshot.paused ? " is-paused" : ""}`}
+                    style={{ display: gameOver || snapshot.paused ? "flex" : "none" }}
                 >
-                    <span>게임 종료</span>
-                    <button type="button" onClick={onRestart}>다시 시작</button>
+                    <span>{snapshot.paused ? "일시정지" : "게임 종료"}</span>
+                    {gameOver && (
+                        <p className="single-result">
+                            레벨 {level} · {snapshot.lines}줄 · {snapshot.score}점
+                            {isNewBest && previousBest > 0 && <strong>새 최고 점수!</strong>}
+                        </p>
+                    )}
+                    {snapshot.paused && <button type="button" onClick={onTogglePause}>계속하기</button>}
+                    <button type="button" onClick={restart}>다시 시작</button>
                 </div>,
-                gameOverRoot,
-                "game-over",
+                overlayRoot,
+                "overlay",
             )}
         </>
     );
+}
+
+function isStopped(game: TetrisRuntime): boolean {
+    const { phase, paused } = game.getDisplaySnapshot();
+    return paused || phase === "gameOver";
+}
+
+function togglePause(game: TetrisRuntime): void {
+    if (game.getDisplaySnapshot().paused) game.resume();
+    else game.pause();
 }
 
 /**
@@ -86,7 +139,8 @@ function SingleGamePage() {
     const scoreRootRef = useRef<HTMLSpanElement>(null);
     const nextRootRef = useRef<HTMLDivElement>(null);
     const holdRootRef = useRef<HTMLDivElement>(null);
-    const gameOverRootRef = useRef<HTMLDivElement>(null);
+    const statsRootRef = useRef<HTMLElement>(null);
+    const overlayRootRef = useRef<HTMLDivElement>(null);
     const { touch, mode, picker, layout } = useTouchMode();
     const soundToggleRef = useRef<HTMLButtonElement>(null);
     const themeToggleRef = useRef<HTMLButtonElement>(null);
@@ -102,8 +156,8 @@ function SingleGamePage() {
         const game = createTetrisRuntime({ boardCanvasEl });
         const cleanupSound = initGameSound(soundToggleRef.current);
         const controller = createInputController({ enqueueAction: game.enqueueInput, onUserInteract: tryPlayMusic,
-            isActive: () => game.getDisplaySnapshot().phase !== "gameOver" });
-        const detachDisplay = game.subscribeDisplay(() => { if (game.getDisplaySnapshot().phase === "gameOver") controller.reset(); });
+            isActive: () => !isStopped(game) });
+        const detachDisplay = game.subscribeDisplay(() => { if (isStopped(game)) controller.reset(); });
         setInputController(controller);
         game.runtime.detachKeyboard = attachKeyboardInput({
             controller,
@@ -125,12 +179,22 @@ function SingleGamePage() {
             if (runtimeRef.current === game) runtimeRef.current = null;
             setDisplayHandle(current => current === game ? null : current);
         };
+        const onPauseKey = (event: KeyboardEvent) => {
+            if (event.repeat || event.metaKey || event.ctrlKey || event.altKey) return;
+            if (event.code === "KeyP" || event.key === "Escape") togglePause(game);
+        };
+        // 다른 탭이나 앱으로 이동한 동안 조각이 쌓이지 않도록 자동으로 멈춘다.
+        const onVisibilityChange = () => { if (document.hidden) game.pause(); };
         const onPageShow = (event: PageTransitionEvent) => {
             if (event.persisted) window.location.reload();
         };
         window.addEventListener("pagehide", dispose, { once: true });
         window.addEventListener("pageshow", onPageShow);
+        document.addEventListener("keydown", onPauseKey);
+        document.addEventListener("visibilitychange", onVisibilityChange);
         return () => {
+            document.removeEventListener("keydown", onPauseKey);
+            document.removeEventListener("visibilitychange", onVisibilityChange);
             window.removeEventListener("pagehide", dispose);
             window.removeEventListener("pageshow", onPageShow);
             dispose();
@@ -145,9 +209,10 @@ function SingleGamePage() {
     };
     const hudRoots = displayHandle
         && scoreRootRef.current
+        && statsRootRef.current
         && nextRootRef.current
         && holdRootRef.current
-        && gameOverRootRef.current;
+        && overlayRootRef.current;
 
     return (
         <div className="single-wrapper">
@@ -174,7 +239,7 @@ function SingleGamePage() {
                 </aside>
 
                 <section className="playfield">
-                    <div ref={gameOverRootRef} />
+                    <div ref={overlayRootRef} />
                     <div className="playground">
                         <canvas ref={boardCanvasRef} id="tetrisBoardCanvas" width="300" height="720" />
                     </div>
@@ -195,9 +260,11 @@ function SingleGamePage() {
                             <li><kbd>↓</kbd><span>소프트 드롭</span></li>
                             <li><kbd>Space</kbd><span>하드 드롭</span></li>
                             <li><kbd>C</kbd><span>홀드 / 교체</span></li>
+                            <li><kbd>P / Esc</kbd><span>일시정지</span></li>
                         </ul>
                     </details>
                 </aside>
+                <section ref={statsRootRef} className="single-stats" aria-label="기록" />
             </main>
 
             {touch && displayHandle && boardCanvasRef.current &&
@@ -209,8 +276,10 @@ function SingleGamePage() {
                     scoreRoot={scoreRootRef.current!}
                     nextRoot={nextRootRef.current!}
                     holdRoot={holdRootRef.current!}
-                    gameOverRoot={gameOverRootRef.current!}
+                    statsRoot={statsRootRef.current!}
+                    overlayRoot={overlayRootRef.current!}
                     onRestart={restart}
+                    onTogglePause={() => togglePause(displayHandle)}
                 />
             )}
         </div>

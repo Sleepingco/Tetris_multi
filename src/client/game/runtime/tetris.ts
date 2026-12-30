@@ -27,6 +27,7 @@ import type { HardDropEffect } from "../render/tetrisRender.ts";
 import { createRuntimeDisplayBridge } from "./displayBridge.ts"
 import type { RuntimeDisplayHandle } from "./displayBridge.ts"
 import { INPUT_ACTION } from "./input.ts"
+import { fallIntervalForLevel, levelForLines } from "./level.ts"
 import type { InputAction } from "./input.ts"
 import {
     BUFFER_GAMEPLAY_LOG_CONTEXT,
@@ -170,6 +171,7 @@ type RuntimeState = {
     serverBagQueue: PieceType[];
     gravityRunning: boolean;
     gravityAccumulatorMs: number;
+    paused: boolean;
     lastTickAt: number;
     lockUpdatedAt: number;
     currentTick: number;
@@ -203,6 +205,8 @@ export type TetrisRuntime = Pick<RuntimeDisplayHandle, "getDisplaySnapshot" | "s
     enqueueInput: (action: InputAction | null, scheduledTick?: number | null, inputPieceIndex?: number | null) => QueuedInput | null;
     render: () => void;
     stop: () => void;
+    pause: () => void;
+    resume: () => void;
     destroy: () => void;
     getSnapshot: () => TetrisSnapshot;
     applySnapshot: (snapshot: TetrisSnapshotInput | null, options?: {
@@ -288,6 +292,7 @@ export function createTetrisRuntime({
         serverBagQueue: [],
         gravityRunning: false,
         gravityAccumulatorMs: 0,
+        paused: false,
         lastTickAt: 0,
         lockUpdatedAt: performance.now(),
         currentTick: 0,
@@ -320,6 +325,7 @@ export function createTetrisRuntime({
         ],
         pendingGarbageLines: runtime.authoritativePendingGarbageLines,
         phase: gameState.phase,
+        paused: runtime.paused,
     }))
 
     // =============================
@@ -957,6 +963,7 @@ export function createTetrisRuntime({
             }
             if (clearedLines > 0) {
                 gameState.lines += clearedLines
+                if (mode === "single") gameState.fallIntervalMs = fallIntervalForLevel(levelForLines(gameState.lines));
             }
 
             const tSpinType = gameState.tSpinType
@@ -1023,6 +1030,7 @@ export function createTetrisRuntime({
         runtime.inputTimer = undefined
         runtime.gravityRunning = false
         runtime.gravityAccumulatorMs = 0
+        runtime.paused = false
         runtime.lastTickAt = 0
         runtime.pieceIndex = 0
     }
@@ -1041,9 +1049,31 @@ export function createTetrisRuntime({
         runtime.boardCtx = null
     }
 
-    // 입력 가능 여부는 `phase === playing` 한곳에서 파생해 queue 소비와 enqueue가 같은 기준을 사용한다.
+    /**
+      * 싱글에서 진행 중인 게임을 멈춘다. 줄 삭제 연출은 끝까지 그리지만 다음 조각은 움직이지 않는다.
+      * 대전은 서버가 시간을 소유하므로 호출하지 않는다.
+      */
+    function pause(): void {
+        if (runtime.paused || runtime.inputTimer === undefined) return
+        clearInterval(runtime.inputTimer)
+        runtime.inputTimer = undefined
+        runtime.paused = true
+        gameState.inputQueue = []
+        displayBridge.publishDisplay()
+    }
+
+    /** 멈춘 시간은 고정 유예와 중력에 더하지 않고, 멈춘 지점부터 이어서 진행한다. */
+    function resume(): void {
+        if (!runtime.paused) return
+        runtime.paused = false
+        runtime.lockUpdatedAt = performance.now()
+        startInputLoop()
+        displayBridge.publishDisplay()
+    }
+
+    // 입력 가능 여부는 한곳에서 파생해 queue 소비와 enqueue가 같은 기준을 사용한다.
     function canProcessPlayerInput(): boolean {
-        return gameState.phase === GAME_PHASE.PLAYING
+        return gameState.phase === GAME_PHASE.PLAYING && !runtime.paused
     }
 
     // =============================
@@ -1731,6 +1761,8 @@ export function createTetrisRuntime({
         enqueueInput,
         render: renderBoard,
         stop: stopGameLoops,
+        pause,
+        resume,
         destroy,
         getSnapshot,
         getDisplaySnapshot: displayBridge.getDisplaySnapshot,
