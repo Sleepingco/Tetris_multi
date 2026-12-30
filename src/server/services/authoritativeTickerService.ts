@@ -37,7 +37,7 @@ import type {
 } from "../../shared/socketContractTypes.js";
 import type { AuthoritativePlayerMutationQueue } from "./authoritativePlayerMutationQueue.js";
 import type { GameCore } from "./gameCoreLoader.js";
-import type { MatchPlayer, MatchResult, MatchState } from "./matchService.js";
+import type { MatchPlayer, MatchState } from "./matchService.js";
 import type { AiDecision, PveAiPlayerService } from "./pveAiPlayerService.js";
 import type {
     GameplayResult,

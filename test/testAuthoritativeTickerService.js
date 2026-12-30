@@ -1382,7 +1382,7 @@ test("finishAuthoritativeMatch는 이미 처리된 finish의 emit과 log를 중�
             savedLogs.push(log);
             return Promise.resolve({ ok: true, log, reason: null });
         },
-        getMatchState(roomId) {
+        getMatchState() {
             return matchState
                 ? { ok: true, match: matchState, reason: null }
                 : { ok: false, match: null, reason: "MATCH_NOT_FOUND" };
@@ -1407,7 +1407,7 @@ test("finishAuthoritativeMatch는 이미 처리된 finish의 emit과 log를 중�
             savedLogs.push(log);
             return Promise.resolve({ ok: true, log, reason: null });
         },
-        getMatchState(roomId) {
+        getMatchState() {
             return matchState
                 ? { ok: true, match: matchState, reason: null }
                 : { ok: false, match: null, reason: "MATCH_NOT_FOUND" };

@@ -242,6 +242,7 @@ test("production dependencies만 있는 source-less release가 HTTP, 40행 PVP/P
         if (application && application.exitCode === null) {
             application.kill("SIGTERM");
             await new Promise(resolve => application.once("exit", resolve));
+            assert.equal(application.exitCode, 0, applicationOutput);
         }
         await rm(releaseRoot, { recursive: true, force: true });
     }

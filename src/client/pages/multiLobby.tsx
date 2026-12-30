@@ -141,7 +141,8 @@ function MultiLobbyPage() {
     const quickAiPending = useRef(new URL(window.location.href).searchParams.get("play") === "ai" && !invitation.roomId);
     const startAfterCreate = useRef(false);
     const invitationDismissedRef = useRef(false);
-    const shouldRestoreGame = (nextRoom: Room) => nextRoom.status === "playing" && (!invitation.roomId || invitation.roomId === nextRoom.roomId || invitationDismissedRef.current);
+    const shouldRestoreGame = useCallback((nextRoom: Room) => nextRoom.status === "playing"
+        && (!invitation.roomId || invitation.roomId === nextRoom.roomId || invitationDismissedRef.current), [invitation]);
     const [invitationDismissed, setInvitationDismissed] = useState(false);
     const clearQuery = useCallback((name: "join" | "play") => {
         const url = new URL(window.location.href);
@@ -395,7 +396,7 @@ function MultiLobbyPage() {
             window.removeEventListener("pageshow", onPageShow);
             dispose();
         };
-    }, [appendMessage, clearRoom, renderRoom, releaseRequest, sendRoomRequest, invitation]);
+    }, [appendMessage, clearRoom, renderRoom, releaseRequest, sendRoomRequest, shouldRestoreGame]);
 
     const submitChat = (event: FormEvent) => {
         event.preventDefault();

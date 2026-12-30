@@ -23,7 +23,7 @@ import {
     isValidAiPolicy,
 } from "./aiDifficulty.js";
 import type { GarbageEntry } from "../../client/game/core/garbage.js";
-import type { PieceState, PlaceablePieceState } from "../../client/game/core/piece.js";
+import type { PieceState } from "../../client/game/core/piece.js";
 import type { PieceType } from "../../client/game/state/blocks.js";
 import type { GamePhase } from "../../client/game/state/stateFactory.js";
 import type { ClientToServerParsedPayload, ServerToClientParsedPayload } from "../../shared/socketContractTypes.js";

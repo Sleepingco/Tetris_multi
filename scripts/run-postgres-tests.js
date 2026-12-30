@@ -300,6 +300,8 @@ async function main() {
             { stdio: "ignore" },
         );
         if (remainingContainer.status === 0 || remainingVolume.status === 0) {
+            // 테스트용 container나 volume이 남으면 앞선 결과와 무관하게 실패로 알린다.
+            // oxlint-disable-next-line no-unsafe-finally
             throw new Error("GOAL9B_DOCKER_CLEANUP_FAILED");
         }
         console.log("[test:db] cleanup=complete");

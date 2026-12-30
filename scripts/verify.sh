@@ -5,19 +5,22 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT_DIR"
 
-echo "[1/5] Checking Git diff..."
+echo "[1/6] Checking Git diff..."
 git diff --check
 
-echo "[2/5] Type checking..."
+echo "[2/6] Linting..."
+npm run lint
+
+echo "[3/6] Type checking..."
 npm run typecheck
 
-echo "[3/5] Building application artifacts..."
+echo "[4/6] Building application artifacts..."
 npm run build
 
-echo "[4/5] Verifying production artifacts..."
+echo "[5/6] Verifying production artifacts..."
 npm run test:artifact
 
-echo "[5/5] Running tests..."
+echo "[6/6] Running tests..."
 npm run test:compiled
 
 echo "Verification passed."

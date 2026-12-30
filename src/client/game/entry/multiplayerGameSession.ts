@@ -17,7 +17,6 @@ import type {
     InputOutcomeRecord,
     PlacementDecisionLog,
     TetrisRuntime,
-    TetrisSnapshotInput,
 } from "../runtime/tetris.ts"
 import type { PieceType } from "../state/blocks.ts"
 import type { ServerToClientParsedPayload } from "../../../shared/socketContractTypes.d.ts"

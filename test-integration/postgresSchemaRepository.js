@@ -4,7 +4,7 @@
  */
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { execFileSync, spawnSync } = require("node:child_process");
+const { spawnSync } = require("node:child_process");
 const { createHash, randomBytes } = require("node:crypto");
 const { cp, mkdtemp, readFile, readdir, rm, writeFile } = require("node:fs/promises");
 const os = require("node:os");
@@ -36,14 +36,6 @@ const {
 } = require("../dist/server/server/services/runtimeEventStorage.js");
 
 const ROOT = path.resolve(__dirname, "..");
-const MIGRATIONS_DIRECTORY = path.join(
-    ROOT,
-    "dist",
-    "server",
-    "server",
-    "db",
-    "migrations",
-);
 const SOURCE_MIGRATIONS_DIRECTORY = path.join(
     ROOT,
     "src",

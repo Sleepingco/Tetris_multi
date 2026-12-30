@@ -42,7 +42,6 @@ import type { GameCore } from "./gameCoreLoader.js";
 import type {
     AuthoritativeInput,
     AuthoritativePlayerState,
-    MatchResult,
     MatchState,
 } from "./matchService.js";
 import type {

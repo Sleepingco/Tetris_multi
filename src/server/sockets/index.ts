@@ -38,10 +38,7 @@ import type {
     PlayerSessionService,
 } from "../services/playerSessionService.js";
 import type { SocketRateLimitService } from "../services/socketRateLimitService.js";
-import type {
-    DisconnectGraceContext,
-    MultiplayerHandlerDependencies,
-} from "./multiplayerHandlers.js";
+import type { MultiplayerHandlerDependencies } from "./multiplayerHandlers.js";
 
 export type RawClientToServerEvents = {
     [K in ClientToServerEventName]: (payload: unknown) => void;

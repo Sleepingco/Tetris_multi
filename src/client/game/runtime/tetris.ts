@@ -1,5 +1,5 @@
 import BLOCKS from "../state/blocks.ts"
-import type { BlockDefinitions, PieceType } from "../state/blocks.ts"
+import type { PieceType } from "../state/blocks.ts"
 import {
     createEmptyBoard as createEngineBoard,
     canPlacePiece,

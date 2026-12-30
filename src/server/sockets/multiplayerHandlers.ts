@@ -57,18 +57,13 @@ import type {
 } from "../../shared/socketContractTypes.js";
 import type { AuthoritativePlayerMutationQueue } from "../services/authoritativePlayerMutationQueue.js";
 import type { AuthoritativeTickerService } from "../services/authoritativeTickerService.js";
-import type { GameCore } from "../services/gameCoreLoader.js";
-import type { LogSaveResult } from "../services/logService.js";
 import type {
     AuthoritativeSnapshotDto,
     MatchState,
 } from "../services/matchService.js";
 import { createCombatEffect } from "../services/playerGameplayStep.js";
-import type { CombatEffect, PlacementResult, PresentationEffect } from "../services/playerGameplayStep.js";
-import type {
-    PlayerSessionContext,
-    PlayerSessionService,
-} from "../services/playerSessionService.js";
+import type { CombatEffect, PresentationEffect } from "../services/playerGameplayStep.js";
+import type { PlayerSessionService } from "../services/playerSessionService.js";
 import type { RoomResult, RoomState } from "../services/roomService.js";
 import type { SocketRateLimitBucket, SocketRateLimitService } from "../services/socketRateLimitService.js";
 import type { AppSocket, AppSocketServer } from "./index.js";

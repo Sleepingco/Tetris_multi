@@ -89,68 +89,6 @@ function waitForTick(game, targetTick) {
     });
 }
 
-function createFakeElement(tagName = "div") {
-    const element = {
-        tagName,
-        children: [],
-        textContent: "",
-        _className: "",
-        append(...nodes) {
-            nodes.forEach(node => {
-                if (node && typeof node === "object") {
-                    node.parentElement = this;
-                }
-            });
-            this.children.push(...nodes);
-        },
-        get offsetWidth() {
-            return 0;
-        },
-    };
-
-    Object.defineProperty(element, "className", {
-        get() {
-            return this._className;
-        },
-        set(value) {
-            this._className = value;
-        },
-    });
-
-    Object.defineProperty(element, "innerHTML", {
-        get() {
-            return "";
-        },
-        set() {
-            this.children = [];
-        },
-    });
-
-    element.classList = {
-        add(...classNames) {
-            const current = new Set(element.className.split(" ").filter(Boolean));
-            classNames.forEach(className => current.add(className));
-            element.className = [...current].join(" ");
-        },
-        remove(...classNames) {
-            const removed = new Set(classNames);
-            const current = element.className.split(" ").filter(Boolean);
-            element.className = current.filter(className => !removed.has(className)).join(" ");
-        },
-        contains(className) {
-            return element.className.split(" ").filter(Boolean).includes(className);
-        },
-    };
-
-    return element;
-}
-
-function installDocumentStub() {
-    globalThis.document = {
-        createElement: createFakeElement,
-    };
-}
-
 function createEmptyBoard() {
     return Array.from({ length: 40 }, () => Array(10).fill(null));
 }

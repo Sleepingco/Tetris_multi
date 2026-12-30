@@ -108,7 +108,7 @@ docker run --rm --read-only \
 
 | 명령 | 확인 범위 |
 |---|---|
-| `bash scripts/verify.sh` | 공백, 타입, 빌드, 산출물, Node 회귀 테스트 |
+| `bash scripts/verify.sh` | 공백, 린트, 타입, 빌드, 산출물, Node 회귀 테스트 |
 | `npm run test:e2e` | Playwright Chromium으로 싱글·PVP·PVE 검증 |
 | `npm run test:release` | 빌드 후 소스와 개발 의존성이 없는 환경에서 실행 확인 |
 | `npm run verify:ml` | [Conda 환경](environment-ml.yml)에서 Node와 Python의 판정·모델 검증 |
