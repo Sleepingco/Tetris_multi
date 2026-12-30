@@ -1098,11 +1098,17 @@ test("ticker callback은 block-out reason으로 match finish를 emit하고 ticke
                         playerId: "p1",
                         playerType: "human",
                         expectedPlacementEventCount: 1,
+                        placedPieces: 1,
+                        sentLines: 0,
+                        authoritativeState: { score: 0, lines: 0 },
                     },
                     {
                         playerId: "p2",
                         playerType: "human",
                         expectedPlacementEventCount: 0,
+                        placedPieces: 1,
+                        sentLines: 0,
+                        authoritativeState: { score: 0, lines: 0 },
                     },
                 ],
             },
@@ -1178,12 +1184,14 @@ test("ticker callback은 block-out reason으로 match finish를 emit하고 ticke
     const finishEvent = socketServer.roomEvents.findLast(event => {
         return event.eventName === "match:finish";
     });
-    assert.deepEqual(finishEvent.payload, {
+    const { summary, ...finishPayload } = finishEvent.payload;
+    assert.deepEqual(finishPayload, {
         room: { roomId: "room-1", status: "finished" },
         winnerPlayerId: "p2",
         loserPlayerId: "p1",
         reason: "block_out",
     });
+    assert.deepEqual(summary.players.map(player => player.playerId), ["p1", "p2"]);
     assert.deepEqual(savedLogs.map(log => ({
         eventType: log.eventType,
         gameId: log.gameId,
@@ -1230,11 +1238,17 @@ test("같은 callback의 복수 gameOver 결과도 match finish와 log를 한 �
                         playerId: "p1",
                         playerType: "human",
                         expectedPlacementEventCount: 1,
+                        placedPieces: 1,
+                        sentLines: 0,
+                        authoritativeState: { score: 0, lines: 0 },
                     },
                     {
                         playerId: "p2",
                         playerType: "human",
                         expectedPlacementEventCount: 0,
+                        placedPieces: 1,
+                        sentLines: 0,
+                        authoritativeState: { score: 0, lines: 0 },
                     },
                 ],
             },
@@ -1337,11 +1351,17 @@ test("finishAuthoritativeMatch는 이미 처리된 finish의 emit과 log를 중�
                 playerId: "p1",
                 playerType: "human",
                 expectedPlacementEventCount: 1,
+                placedPieces: 1,
+                sentLines: 0,
+                authoritativeState: { score: 0, lines: 0 },
             },
             {
                 playerId: "p2",
                 playerType: "ai",
                 expectedPlacementEventCount: 2,
+                placedPieces: 1,
+                sentLines: 0,
+                authoritativeState: { score: 0, lines: 0 },
             },
         ],
     };

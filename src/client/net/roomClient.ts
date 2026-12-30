@@ -26,7 +26,7 @@ import type {
  * - room/match/gameplay state: 이 모듈이 아니라 서버와 각 페이지/runtime가 소유
  */
 type Disposer = () => void;
-type RequestType = "create" | "join" | "leave" | "start" | "sync" | null;
+export type RequestType = "create" | "join" | "leave" | "start" | "sync" | "rematch" | null;
 type PlayerIdentity = { playerId: string | null; nickname: string };
 type ActiveSession = ServerToClientParsedPayload<"session:ready">;
 type CreateRoomPayload = ClientToServerWirePayload<"room:create">;
@@ -656,6 +656,17 @@ export function onGameOpponentLeft(
 
 export function requestRoomSync(roomId: string, _playerId: string): boolean {
     return emitRoomRequest("sync", "room:sync", { roomId })
+}
+
+/** 결과 화면에서 재대결 의사를 보낸다. 모든 참가자가 동의해야 서버가 새 경기를 만든다. */
+export function requestRematch(roomId: string): boolean {
+    return emitRoomRequest("rematch", "room:rematch", { roomId })
+}
+
+export function onRematchUpdated(
+    handler: (state: ServerToClientParsedPayload<"room:rematch:updated">) => void,
+): Disposer {
+    return onValidatedServerEvent("room:rematch:updated", handler)
 }
 
 export function onMatchFinish(

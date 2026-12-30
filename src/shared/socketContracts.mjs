@@ -220,6 +220,7 @@ export const clientToServerSchemas = Object.freeze({
     "game:bag:request": roomIdRequestSchema,
     "game:leave": roomIdRequestSchema,
     "room:sync": roomIdRequestSchema,
+    "room:rematch": roomIdRequestSchema,
 });
 
 const roomResultSchema = z.strictObject({
@@ -231,6 +232,16 @@ const roomResultSchema = z.strictObject({
     winnerPlayerId: z.union([humanPlayerIdSchema, heuristicPlayerIdSchema]).nullable().optional(),
     loserPlayerId: z.union([humanPlayerIdSchema, heuristicPlayerIdSchema]).nullable().optional(),
     finishReason: reasonSchema.optional(),
+});
+const matchSummarySchema = z.strictObject({
+    durationMs: safeNonNegativeIntegerSchema,
+    players: z.array(z.strictObject({
+        playerId: z.union([humanPlayerIdSchema, heuristicPlayerIdSchema]),
+        score: z.number().finite().nonnegative(),
+        lines: safeNonNegativeIntegerSchema,
+        pieces: safeNonNegativeIntegerSchema,
+        sentLines: safeNonNegativeIntegerSchema,
+    })).length(2),
 });
 const chatResultSchema = z.strictObject({
     ok: z.boolean(),
@@ -281,6 +292,11 @@ export const serverToClientSchemas = Object.freeze({
     "room:message": z.union([roomChatMessageSchema, roomSystemMessageSchema]),
     "room:result": roomResultSchema,
     "room:updated": roomPublicSchema,
+    "room:rematch:updated": z.strictObject({
+        roomId: roomIdSchema,
+        readyPlayerIds: z.array(humanPlayerIdSchema).max(2),
+        lobbyPlayerIds: z.array(humanPlayerIdSchema).max(2),
+    }),
     "game:join:result": roomResultSchema.extend({
         match: matchSchema.nullable(),
         serverNow: timestampSchema.optional(),
@@ -327,6 +343,7 @@ export const serverToClientSchemas = Object.freeze({
         winnerPlayerId: z.union([humanPlayerIdSchema, heuristicPlayerIdSchema]),
         loserPlayerId: z.union([humanPlayerIdSchema, heuristicPlayerIdSchema]),
         reason: reasonSchema,
+        summary: matchSummarySchema.nullable(),
     }),
     "pve:ai-policy": aiPolicyRuntimeSchema,
 });

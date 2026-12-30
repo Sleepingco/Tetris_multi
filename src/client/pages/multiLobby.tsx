@@ -24,7 +24,7 @@ import {
     sendGlobalChat,
     sendRoomChat,
 } from "../net/roomClient.ts";
-import type { PlayerSession } from "../net/roomClient.ts";
+import type { PlayerSession, RequestType } from "../net/roomClient.ts";
 
 /**
  * 멀티 로비의 React page shell이다.
@@ -43,7 +43,6 @@ type RoomMessage = ServerToClientParsedPayload<"room:message">;
 type GlobalMessage = ServerToClientParsedPayload<"global:message">;
 type ChatResult = ServerToClientParsedPayload<"chat:result">;
 type Session = PlayerSession;
-type RequestType = "create" | "join" | "leave" | "start" | "sync" | null;
 type View = "join" | "pve" | "room";
 const tabbedLobby = "(max-width: 768px), (pointer: coarse) and (orientation: landscape) and (max-height: 700px)";
 const roomStatusLabels: Record<Room["status"], string> = {

@@ -82,6 +82,9 @@ export type MatchPlayer = {
     lastProcessedClientSequence: number;
     expectedPlacementEventCount: number;
     countedPlacementPieceIndexes: Set<number>;
+    /** 로그 저장 대상과 무관하게 실제로 고정된 조각 수다. 결과 요약에만 쓴다. */
+    placedPieces: number;
+    sentLines: number;
     bagChunks: PieceType[][];
     authoritativeState: AuthoritativePlayerState;
     aiPlan: PveAiPlan | null;
@@ -121,6 +124,7 @@ export type HumanPlacementReceiptResult = {
 export type AuthoritativeSnapshotDto = ServerToClientParsedPayload<
     "game:authoritative:snapshot"
 >["snapshot"];
+export type MatchSummary = NonNullable<ServerToClientParsedPayload<"match:finish">["summary"]>;
 type MatchResultFields = {
     bagChunk?: PieceType[] | null;
     targetPlayerId?: string;
@@ -254,6 +258,8 @@ export function createMatch(
                 lastProcessedClientSequence: 0,
                 expectedPlacementEventCount: 0,
                 countedPlacementPieceIndexes: new Set<number>(),
+                placedPieces: 0,
+                sentLines: 0,
                 bagChunks,
                 authoritativeState: createInitialPlayerState(bagChunks),
                 aiPlan: null,
@@ -345,6 +351,17 @@ function countPlacementTarget(player: MatchPlayer, pieceIndex: number): void {
     if (player.countedPlacementPieceIndexes.has(pieceIndex)) return;
     player.countedPlacementPieceIndexes.add(pieceIndex);
     player.expectedPlacementEventCount += 1;
+}
+
+/** 확정된 배치 하나를 결과 요약에 더하고, 로그 저장 대상이면 기대 event 수에도 더한다. */
+function recordPlacement(
+    player: MatchPlayer,
+    placement: PlacementResult | null | undefined,
+    countPlacementEvent: boolean | undefined,
+): void {
+    if (!placement) return;
+    player.placedPieces += 1;
+    if (countPlacementEvent !== false) countPlacementTarget(player, placement.pieceIndex);
 }
 
 /**
@@ -558,6 +575,7 @@ export function appendPendingGarbageToOpponent(
         lines,
         holeCol,
     });
+    fromPlayer.sentLines += lines;
 
     return createSuccess(match, {
         targetPlayerId: targetPlayer.playerId,
@@ -649,7 +667,7 @@ export function applyAuthoritativeInputToMatchPlayerState(
     player.lockUpdatedAt = Math.max(clockNow, player.lockUpdatedAt ?? clockNow);
     const expiry = advanceAuthoritativeLockDelay(player.authoritativeState, gameCore, elapsedMs);
     if (expiry.placementResult) {
-        if (options.countPlacementEvent !== false) countPlacementTarget(player, expiry.placementResult.pieceIndex);
+        recordPlacement(player, expiry.placementResult, options.countPlacementEvent);
         markClientInputProcessed(player, clientSequence);
         attachPresentationEffectId(expiry, playerId);
         return createSuccess(match, { gameplayResult: expiry, inputExpiredBeforeApply: true });
@@ -669,9 +687,7 @@ export function applyAuthoritativeInputToMatchPlayerState(
         };
     }
 
-    if (gameplayResult.placementResult && options.countPlacementEvent !== false) {
-        countPlacementTarget(player, gameplayResult.placementResult.pieceIndex);
-    }
+    recordPlacement(player, gameplayResult.placementResult, options.countPlacementEvent);
     markClientInputProcessed(player, clientSequence);
     if (
         expectedTransform &&
@@ -859,9 +875,7 @@ export function applyGravityStepToMatchPlayerState(
     }
 
     attachPresentationEffectId(gravityStepResult, playerId);
-    if (gravityStepResult.placementResult && options.countPlacementEvent !== false) {
-        countPlacementTarget(player, gravityStepResult.placementResult.pieceIndex);
-    }
+    recordPlacement(player, gravityStepResult.placementResult, options.countPlacementEvent);
     return createSuccess(match, {
         gravityResult: gravityStepResult.gravityResult,
         gravityStepResult,
@@ -972,6 +986,21 @@ export function applyPlacementAttack(
     if (!Number.isInteger(lines) || lines <= 0) return null;
     const result = appendGarbage(roomId, playerId, { lines, holeCol: createGarbageHoleCol() });
     return result.ok ? result : null;
+}
+
+/** 종료 화면에 보여 줄 양쪽 기록이다. 시작 전에 끝난 경기의 시간은 0이다. */
+export function createMatchSummary(match: MatchState, endedAt: number): MatchSummary {
+    const startedAt = match.startsAt === undefined ? match.createdAt : match.startsAt ?? endedAt;
+    return {
+        durationMs: Math.max(0, endedAt - startedAt),
+        players: match.players.map(player => ({
+            playerId: player.playerId,
+            score: player.authoritativeState.score,
+            lines: player.authoritativeState.lines,
+            pieces: player.placedPieces,
+            sentLines: player.sentLines,
+        })),
+    };
 }
 
 /** 동일한 public snapshot envelope를 input·gravity·AI 전송 경로에 제공한다. */

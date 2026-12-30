@@ -7,6 +7,7 @@ import {
     useRef,
     useState,
     useSyncExternalStore,
+    type ReactNode,
     type RefObject,
 } from "react";
 import { createPortal } from "react-dom";
@@ -23,6 +24,7 @@ import type {
 import { createCombatEffects, type CombatNotice } from "../game/render/combatEffects.ts";
 import { createMatchCountdown } from "../game/runtime/matchCountdown.ts";
 import { initGameSound, tryPlayMusic } from "../game/runtime/sound.ts";
+import { MatchSummaryTable, RematchControl, type MatchSummary, type RematchState } from "../game/ui/matchResult.tsx";
 import { PiecePreview } from "../game/ui/piecePreview.tsx";
 import { onPlacementDecisionLogResult } from "../net/logClient.ts";
 import {
@@ -34,12 +36,15 @@ import {
     onGameOpponentLeft,
     onMatchFinish,
     onPveAiPolicy,
+    onRematchUpdated,
     onRoomResult,
+    onRoomUpdated,
     onSessionDisconnected,
     onSessionError,
     onSessionReady,
     requestJoinGameRoom,
     requestLeaveRoom,
+    requestRematch,
 } from "../net/roomClient.ts";
 import type {
     PlayerSession,
@@ -92,6 +97,7 @@ const EMPTY_PAGE_INFO: PageInfo = {
     player2Badge: { text: "-" },
     mine: null,
 };
+const INITIAL_REMATCH: RematchState = { requested: false, opponent: "undecided", message: null };
 const WAITING_OVERLAYS: [Overlay, Overlay] = [
     { text: "대기중", showLobby: false },
     { text: "대기중", showLobby: false },
@@ -256,6 +262,7 @@ function PlayerColumn({
     handle,
     canvasRef,
     overlay,
+    result,
     combatNotice,
     onReturnToLobby,
     onRetryJoin,
@@ -268,6 +275,8 @@ function PlayerColumn({
     handle: DisplayHandle | null;
     canvasRef: RefObject<HTMLCanvasElement | null>;
     overlay: Overlay;
+    /** 경기가 끝난 내 보드에만 보여 줄 기록과 재대결 버튼이다. */
+    result: ReactNode;
     combatNotice: CombatNotice | null;
     onReturnToLobby: () => void;
     onRetryJoin: () => void;
@@ -350,6 +359,7 @@ function PlayerColumn({
                             aria-atomic={isMine ? true : undefined}
                         >
                             <span>{overlay?.text ?? ""}</span>
+                            {overlay?.showLobby && result}
                             {overlay?.showLobby && (
                                 <button className="match-lobby-btn" type="button" onClick={onReturnToLobby}>
                                     로비로
@@ -408,7 +418,10 @@ function MultiplayerGamePage() {
     const [homeDisabled, setHomeDisabled] = useState(true);
     const [retryPending, setRetryPending] = useState(false);
     const [collectionFailureCount, setCollectionFailureCount] = useState(0);
+    const [matchSummary, setMatchSummary] = useState<MatchSummary | null>(null);
+    const [rematch, setRematch] = useState(INITIAL_REMATCH);
     const retryJoinRef = useRef<() => void>(() => {});
+    const rematchRef = useRef<() => void>(() => {});
     const [combatNotices, setCombatNotices] = useState<[CombatNotice | null, CombatNotice | null]>([null, null]);
 
     // =============================
@@ -467,6 +480,7 @@ function MultiplayerGamePage() {
         let joinPending = false;
         let isSessionReady = false;
         let leavePending = false;
+        let rematchRequested = false;
         let activeGameSession: MultiplayerGameSession | null = null;
         let navigationTimer: number | null = null;
         let activeMatchId: string | null = null;
@@ -521,11 +535,48 @@ function MultiplayerGamePage() {
             setRetryPending(joinPending);
         }
         retryJoinRef.current = requestGameJoin;
+
+        // =============================
+        // 재대결
+        // 모든 참가자가 동의하면 서버가 같은 방에 새 경기를 만들고, 이 페이지는 새로 불러와 참가한다.
+        // =============================
+        function sendRematchRequest(): void {
+            if (disposed || !matchFinished) return;
+            rematchRequested = requestRematch(roomId);
+            setRematch(current => ({
+                ...current,
+                requested: rematchRequested,
+                message: rematchRequested ? null : "연결이 끊겼습니다. 잠시 후 다시 시도해 주세요.",
+            }));
+        }
+        rematchRef.current = sendRematchRequest;
+
+        function joinNextMatch(): void {
+            disposePageEffects();
+            window.location.reload();
+        }
+
+        function handleRematchResult(result: ServerToClientParsedPayload<"room:result">): void {
+            if (disposed || result.ok) return;
+            if (result.reason === "GAME_ALREADY_STARTED") {
+                joinNextMatch();
+                return;
+            }
+            rematchRequested = false;
+            setRematch(current => ({
+                requested: false,
+                opponent: result.reason === "OPPONENT_IN_LOBBY" ? "lobby"
+                    : result.reason === "GAME_NOT_FINISHED" ? "left" : current.opponent,
+                message: result.reason === "RATE_LIMITED"
+                    ? "요청이 너무 잦습니다. 잠시 후 다시 시도해 주세요." : null,
+            }));
+        }
         const disposePageEffects = () => {
             // listener → DOM event → sound → runtime 순서로 이 page가 만든 부수효과를 정리한다.
             if (disposed) return;
             disposed = true;
             retryJoinRef.current = () => {};
+            rematchRef.current = () => {};
             joinPending = false;
             if (navigationTimer !== null) window.clearTimeout(navigationTimer);
             navigationTimer = null;
@@ -576,6 +627,22 @@ function MultiplayerGamePage() {
         disposers.push(onGameLeaveResult(handleLeaveResult));
         disposers.push(onRoomResult((result, type) => {
             if (type === "leave") handleLeaveResult(result);
+            else if (type === "rematch") handleRematchResult(result);
+        }));
+        disposers.push(onRematchUpdated(({ roomId: updatedRoomId, readyPlayerIds, lobbyPlayerIds }) => {
+            if (disposed || !matchFinished || updatedRoomId !== roomId) return;
+            const isOpponent = (id: string) => id !== playerId;
+            setRematch(current => ({
+                ...current,
+                opponent: lobbyPlayerIds.some(isOpponent) ? "lobby"
+                    : readyPlayerIds.some(isOpponent) ? "ready" : "undecided",
+            }));
+        }));
+        disposers.push(onRoomUpdated(updatedRoom => {
+            if (disposed || !matchFinished || updatedRoom.roomId !== roomId) return;
+            storeRoom(updatedRoom);
+            if (updatedRoom.status === "playing") joinNextMatch();
+            else if (updatedRoom.players.length < 2) setRematch({ requested: false, opponent: "left", message: null });
         }));
 
         disposers.push(onPlacementDecisionLogResult((result: PlacementLogResult) => {
@@ -653,6 +720,7 @@ function MultiplayerGamePage() {
             joinPending = false;
             destroyGameSession();
             storeRoom(result.room);
+            setMatchSummary(result.summary);
             setOverlays([
                 {
                     text: result.winnerPlayerId === hostPlayer.playerId ? "승리" : "패배",
@@ -672,21 +740,18 @@ function MultiplayerGamePage() {
             window.location.replace("./multiLobby.html");
         }));
         disposers.push(onSessionReady((session: SessionReady) => {
-            if (
-                disposed
-                || terminal
-                || matchFinished
-                || joinPending
-                || activeGameSession
-            ) {
-                return;
-            }
+            if (disposed || terminal || joinPending || activeGameSession) return;
             if (session.playerId !== playerId) {
                 redirectToLobby();
                 return;
             }
             isSessionReady = true;
             setHomeDisabled(false);
+            if (matchFinished) {
+                // 연결이 끊긴 사이 시작했을 수 있으므로 이미 보낸 재대결 의사를 새 socket으로 다시 보낸다.
+                if (rematchRequested) sendRematchRequest();
+                return;
+            }
             // reconnect 때도 새 socket을 room에 다시 join시키고 최신 match를 받는다.
             requestGameJoin();
         }));
@@ -731,6 +796,13 @@ function MultiplayerGamePage() {
 
     const ownCanvas = pageInfo.mine === 1 ? player1CanvasRef.current : player2CanvasRef.current;
     const returnToLobby = () => window.location.replace("./multiLobby.html");
+    const myPlayerId = getPlayerSession()?.playerId;
+    const matchResult = (
+        <>
+            {matchSummary && myPlayerId && <MatchSummaryTable summary={matchSummary} myPlayerId={myPlayerId} />}
+            <RematchControl state={rematch} onRematch={() => rematchRef.current()} />
+        </>
+    );
 
     function reportCollectionFailure(reason: string): void {
         console.warn("placement_decision collection failed:", reason);
@@ -800,6 +872,7 @@ function MultiplayerGamePage() {
                     handle={displayHandles?.player1 ?? null}
                     canvasRef={player1CanvasRef}
                     overlay={overlays[0]}
+                    result={matchResult}
                     combatNotice={combatNotices[0]}
                     onReturnToLobby={returnToLobby}
                     onRetryJoin={() => retryJoinRef.current()}
@@ -813,6 +886,7 @@ function MultiplayerGamePage() {
                     handle={displayHandles?.player2 ?? null}
                     canvasRef={player2CanvasRef}
                     overlay={overlays[1]}
+                    result={matchResult}
                     combatNotice={combatNotices[1]}
                     onReturnToLobby={returnToLobby}
                     onRetryJoin={() => retryJoinRef.current()}

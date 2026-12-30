@@ -10,6 +10,7 @@ import {
     findRoomByPlayerId,
     joinRoom,
     startGame,
+    requestRematch,
     leaveGame,
     syncRoom,
     leaveRoom,
@@ -433,6 +434,30 @@ export function registerMultiplayerHandlers(
         disconnectGraceContexts.set(getPlayerId(), graceContext)
     })
 
+    /** `playing`이 된 방에 새 match, server bag, ticker를 만들고 참가자에게 시작을 알린다. */
+    function beginMatch(room: RoomState, text: string): void {
+        socketServer.to(room.roomId).emit("room:updated", createRoomPublicDto(room))
+        socketServer.to(room.roomId).emit("room:message", {
+            type: "system",
+            text,
+            roomId: room.roomId,
+        })
+        clearHumanPlacementReceiptsForRoom(room.roomId)
+        const matchResult = createMatch(room, { waitForPlayers: countdownMs > 0 })
+        if (matchResult.ok) {
+            authoritativeTickerService.startRoomTicker(room.roomId, socketServer)
+            persistGameEventLog(saveEventLog, createGameStartLog(room, matchResult.match))
+        }
+    }
+
+    function emitRematchState(room: RoomState): void {
+        socketServer.to(room.roomId).emit("room:rematch:updated", {
+            roomId: room.roomId,
+            readyPlayerIds: room.rematchPlayerIds ?? [],
+            lobbyPlayerIds: room.lobbyPlayerIds ?? [],
+        })
+    }
+
     // room:start는 lifecycle을 playing으로 바꾼 뒤 별도 match, server bag, ticker를 만든다.
     // startGame 자체는 board를 만들지 않으므로 두 상태 저장소의 책임을 구분해 읽어야 한다.
     clientSocket.on("room:start", async (payload: unknown) => {
@@ -460,18 +485,7 @@ export function registerMultiplayerHandlers(
             const hostPlayer = result.room.players.find(player => player.playerId === getPlayerId())
 
             emitRoomResult(result)
-            socketServer.to(result.room.roomId).emit("room:updated", createRoomPublicDto(result.room));
-            socketServer.to(result.room.roomId).emit("room:message", {
-                type: "system",
-                text: `${hostPlayer?.nickname || "Host"}님이 게임을 시작했습니다.`,
-                roomId: result.room.roomId,
-            })
-            clearHumanPlacementReceiptsForRoom(result.room.roomId)
-            const matchResult = createMatch(result.room, { waitForPlayers: countdownMs > 0 })
-            if (matchResult.ok) {
-                authoritativeTickerService.startRoomTicker(result.room.roomId, socketServer)
-                persistGameEventLog(saveEventLog, createGameStartLog(result.room, matchResult.match))
-            }
+            beginMatch(result.room, `${hostPlayer?.nickname || "Host"}님이 게임을 시작했습니다.`)
         } else {
             emitRoomResult(result)
         }
@@ -1027,9 +1041,39 @@ export function registerMultiplayerHandlers(
         if (result.ok && result.room) {
             clientSocket.join(result.room.roomId)
             socketServer.to(result.room.roomId).emit("room:updated", createRoomPublicDto(result.room))
+            if (result.room.status === "finished") emitRematchState(result.room)
         }
 
         emitRoomResult(result)
+    })
+
+    // 결과 화면의 재대결 요청이다. 모든 human이 동의한 요청에서만 새 경기를 만든다.
+    clientSocket.on("room:rematch", (payload: unknown) => {
+        if (isEventProductionStopped()) return
+        if (!isActiveSession()) {
+            emitRoomResult(createNotAuthorizedResult())
+            return
+        }
+        if (!consumeRateLimit("lifecycle")) {
+            emitRoomResult({ ok: false, room: null, reason: "RATE_LIMITED" })
+            return
+        }
+        const validation = clientToServerSchemas["room:rematch"].safeParse(payload)
+        if (!validation.success) {
+            emitInvalidRoomResult()
+            return
+        }
+        const { roomId } = validation.data
+        const roomResult = isAuthorizedRoom(roomId)
+        const result = roomResult.ok ? requestRematch(roomId, getPlayerId()) : roomResult
+
+        emitRoomResult(result)
+        if (!result.ok || !result.room) return
+
+        // 결과 화면에서 재연결한 socket도 이후 상태와 시작 알림을 받게 한다.
+        clientSocket.join(roomId)
+        if (result.room.status === "playing") beginMatch(result.room, "재대결을 시작합니다.")
+        else emitRematchState(result.room)
     })
 
 }

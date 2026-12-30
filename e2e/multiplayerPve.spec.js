@@ -402,6 +402,24 @@ test("PVE server gameOver 후 결과를 표시하고 같은 방을 재시작한�
     }
 });
 
+test("PVE 결과 화면의 재대결은 로비를 거치지 않고 같은 방에서 새 경기를 시작한다", async ({ page }) => {
+    const roomId = await createPveRoom(page, "normal");
+    await startPveMatch(page);
+    await hardDropHumanUntilResult(page);
+
+    const result = page.locator('.game-text[data-player="1"]');
+    await expect(result.locator(".match-summary")).toBeVisible();
+    await result.locator(".match-rematch-btn").click();
+
+    await expect(page.locator(".match-summary")).toHaveCount(0);
+    await expect(page).toHaveURL(/\/pages\/tetrisMulti\.html/);
+    await expect(page.locator("#roomCodeText")).toContainText(roomId);
+    await expect(result).toBeHidden({ timeout: 10_000 });
+    await expect(page.locator("#player2RoleBadge")).toHaveText("AI 상대 · 휴리스틱");
+    await page.keyboard.press("Space");
+    await expect(page.locator('.player-column[data-player="1"] .score')).not.toHaveText("0");
+});
+
 test("PVE 공격은 여러 조각과 도착 파편을 표시하고 페이지 종료 시 정리한다", async ({ page }) => {
     test.setTimeout(45_000);
     await page.addInitScript(() => {

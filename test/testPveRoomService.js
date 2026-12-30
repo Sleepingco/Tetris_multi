@@ -16,6 +16,7 @@ const {
     getRoomState,
     joinRoom,
     leaveRoom,
+    requestRematch,
     startGame,
     syncRoom,
 } = require("../dist/server/server/services/roomService.js");
@@ -164,6 +165,19 @@ test("PVE match 종료 후 human이 로비로 돌아오면 room을 다시 시작
     assert.equal(syncResult.ok, true);
     assert.equal(syncResult.room.status, "waiting");
     assert.equal(startGame(roomId, human.playerId, human.socketId).ok, true);
+});
+
+test("PVE 재대결은 human의 요청만으로 바로 시작한다", () => {
+    const human = createHuman("pve-rematch-human", "pve-rematch-socket");
+    const { room } = createRoom(human, { mode: "pve", generateRoomId: () => "PVEROOM5" });
+    startGame(room.roomId, human.playerId);
+    finishGame(room.roomId, human.playerId);
+
+    const result = requestRematch(room.roomId, human.playerId);
+
+    assert.equal(result.ok, true);
+    assert.equal(result.room.status, "playing");
+    assert.equal(requestRematch(room.roomId, "outsider").reason, "NOT_AUTHORIZED");
 });
 
 test("PVE human이 room을 나가면 synthetic AI와 room도 함께 삭제한다", () => {

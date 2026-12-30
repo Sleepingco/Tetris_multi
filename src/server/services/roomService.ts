@@ -48,6 +48,7 @@ export type RoomState = {
     status: RoomStatus;
     createdAt: number;
     lobbyPlayerIds?: string[];
+    rematchPlayerIds?: string[];
 };
 export type RoomResult = {
     ok: boolean;
@@ -468,6 +469,8 @@ export function syncRoom(
         if (!lobbyPlayerIds.includes(playerId)) {
             lobbyPlayerIds.push(playerId)
         }
+        // 로비로 나간 player의 재대결 의사는 취소한다.
+        context.roomState.rematchPlayerIds = context.roomState.rematchPlayerIds?.filter(id => id !== playerId)
 
         const lobbyPlayers = context.roomState.mode === ROOM_MODE.PVE
             ? context.roomState.players.filter(player => player.playerType === PLAYER_TYPE.HUMAN)
@@ -479,10 +482,49 @@ export function syncRoom(
         if (allPlayersReturnedToLobby) {
             context.roomState.status = "waiting"
             delete context.roomState.lobbyPlayerIds
+            delete context.roomState.rematchPlayerIds
         }
     }
 
     return success(context.roomState)
+}
+
+/**
+ * 결과 화면에 남은 player의 재대결 의사를 모으고, 모든 human이 동의하면 방을 다시 `playing`으로 바꾼다.
+ * 경기 생성은 startGame과 마찬가지로 결과를 받은 Socket.IO handler가 이어서 수행한다.
+ */
+export function requestRematch(roomId: string, playerId: string): RoomResult {
+    const context = getRoomPlayerContext(roomId, playerId)
+    if (!context.ok) {
+        return failure(context.reason)
+    }
+
+    const { roomState } = context
+    if (roomState.status === "playing") {
+        return failure("GAME_ALREADY_STARTED")
+    }
+    if (roomState.status !== "finished") {
+        return failure("GAME_NOT_FINISHED")
+    }
+    if (roomState.lobbyPlayerIds?.length) {
+        return failure("OPPONENT_IN_LOBBY")
+    }
+
+    const rematchPlayerIds = roomState.rematchPlayerIds ??= []
+    if (!rematchPlayerIds.includes(playerId)) {
+        rematchPlayerIds.push(playerId)
+    }
+
+    const allHumansReady = roomState.players
+        .filter(player => player.playerType === PLAYER_TYPE.HUMAN)
+        .every(player => rematchPlayerIds.includes(player.playerId))
+    if (allHumansReady) {
+        roomState.status = "playing"
+        delete roomState.lobbyPlayerIds
+        delete roomState.rematchPlayerIds
+    }
+
+    return success(roomState)
 }
 
 /**
@@ -545,6 +587,7 @@ export function finishGame(
 
     roomState.status = "finished"
     roomState.lobbyPlayerIds = []
+    roomState.rematchPlayerIds = []
 
     return {
         ok: true,

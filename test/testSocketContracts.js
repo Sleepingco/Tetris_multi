@@ -174,6 +174,7 @@ const clientFixtures = {
     "game:bag:request": roomRequest,
     "game:leave": roomRequest,
     "room:sync": roomRequest,
+    "room:rematch": roomRequest,
 }
 
 const roomResult = { ok: true, room: createRoom(), reason: null }
@@ -204,6 +205,7 @@ const serverFixtures = {
     },
     "room:result": roomResult,
     "room:updated": createRoom(),
+    "room:rematch:updated": { roomId: ROOM_ID, readyPlayerIds: [HUMAN_ID], lobbyPlayerIds: [] },
     "game:join:result": { ...roomResult, match: createMatch() },
     "game:countdown": {
         roomId: ROOM_ID,
@@ -240,6 +242,12 @@ const serverFixtures = {
         winnerPlayerId: HUMAN_ID,
         loserPlayerId: GUEST_ID,
         reason: "top_out",
+        summary: {
+            durationMs: 61_000,
+            players: [HUMAN_ID, GUEST_ID].map(playerId => ({
+                playerId, score: 1200, lines: 12, pieces: 80, sentLines: 6,
+            })),
+        },
     },
     "pve:ai-policy": createPolicyRuntime(),
 }
@@ -372,7 +380,13 @@ test("authoritative ticker의 실제 snapshot과 PVE policy emit이 S2C 계약�
 
 test("authoritative ticker의 실제 match:finish emit이 S2C 계약을 통과한다", async () => {
     const roomEvents = []
-    const match = createMatch()
+    const contractMatch = createMatch()
+    const match = {
+        ...contractMatch,
+        players: contractMatch.players.map(player => ({
+            ...player, placedPieces: 3, sentLines: 1, authoritativeState: { score: 40, lines: 2 },
+        })),
+    }
     const finishedRoom = { ...createRoom(), status: "finished" }
     const socketServer = {
         to(roomId) {
@@ -423,6 +437,9 @@ test("authoritative ticker의 실제 match:finish emit이 S2C 계약을 통과�
     const finishEvent = roomEvents.find(event => event.eventName === "match:finish")
     assert.ok(finishEvent)
     assert.equal(serverToClientSchemas["match:finish"].safeParse(finishEvent.payload).success, true)
+    assert.deepEqual(finishEvent.payload.summary.players[0], {
+        playerId: HUMAN_ID, score: 40, lines: 2, pieces: 3, sentLines: 1,
+    })
 })
 
 module.exports = {

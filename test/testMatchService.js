@@ -19,6 +19,7 @@ const {
     applyGravityStepToMatchPlayerState,
     authenticateHumanPlacementReceipt,
     createMatch,
+    createMatchSummary,
     deleteMatch,
     getAuthoritativePlayerSnapshotDto,
     getMatchState,
@@ -762,4 +763,34 @@ test("고정 횟수는 input·lock 만료·gravity commit에서 세며 receipt�
             { action: "hold", pieceIndex: state.pieceIndex, clientSequence: 2 }, core).ok, true);
         assert.equal(player.expectedPlacementEventCount, 1, 'hold is not a placement');
     }
+});
+
+test("결과 요약은 로그 집계와 무관하게 고정한 조각과 상대에게 보낸 줄을 센다", async () => {
+    const core = await loadGameCore();
+    resetMatches();
+    const { match } = createMatch(createPlayingRoom("SUMMARY1"));
+    const [attacker, defender] = match.players;
+    for (const [index, countPlacementEvent] of [undefined, false].entries()) {
+        const state = attacker.authoritativeState;
+        state.activePiece = { pieceType: "square", rotation: 0, row: 30, col: 4 };
+        state.pendingPiece = { ...state.activePiece };
+        assert.equal(applyAuthoritativeInputToMatchPlayerState("SUMMARY1", attacker.playerId,
+            { action: "hard_drop", pieceIndex: state.pieceIndex, clientSequence: index + 1 }, core,
+            { countPlacementEvent }).ok, true);
+    }
+    appendPendingGarbageToOpponent("SUMMARY1", attacker.playerId, { lines: 4, holeCol: 0 });
+    appendPendingGarbageToOpponent("SUMMARY1", attacker.playerId, { lines: 2, holeCol: 1 });
+
+    match.startsAt = 1_000;
+    const summary = createMatchSummary(match, 61_000);
+
+    assert.equal(summary.durationMs, 60_000);
+    assert.equal(attacker.expectedPlacementEventCount, 1);
+    assert.deepEqual(summary.players, [
+        { playerId: attacker.playerId, score: attacker.authoritativeState.score, lines: 0, pieces: 2, sentLines: 6 },
+        { playerId: defender.playerId, score: 0, lines: 0, pieces: 0, sentLines: 0 },
+    ]);
+
+    match.startsAt = null;
+    assert.equal(createMatchSummary(match, 61_000).durationMs, 0, "시작 전에 끝난 경기");
 });

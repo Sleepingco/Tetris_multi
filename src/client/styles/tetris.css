@@ -530,6 +530,62 @@ kbd {
     filter: brightness(1.08);
 }
 
+/* 결과 화면에서는 재대결을 주 동작, 로비 이동을 보조 동작으로 구분한다. */
+.game-text:has(> .match-summary) {
+    gap: 0.9rem;
+    text-align: center;
+}
+
+.match-summary {
+    border-collapse: collapse;
+    font-size: 0.95rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.match-summary caption {
+    padding-bottom: 0.4rem;
+    color: var(--game-muted);
+    font-size: 0.9rem;
+}
+
+.match-summary :is(th, td) {
+    padding: 0.3rem 0.6rem;
+    text-align: right;
+}
+
+.match-summary th {
+    color: var(--game-muted);
+    font-weight: 500;
+}
+
+.match-summary tbody th {
+    text-align: left;
+    white-space: nowrap;
+}
+
+.match-summary tbody tr {
+    border-top: 1px solid var(--game-border);
+}
+
+.match-rematch-status {
+    padding-inline: 0.75rem;
+    color: var(--game-muted);
+    font-size: 0.9rem;
+    font-weight: 500;
+}
+
+.game-text > .match-rematch-btn:disabled {
+    cursor: default;
+    opacity: 0.6;
+}
+
+.game-text > .match-rematch-btn ~ .match-lobby-btn {
+    color: var(--game-text);
+    background: var(--game-control-bg);
+    box-shadow: inset 0 0 0 1px var(--game-border);
+}
+
 /* -----------------------------
   * Multi-player Grid Styles
   * ----------------------------- */
@@ -1229,6 +1285,11 @@ kbd {
     }
     .game-text { font-size: clamp(14px, 4vw, 22px); text-align: center; gap: 10px; }
     .game-text > button { min-height: 44px; padding: 6px; font-size: 14px; }
+    .game-text:has(> .match-summary) { gap: 6px; }
+    .game-text:has(> .match-summary) > button { min-width: 96px; }
+    .match-summary { font-size: 12px; }
+    .match-summary :is(th, td) { padding: 2px 5px; }
+    .match-summary caption, .match-rematch-status { padding: 0 4px 2px; font-size: 12px; }
     .is-mine .combat-feedback {
         grid-area: field;
         position: relative;
@@ -1436,6 +1497,8 @@ kbd {
     .touch-controls-buttons button[data-action="move_right"] { grid-column: 6; }
     .is-mine .combat-feedback { grid-area: 1/2; }
     .playfield > .combat-achievement { top: 5px; }
+    .match-summary { font-size: 11px; }
+    .match-summary :is(th, td) { padding: 2px 3px; }
 }
 @media (pointer: coarse) and (orientation: landscape) and (min-width: 740px) and (min-height: 350px) {
     .multi-wrapper { --mini-width: clamp(40px, (100dvh - 270px) / 2.4, 60px); }

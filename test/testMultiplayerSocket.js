@@ -3835,6 +3835,66 @@ test("server authoritative gameOver 이후 한 명만 로비로 돌아오면 roo
     assert.equal(startResult.reason, "GAME_NOT_READY")
 })
 
+test("재대결은 양쪽이 모두 동의한 요청에서만 새 match를 한 번 만든다", async () => {
+    const startedRooms = []
+    const fixture = await createStartedPvpSocketFixture("rematch-agree", {
+        authoritativeTickerService: {
+            startRoomTicker(roomId) { startedRooms.push(roomId); return { ok: true, started: true } },
+            stopRoomTicker() { return { ok: true, stopped: true } },
+            resetPlayerGravity() {},
+        },
+    })
+    const { socketServer, hostSocket, guestSocket, roomId, hostPlayerId, guestPlayerId } = fixture
+    const firstGameId = fixture.match.gameId
+
+    hostSocket.trigger("room:rematch", { roomId })
+    assert.equal(hostSocket.lastClientEvent("room:result").payload.reason, "GAME_ALREADY_STARTED")
+
+    finishGame(roomId, guestPlayerId)
+    hostSocket.trigger("room:rematch", { roomId })
+    hostSocket.trigger("room:rematch", { roomId })
+    assert.equal(getRoomState(roomId).status, "finished")
+    assert.equal(getMatchState(roomId).match.gameId, firstGameId)
+    assert.equal(startedRooms.length, 1)
+    assert.deepEqual(socketServer.roomEvents.findLast(event => event.eventName === "room:rematch:updated").payload, {
+        roomId, readyPlayerIds: [hostPlayerId], lobbyPlayerIds: [],
+    })
+
+    const eventCount = socketServer.roomEvents.length
+    guestSocket.trigger("room:rematch", { roomId })
+    assert.equal(getRoomState(roomId).status, "playing")
+    assert.notEqual(getMatchState(roomId).match.gameId, firstGameId)
+    assert.equal(startedRooms.length, 2)
+    assert.equal(socketServer.roomEvents.slice(eventCount)
+        .find(event => event.eventName === "room:updated").payload.status, "playing")
+
+    // 연결이 끊겼다가 돌아온 player가 의사를 다시 보내도 match를 새로 만들지 않는다.
+    hostSocket.trigger("room:rematch", { roomId })
+    assert.equal(hostSocket.lastClientEvent("room:result").payload.reason, "GAME_ALREADY_STARTED")
+    assert.equal(startedRooms.length, 2)
+})
+
+test("한 명이 로비로 돌아가면 재대결 의사를 취소하고 상대에게 알린다", async () => {
+    const { socketServer, hostSocket, guestSocket, roomId, hostPlayerId, guestPlayerId } =
+        await createStartedPvpSocketFixture("rematch-lobby")
+    finishGame(roomId, guestPlayerId)
+
+    hostSocket.trigger("room:rematch", { roomId })
+    hostSocket.trigger("room:sync", { roomId })
+    assert.deepEqual(socketServer.roomEvents.findLast(event => event.eventName === "room:rematch:updated").payload, {
+        roomId, readyPlayerIds: [], lobbyPlayerIds: [hostPlayerId],
+    })
+
+    guestSocket.trigger("room:rematch", { roomId })
+    assert.equal(guestSocket.lastClientEvent("room:result").payload.reason, "OPPONENT_IN_LOBBY")
+    assert.equal(getRoomState(roomId).status, "finished")
+
+    guestSocket.trigger("room:sync", { roomId })
+    assert.equal(getRoomState(roomId).status, "waiting")
+    guestSocket.trigger("room:rematch", { roomId })
+    assert.equal(guestSocket.lastClientEvent("room:result").payload.reason, "GAME_NOT_FINISHED")
+})
+
 test("game:join은 서버에 없는 room이면 실패 결과를 돌려준다", () => {
     const socketServer = new FakeSocketServer()
     const gameSocket = new FakeClientSocket("missing-game-socket")
@@ -4478,6 +4538,7 @@ test("모든 mutation event는 inactive socket session을 거부한다", async (
     const cases = [
         ["room:join", "room:result", { roomId: "ROOM1234", playerId: "victim" }],
         ["room:sync", "room:result", { roomId: "ROOM1234", playerId: "victim" }],
+        ["room:rematch", "room:result", { roomId: "ROOM1234", playerId: "victim" }],
         ["room:start", "room:result", { roomId: "ROOM1234", playerId: "victim" }],
         ["room:leave", "room:result", { roomId: "ROOM1234", playerId: "victim" }],
         ["game:join", "game:join:result", { roomId: "ROOM1234", playerId: "victim" }],
@@ -4780,6 +4841,7 @@ test("모든 C2S app event는 malformed payload를 service/domain 전에 거부�
         ["game:bag:request", "game:bag:result"],
         ["game:leave", "game:leave:result"],
         ["room:sync", "room:result"],
+        ["room:rematch", "room:result"],
     ]
 
     for (const [eventName, resultName] of cases) {
