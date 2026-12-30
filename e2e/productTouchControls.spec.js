@@ -475,7 +475,6 @@ for (const mode of ["single", "pve"]) {
         await page.addInitScript(() => {
             localStorage.setItem("theme", "light");
             localStorage.setItem("tetrisSoundEnabled", "false");
-            HTMLMediaElement.prototype.play = () => Promise.resolve();
         });
         try {
             if (mode === "single") {

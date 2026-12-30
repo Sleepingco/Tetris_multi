@@ -1,3 +1,18 @@
+## 2026-12-30 — 배경음악 반복 구간 끊김 수정
+
+- Chromium에서 로비곡의 반복 경계에 약 11ms의 무음을 재현했다. 두 곡 모두 Web Audio에서 AAC 패딩을 제외한 끝점으로 반복한다. 첫 조작 뒤 필요한 곡을 받아 디코딩하며, 무음 전환과 화면 정리에서 재생과 대기 중인 요청을 중단한다.
+- 실제 두 곡의 반복 경계를 Chromium에서 렌더링해 추가 무음이 사라진 것을 확인했다. `bash scripts/verify.sh`는 862개 통과·기존 4개 건너뜀, 관련 Chromium 회귀 테스트는 35개 통과했다.
+
+## 2026-12-30 — 홈·로비 BGM을 Paper Comet으로 교체
+
+- WSOS Team의 145 BPM 퓨처 베이스 곡 `Paper Comet`을 홈·로비에 적용했다. 제작자가 지정한 반복 구간을 사용하고 [README](README.md#음원-출처와-라이선스)에 출처와 CC0 라이선스를 기록했다.
+- `bash scripts/verify.sh`를 통과했다(862개 통과, 기존 4개 건너뜀). Chromium에서 홈·멀티 로비의 새 BGM 재생과 로비의 반복 전환을 확인했다.
+
+## 2026-12-30 — 경기 BGM을 Liquid Atlas로 교체
+
+- 싱글·대전의 공용 BGM을 WSOS Team의 172 BPM 드럼 앤 베이스 `Liquid Atlas`로 교체했다. 제작자가 지정한 반복 구간을 사용하고 [README](README.md#음원-출처와-라이선스)에 출처와 CC0 라이선스를 기록했다.
+- `bash scripts/verify.sh`를 통과했다(862개 통과, 기존 4개 건너뜀). Chromium에서 싱글·PVE의 새 BGM 재생과 PVE의 반복 전환을 확인했다.
+
 ## 2026-12-29 — CC0 배경음악과 줄 삭제 합성음 적용
 
 - 로비·경기 BGM을 dancramp의 `HOMESTEAD`와 `ENCOUNTER`로 바꾸고 [README](README.md#음원-출처와-라이선스)에 곡별 출처와 CC0 라이선스를 기록했다. 현재 소스의 기존 MP3 세 개를 제거했다.

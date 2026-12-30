@@ -12,7 +12,6 @@ for (const mobile of [false, true]) {
         await page.addInitScript(() => {
             localStorage.setItem("theme", "light");
             localStorage.setItem("tetrisSoundEnabled", "false");
-            HTMLMediaElement.prototype.play = () => Promise.resolve();
         });
         const marks = [];
         const sizes = [];

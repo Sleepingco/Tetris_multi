@@ -6,13 +6,21 @@
 
 const SOUND_KEY = "tetrisSoundEnabled"
 
-const lobbyMusic = createAudio(new URL("../../assets/sound/tetris_lobby_music.m4a", import.meta.url).href, { loop: true, volume: 0.1 })
-const gameMusic = createAudio(new URL("../../assets/sound/tetris_game_music.m4a", import.meta.url).href, { loop: true, volume: 0.1 })
+type MusicTrack = { url: string; loopEnd: number };
+type MusicSession = {
+    track: MusicTrack;
+    buffer: AudioBuffer | null;
+    request: AbortController | null;
+    voice: { source: AudioBufferSourceNode; gain: GainNode } | null;
+};
+
+// AAC 파일의 패딩을 제외한 반복 구간 길이로 끝점을 지정한다.
+const lobbyMusic = { url: new URL("../../assets/sound/tetris_lobby_music.m4a", import.meta.url).href, loopEnd: 3_177_920 / 48_000 };
+const gameMusic = { url: new URL("../../assets/sound/tetris_game_music.m4a", import.meta.url).href, loopEnd: 3_214_880 / 48_000 };
 
 let soundEnabled = loadSoundPref()
-let currentMusic: HTMLAudioElement | null = null
-let musicPlaying = false
-let impactContext: AudioContext | null = null;
+let currentMusic: MusicSession | null = null;
+let audioContext: AudioContext | null = null;
 type SynthChannel = "landing" | "combat" | "lineClear";
 const synthVoices = new Map<SynthChannel, { oscillator: OscillatorNode; gain: GainNode }>();
 const toggleButtons = new Set<HTMLButtonElement>()
@@ -23,16 +31,7 @@ const toggleButtonHandlers = new WeakMap<HTMLButtonElement, (event: MouseEvent) 
   * 반환한 cleanup은 React effect 정리나 pagehide에서 호출한다.
   */
 export function initLobbySound(toggleBtn: HTMLButtonElement | null): () => void {
-    pause(gameMusic)
-    currentMusic = lobbyMusic
-    musicPlaying = !currentMusic.paused
-    const cleanupToggle = registerToggle(toggleBtn)
-    applySoundSetting(soundEnabled, { initial: true })
-    const cleanupAutoplayRetry = registerAutoplayRetry()
-    return () => {
-        cleanupAutoplayRetry()
-        cleanupToggle()
-    }
+    return initSound(lobbyMusic, toggleBtn, true);
 }
 
 /**
@@ -40,37 +39,43 @@ export function initLobbySound(toggleBtn: HTMLButtonElement | null): () => void 
   * 게임 키 입력은 별도 input listener가 처리하므로 autoplay 재시도는 click만 등록한다.
   */
 export function initGameSound(toggleBtn: HTMLButtonElement | null): () => void {
-    pause(lobbyMusic)
-    currentMusic = gameMusic
-    musicPlaying = !currentMusic.paused
-    const cleanupToggle = registerToggle(toggleBtn)
-    applySoundSetting(soundEnabled, { initial: true })
-    const cleanupAutoplayRetry = registerAutoplayRetry({ includeKeyboard: false })
+    return initSound(gameMusic, toggleBtn, false);
+}
+
+function initSound(track: MusicTrack, toggleBtn: HTMLButtonElement | null, includeKeyboard: boolean): () => void {
+    stopMusic(currentMusic);
+    const music: MusicSession = { track, buffer: null, request: null, voice: null };
+    currentMusic = music;
+    const cleanupToggle = registerToggle(toggleBtn);
+    applySoundSetting(soundEnabled, { initial: true });
+    const cleanupAutoplayRetry = registerAutoplayRetry(includeKeyboard);
     return () => {
-        cleanupAutoplayRetry()
-        cleanupToggle()
+        cleanupAutoplayRetry();
+        cleanupToggle();
+        if (currentMusic !== music) return;
+        stopMusic(music);
+        music.buffer = null;
+        currentMusic = null;
         stopSoundEffects();
-        if (impactContext) void impactContext.close().catch(() => {});
-        impactContext = null;
-    }
+        if (audioContext) void audioContext.close().catch(() => {});
+        audioContext = null;
+    };
 }
 
 /**
   * 현재 BGM 재생을 비동기로 요청한다.
   * 브라우저가 사용자 상호작용 전 재생을 막아도 게임 실행을 실패시키지 않는다.
   */
-export function tryPlayMusic() {
-    void attemptMusicPlayback()
-    if (soundEnabled) unlockImpactAudio();
+export function tryPlayMusic(): void {
+    void attemptMusicPlayback();
 }
 
-function unlockImpactAudio(): void {
-    if (typeof AudioContext === "undefined") return;
+function getAudioContext(): AudioContext | null {
+    if (typeof AudioContext === "undefined") return null;
     try {
-        impactContext ??= new AudioContext();
-        if (impactContext.state === "suspended") void impactContext.resume().catch(() => {});
+        return audioContext ??= new AudioContext();
     } catch {
-        impactContext = null;
+        return null;
     }
 }
 
@@ -102,9 +107,10 @@ function playSynthSfx(
     volume: number,
 ): void {
     if (!soundEnabled) return;
-    unlockImpactAudio();
-    const context = impactContext;
-    if (!context || context.state !== "running") return;
+    const context = getAudioContext();
+    if (!context) return;
+    if (context.state !== "running") void context.resume().catch(() => {});
+    if (context.state !== "running") return;
     stopSynthVoice(channel);
     try {
         const oscillator = context.createOscillator();
@@ -151,9 +157,7 @@ function stopSoundEffects(): void {
   * 자동재생이 차단된 경우 사용자 상호작용에서 BGM을 다시 시도한다.
   * 실제 재생에 성공한 뒤에만 리스너를 제거한다.
   */
-function registerAutoplayRetry(
-    { includeKeyboard = true }: { includeKeyboard?: boolean } = {},
-): () => void {
+function registerAutoplayRetry(includeKeyboard: boolean): () => void {
     if (!soundEnabled) return () => {}
 
     let listening = true
@@ -165,7 +169,6 @@ function registerAutoplayRetry(
     }
     const retry = (event: Event) => {
         if (!event.isTrusted || !soundEnabled) return
-        unlockImpactAudio();
         void attemptMusicPlayback().then(playing => {
             if (playing) cleanup()
         })
@@ -177,43 +180,58 @@ function registerAutoplayRetry(
 }
 
 async function attemptMusicPlayback(): Promise<boolean> {
-    const music = currentMusic
-    if (!soundEnabled || !music) return false
-    if (!music.paused) {
-        musicPlaying = true
-        updateToggleButtons()
-        return true
-    }
+    const music = currentMusic;
+    if (!soundEnabled || !music || globalThis.navigator?.userActivation?.hasBeenActive === false) return false;
+    const context = getAudioContext();
+    if (!context) return false;
 
+    let request: AbortController | null = null;
     try {
-        await music.play()
-        if (music !== currentMusic || !soundEnabled) {
-            pause(music)
-            return false
+        if (context.state !== "running") await context.resume();
+        if (music !== currentMusic || !soundEnabled || context.state !== "running") return false;
+        if (music.voice) return true;
+        if (music.request) return false;
+
+        request = new AbortController();
+        music.request = request;
+        if (!music.buffer) {
+            const response = await fetch(music.track.url, { signal: request.signal });
+            if (!response.ok) return false;
+            const buffer = await context.decodeAudioData(await response.arrayBuffer());
+            if (request.signal.aborted) return false;
+            music.buffer = buffer;
         }
-        musicPlaying = true
-        updateToggleButtons()
-        return true
+        if (context.state !== "running") return false;
+        const source = context.createBufferSource();
+        const gain = context.createGain();
+        music.voice = { source, gain };
+        source.buffer = music.buffer;
+        source.loop = true;
+        source.loopEnd = Math.min(music.track.loopEnd, music.buffer.duration);
+        gain.gain.value = 0.1;
+        source.connect(gain);
+        gain.connect(context.destination);
+        source.start();
+        updateToggleButtons();
+        return true;
     } catch {
-        if (music === currentMusic && !musicPlaying) {
-            musicPlaying = false
-            updateToggleButtons()
-        }
-        return false
+        if (request && music.request === request) stopMusic(music);
+        return false;
+    } finally {
+        if (request && music.request === request) music.request = null;
     }
 }
 
-/**
-  * 모듈이 공유할 HTMLAudioElement에 반복과 볼륨 기본값을 적용한다.
-  */
-function createAudio(
-    src: string,
-    { loop = false, volume = 1 }: { loop?: boolean; volume?: number },
-): HTMLAudioElement {
-    const audio = new Audio(src)
-    audio.loop = loop
-    audio.volume = volume
-    return audio
+function stopMusic(music: MusicSession | null): void {
+    if (!music) return;
+    music.request?.abort();
+    music.request = null;
+    const voice = music.voice;
+    music.voice = null;
+    if (!voice) return;
+    try { voice.source.stop(); } catch {}
+    voice.source.disconnect();
+    voice.gain.disconnect();
 }
 
 /**
@@ -239,7 +257,7 @@ function registerToggle(toggleBtn: HTMLButtonElement | null): () => void {
     toggleButtons.add(toggleBtn)
     const onClick = (event: MouseEvent) => {
         event.stopPropagation()
-        if (soundEnabled && !musicPlaying) {
+        if (soundEnabled && !currentMusic?.voice) {
             tryPlayMusic()
             return
         }
@@ -266,7 +284,7 @@ function cleanupDetachedToggleButtons(): void {
 }
 
 function updateToggleButtons(): void {
-    const playing = soundEnabled && musicPlaying
+    const playing = soundEnabled && Boolean(currentMusic?.voice)
     toggleButtons.forEach(btn => {
         btn.textContent = playing ? "사운드 끄기" : "사운드 켜기"
         btn.setAttribute("aria-pressed", String(playing))
@@ -283,29 +301,14 @@ function applySoundSetting(
 ): void {
     cleanupDetachedToggleButtons()
     soundEnabled = enabled
-    if (!enabled) stopSoundEffects();
+    if (!enabled) {
+        stopMusic(currentMusic);
+        stopSoundEffects();
+    }
     if (!initial) {
         localStorage.setItem(SOUND_KEY, String(enabled))
     }
 
-    if (!currentMusic) {
-        musicPlaying = false
-        updateToggleButtons()
-        return
-    }
-    if (enabled) {
-        musicPlaying = !currentMusic.paused
-        updateToggleButtons()
-        tryPlayMusic()
-    } else {
-        pause(currentMusic)
-        currentMusic.currentTime = 0
-        musicPlaying = false
-        updateToggleButtons()
-    }
-}
-
-// 오디오 정지와 button 해제 함수는 위 수명주기에서 재사용하는 작은 부수효과 helper다.
-function pause(audio: HTMLAudioElement): void {
-    audio.pause()
+    updateToggleButtons();
+    if (enabled) tryPlayMusic();
 }

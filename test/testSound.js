@@ -1,9 +1,10 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 
-test("착지·전투·줄 삭제음은 각 채널의 중첩·무음·cleanup을 따른다", async (t) => {
-    const originals = Object.fromEntries(["Audio", "AudioContext", "localStorage", "document"].map(key => [key, globalThis[key]]));
-    const audio = [];
+test("BGM 반복과 효과음 채널은 지연 로딩·무음·cleanup을 따른다", async (t) => {
+    const originals = Object.fromEntries(["fetch", "AudioContext", "localStorage", "document"].map(key => [key, globalThis[key]]));
+    const requests = [];
+    const musicSources = [];
     const voices = [];
     const contexts = [];
     const values = new Map([["tetrisSoundEnabled", "false"]]);
@@ -14,11 +15,11 @@ test("착지·전투·줄 삭제음은 각 채널의 중첩·무음·cleanup을 
         removeEventListener: type => documentListeners.delete(type),
     };
     let audioAllowed = true;
-    globalThis.Audio = class {
-        constructor(src) { this.src = src; this.paused = true; this.currentTime = 0; this.plays = 0; audio.push(this); }
-        play() { this.paused = false; this.plays++; return Promise.resolve(); }
-        pause() { this.paused = true; }
+    globalThis.fetch = async (url, { signal }) => {
+        requests.push({ url, signal });
+        return { ok: true, arrayBuffer: async () => new ArrayBuffer(0) };
     };
+    let decode = async () => ({ duration: 67.029333 });
     const parameter = () => ({
         setValueAtTime(value) { this.startValue = value; },
         linearRampToValueAtTime(value) { this.linearTarget = value; },
@@ -26,6 +27,15 @@ test("착지·전투·줄 삭제음은 각 채널의 중첩·무음·cleanup을 
     });
     globalThis.AudioContext = class {
         constructor() { this.state = audioAllowed ? "running" : "suspended"; this.resumeCalls = 0; this.currentTime = 0; this.destination = {}; contexts.push(this); }
+        decodeAudioData() { return decode(); }
+        createBufferSource() {
+            const source = {
+                connect(node) { this.gain = node.gain; }, disconnect() {},
+                start() { this.started = true; }, stop() { this.stopped = true; },
+            };
+            musicSources.push(source);
+            return source;
+        }
         createOscillator() {
             const oscillator = {
                 frequency: parameter(), connect(node) { this.gain = node.gain; }, disconnect() {}, start() {},
@@ -44,7 +54,7 @@ test("착지·전투·줄 삭제음은 각 채널의 중첩·무음·cleanup을 
         close() { this.state = "closed"; return Promise.resolve(); }
     };
     t.after(() => Object.assign(globalThis, originals));
-    const { initGameSound, playHardDropSfx, playLineClearSfx, playCombatSfx } = await import("../src/client/game/runtime/sound.ts");
+    const { initGameSound, tryPlayMusic, playHardDropSfx, playLineClearSfx, playCombatSfx } = await import("../src/client/game/runtime/sound.ts");
     const listeners = new Map();
     const button = {
         isConnected: true,
@@ -53,15 +63,22 @@ test("착지·전투·줄 삭제음은 각 채널의 중첩·무음·cleanup을 
         removeEventListener: type => listeners.delete(type),
     };
     const cleanup = initGameSound(button);
-    assert.equal(audio.length, 2);
     playHardDropSfx();
     ["send", "receive", "impact"].forEach(playCombatSfx);
     playLineClearSfx(4);
     assert.equal(voices.length, 0);
-    assert.equal(audio.at(-1).plays, 0);
+    assert.equal(requests.length, 0);
 
     listeners.get("click")({ stopPropagation() {} });
-    await Promise.resolve();
+    tryPlayMusic();
+    await new Promise(setImmediate);
+    assert.equal(requests.length, 1);
+    assert.match(requests[0].url, /tetris_game_music\.m4a$/);
+    assert.equal(musicSources.length, 1);
+    assert.equal(musicSources[0].started, true);
+    assert.equal(musicSources[0].loop, true);
+    assert.equal(musicSources[0].loopEnd, 3_214_880 / 48_000);
+    assert.equal(musicSources[0].gain.value, 0.1);
     playHardDropSfx();
     playHardDropSfx();
     assert.equal(voices.length, 2);
@@ -94,15 +111,16 @@ test("착지·전투·줄 삭제음은 각 채널의 중첩·무음·cleanup을 
     assert.equal(voices[4].immediateStops, 1);
     assert.equal(voices[6].immediateStops, 1);
     assert.equal(fourLineClear.immediateStops, 1);
-    assert.equal(audio.at(-1).paused, true);
-    const playCount = audio.at(-1).plays;
+    assert.equal(musicSources[0].stopped, true);
     playHardDropSfx();
     playLineClearSfx();
     playCombatSfx("send");
     assert.equal(voices.length, 9);
-    assert.equal(audio.at(-1).plays, playCount);
+    assert.equal(musicSources.length, 1);
     listeners.get("click")({ stopPropagation() {} });
-    await Promise.resolve();
+    await new Promise(setImmediate);
+    assert.equal(requests.length, 1);
+    assert.equal(musicSources.length, 2);
     playHardDropSfx();
     playCombatSfx("impact");
     playLineClearSfx();
@@ -110,6 +128,7 @@ test("착지·전투·줄 삭제음은 각 채널의 중첩·무음·cleanup을 
     assert.equal(voices[9].immediateStops, 1);
     assert.equal(voices[10].immediateStops, 1);
     assert.equal(voices[11].immediateStops, 1);
+    assert.equal(musicSources[1].stopped, true);
     assert.equal(contexts[0].state, "closed");
     assert.equal(listeners.size, 0);
 
@@ -120,13 +139,22 @@ test("착지·전투·줄 삭제음은 각 채널의 중첩·무음·cleanup을 
     const initialResumeCalls = blockedContext.resumeCalls;
     documentListeners.get("click")({ isTrusted: false });
     assert.equal(blockedContext.resumeCalls, initialResumeCalls);
+    assert.equal(requests.length, 1);
+    let finishDecode;
+    decode = () => new Promise(resolve => { finishDecode = resolve; });
     audioAllowed = true;
     documentListeners.get("click")({ isTrusted: true });
     assert.equal(blockedContext.state, "running");
     assert.equal(blockedContext.resumeCalls, initialResumeCalls + 1);
     playCombatSfx("receive");
     assert.equal(voices.length, 13);
+    await new Promise(setImmediate);
+    assert.equal(requests.length, 2);
     cleanupBlockedSound();
     assert.equal(voices[12].immediateStops, 1);
     assert.equal(blockedContext.state, "closed");
+    assert.equal(requests[1].signal.aborted, true);
+    finishDecode({ duration: 67.029333 });
+    await new Promise(setImmediate);
+    assert.equal(musicSources.length, 2);
 });

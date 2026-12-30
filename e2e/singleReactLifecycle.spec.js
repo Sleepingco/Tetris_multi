@@ -86,7 +86,6 @@ test("모바일 조작법은 HOLD 아래에서 읽을 수 있는 폭으로 펼�
 
 test("single StrictMode lifecycle은 입력·sound listener와 preview를 한 세트만 유지한다", async ({ page }) => {
     const errors = captureBrowserErrors(page);
-    await page.addInitScript(() => { HTMLMediaElement.prototype.play = () => Promise.resolve(); });
     await page.goto("/pages/tetrisSingle.html");
 
     await expect(page.locator(".next-slot")).toHaveCount(4);
@@ -122,6 +121,7 @@ test("single StrictMode lifecycle은 입력·sound listener와 preview를 한 �
     })).toBe(true);
     await expect(page.locator(".hold-preview .next-cell")).toHaveCount(16);
     const soundToggle = page.locator("#soundToggle");
+    await page.locator("h1").click();
     await expect(soundToggle).toHaveAttribute("aria-pressed", "true");
     const initialPressed = await soundToggle.getAttribute("aria-pressed");
     await soundToggle.click();
@@ -164,27 +164,18 @@ test("효과 축소 버튼은 없고 이전 저장값과 무관하게 착지 효
     }
 });
 
-test("single 첫 키 입력은 차단된 BGM을 중복 없이 한 번 재시도한다", async ({ page }) => {
-    await page.addInitScript(() => {
-        window.__musicPlayAttempts = [];
-        HTMLMediaElement.prototype.play = function play() {
-            const userActivated = navigator.userActivation.isActive;
-            window.__musicPlayAttempts.push({ src: this.src, userActivated });
-            if (userActivated) return Promise.resolve();
-            return Promise.reject(new DOMException("Autoplay blocked", "NotAllowedError"));
-        };
+test("single 첫 키 입력은 경기 BGM만 중복 없이 불러온다", async ({ page }) => {
+    const audioRequests = [];
+    page.on("request", request => {
+        if (request.url().endsWith(".m4a")) audioRequests.push(request.url());
     });
     await page.goto("/pages/tetrisSingle.html");
-
-    await expect.poll(() => page.evaluate(() => window.__musicPlayAttempts.length))
-        .toBeGreaterThan(0);
-    const attemptsBeforeInteraction = await page.evaluate(() => window.__musicPlayAttempts.length);
+    const soundToggle = page.locator("#soundToggle");
+    await expect(soundToggle).toHaveText("사운드 켜기");
+    expect(audioRequests).toHaveLength(0);
     await page.keyboard.press("ArrowLeft");
-    await expect.poll(() => page.evaluate(() => window.__musicPlayAttempts.length))
-        .toBe(attemptsBeforeInteraction + 1);
-    expect(await page.evaluate(() => window.__musicPlayAttempts.at(-1))).toMatchObject({
-        userActivated: true,
-    });
+    await expect(soundToggle).toHaveAttribute("aria-pressed", "true");
+    expect(audioRequests).toEqual([expect.stringContaining("tetris_game_music")]);
 });
 
 test("single game-over와 반복 restart는 HUD와 input lifecycle을 복원한다", async ({ page }) => {
